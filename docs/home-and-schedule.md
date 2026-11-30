@@ -20,6 +20,8 @@
 
 - A tall banner faded into the page, the **Releasing** badge on airing anime, the *Favourite*
   pill and the entry editor (*Add to list* / *Edit entry*).
+- The **seasons row**: the franchise's seasons, movies and OVAs with the profile's progress;
+  OK opens another one ([seasons.md](seasons.md)).
 - **Episode cards start in place:** OK on an episode in the Torrents tab shows the server's steps
   on that card ("Selecting best torrent…", "Loading…") with *Back to cancel*. While one starts,
   OK on another card says "Episode N is already starting. Press Back to cancel it first." A
