@@ -86,5 +86,6 @@ export function useMarkWatchedPrompt(options: Options) {
         }
     }, [markState])
 
-    return { nextEpisodeChoice, leaveChoice }
+    // Stable: the player's Back handler depends on it.
+    return React.useMemo(() => ({ nextEpisodeChoice, leaveChoice }), [leaveChoice, nextEpisodeChoice])
 }
