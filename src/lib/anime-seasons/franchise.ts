@@ -63,6 +63,12 @@ const GROUP_ORDER: FranchiseGroupKey[] = ["seasons", "movies", "ovas", "specials
 
 /** Formats that make a season when they are on the PREQUEL/SEQUEL chain (web series are ONA). */
 const SEASON_FORMATS = new Set(["TV", "TV_SHORT", "ONA"])
+/**
+ * An ONA on the chain with fewer episodes is a web special, not a season
+ * (One Piece's one-episode MONSTERS is its PREQUEL). Unknown counts (not
+ * aired yet) stay seasons.
+ */
+const MIN_ONA_SEASON_EPISODES = 4
 const NON_ANIME_FORMATS = new Set(["MANGA", "NOVEL", "ONE_SHOT", "MUSIC"])
 const CHAIN_RELATIONS = new Set(["PREQUEL", "SEQUEL"])
 const KEPT_RELATIONS = new Set(["PREQUEL", "SEQUEL", "SIDE_STORY", "PARENT"])
@@ -208,7 +214,8 @@ function dateKey(date: FranchiseDate | undefined): number | undefined {
 
 function groupFor(media: FranchiseMedia, onChain: boolean): FranchiseGroupKey {
     const format = media.format ?? ""
-    if (onChain && SEASON_FORMATS.has(format)) return "seasons"
+    const shortOna = format === "ONA" && !!media.episodes && media.episodes < MIN_ONA_SEASON_EPISODES
+    if (onChain && SEASON_FORMATS.has(format) && !shortOna) return "seasons"
     if (format === "MOVIE") return "movies"
     if (format === "OVA") return "ovas"
     if (format === "ONA") return "onas"

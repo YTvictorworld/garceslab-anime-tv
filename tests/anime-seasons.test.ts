@@ -10,7 +10,7 @@ import {
     slimFranchiseRelations,
 } from "../src/lib/anime-seasons/franchise.ts"
 
-type Spec = { format?: string; year?: number; month?: number; adult?: boolean; type?: string }
+type Spec = { format?: string; year?: number; month?: number; adult?: boolean; type?: string; episodes?: number }
 
 /** A tiny AniList: media by id and the relations of each one. */
 function world(media: Record<number, Spec>, links: Array<[number, string, number]>) {
@@ -21,6 +21,7 @@ function world(media: Record<number, Spec>, links: Array<[number, string, number
             type: spec.type ?? "ANIME",
             format: spec.format ?? "TV",
             isAdult: spec.adult ?? false,
+            episodes: spec.episodes,
             title: { userPreferred: `Media ${id}` },
             startDate: spec.year ? { year: spec.year, month: spec.month ?? 1, day: 1 } : undefined,
         }
@@ -73,6 +74,13 @@ const cases: Array<{
         links: [...sequel(1, 2), [1, "SIDE_STORY", 10], [1, "SIDE_STORY", 11], [2, "SIDE_STORY", 12], [2, "SIDE_STORY", 13], [2, "SIDE_STORY", 14]],
         current: 2,
         expected: ["Season 1:1", "Season 2:2*", "Movie:12", "Movie:11", "OVA:10", "Special:13", "Series:14"],
+    },
+    {
+        name: "an ONA web series on the chain is a season, a one-episode ONA prequel is not (One Piece's MONSTERS)",
+        media: { 1: { year: 1999 }, 2: { format: "ONA", year: 2024, episodes: 1 }, 3: { format: "ONA", year: 2025, episodes: 12 }, 4: { format: "ONA", year: 2026 } },
+        links: [...sequel(2, 1), ...sequel(1, 3), ...sequel(3, 4)],
+        current: 1,
+        expected: ["Season 1:1*", "Season 2:3", "Season 3:4", "ONA:2"],
     },
     {
         name: "a branch (two sequels) keeps both, by date",

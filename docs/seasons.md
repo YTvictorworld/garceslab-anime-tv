@@ -3,7 +3,8 @@
 An anime page shows a **seasons row** under *Edit entry* / *Favourite* when the anime belongs
 to a franchise: its seasons first, then its movies, OVAs, specials, other ONAs and other
 series, each group in release order, with the group's name above its first card. For example
-*Made in Abyss*: **Seasons** (Season 1, Season 2), **Movies** (Dawn of the Deep Soul), **ONAs**.
+*Made in Abyss*: **Seasons** (Season 1, Season 2), then **Movies** (the recap films and *Dawn of
+the Deep Soul*, which AniList links into the chain between the two seasons).
 
 <img src="images/tv-seasons-row.webp" alt="The seasons row on an anime page" width="800"/>
 
@@ -12,6 +13,8 @@ profile in use, the list status and progress: *Watching · 40%*, *Completed*, *P
 instead of a percentage while the episode count is unknown). Airing entries have the
 Releasing signal and say *Releasing* (or *Not yet released*) when they aren't on the list. The
 entry you are on is lilac.
+
+<img src="images/tv-seasons-row-focus.webp" alt="Season 2 focused in the row" width="800"/>
 
 ## On the remote
 
@@ -23,6 +26,13 @@ entry you are on is lilac.
   watching are that entry's, exactly as if it had been opened from Home or search.
 - **Back** leaves the franchise in one press (to Home, search…), however many seasons you went
   through: the row replaces the page instead of stacking pages.
+
+<img src="images/tv-seasons-switched.webp" alt="Season 2's page opened from the row, focused on its card" width="800"/>
+
+A long franchise scrolls with the focus (One Piece: the series, its films, OVAs and TV
+specials):
+
+<img src="images/tv-seasons-long-franchise.webp" alt="One Piece's row scrolled to its OVAs and specials" width="800"/>
 
 Why a new page instead of swapping the episodes inside the same page: everything on the anime
 page (the episode lists, list data, tags, the Play button, what Back from the player returns
@@ -52,7 +62,9 @@ offline, and the row is hidden then. Cycles and branches meeting again are walke
 ### Grouping and order
 
 - **Seasons:** chain entries in TV, TV short or ONA format (web series are ONA), numbered by
-  release date. A sequel announced without a date takes the date of the entry before it.
+  release date. An ONA with fewer than 4 episodes is a web special, not a season (One Piece's
+  one-episode *MONSTERS* is linked as its prequel). A sequel announced without a date takes the
+  date of the entry before it.
 - **Movies, OVAs, Specials, ONAs, Other series:** everything else, by format, by release date;
   entries without a date go last. A TV series reached only as a side story or through PARENT
   is *Other series*, not a season.
