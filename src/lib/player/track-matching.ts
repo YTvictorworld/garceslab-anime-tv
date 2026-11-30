@@ -219,12 +219,15 @@ export function findPreferredTrack(
     preferenceString: string,
     ignoredString?: string,
 ): number | null {
+    const ignored = parseLabels(ignoredString)
+    return findInPreferredLanguage(tracks.filter(track => !isPartialTrack(track, ignored)), preferenceString)
+}
+
+/** The first of the tracks in the most preferred language, or null. */
+function findInPreferredLanguage(tracks: MatchableTrack[], preferenceString: string): number | null {
     if (!tracks.length || !preferenceString.trim()) return null
     const preferred = parseLanguagePreference(preferenceString)
-    const ignored = parseLabels(ignoredString)
-    const candidates = tracks
-        .filter(track => !isPartialTrack(track, ignored))
-        .map(track => ({ track, languages: trackLanguages(track) }))
+    const candidates = tracks.map(track => ({ track, languages: trackLanguages(track) }))
 
     for (const want of preferred) {
         const match = candidates.find(({ track, languages }) =>
@@ -303,6 +306,77 @@ export function createSubtitleAutoSelect() {
             checkedCount = Math.max(checkedCount, tracks.length)
             checkedPrefs = prefsKey
             return chooseSubtitleTrack(tracks, prefs)
+        },
+    }
+}
+
+export type AudioSelectionTrack = MatchableTrack & {
+    selected?: boolean
+    /** Web player: a track the TV plays no (or partial) sound for. */
+    unplayable?: boolean
+}
+
+export type AudioSelectionPrefs = {
+    preferredAudioLanguages: string
+}
+
+/**
+ * The audio track to switch to, or null to leave things as they are: the
+ * first playable track in the most preferred language, whatever track the
+ * file flags as default (issue #40). Forced and signs & songs are subtitle
+ * notions and don't apply; a region in the preference only orders the
+ * choice. With no track in a preferred language the player keeps the one it
+ * started on.
+ */
+export function chooseAudioTrack(tracks: AudioSelectionTrack[], prefs: AudioSelectionPrefs): number | null {
+    const playable = tracks.filter(track => !track.unplayable)
+    const choice = findInPreferredLanguage(playable, prefs.preferredAudioLanguages)
+    if (choice === null) return null
+    if (tracks.find(track => track.selected)?.id === choice) return null
+    return choice
+}
+
+/**
+ * When the audio choice is made during one playback (issue #40). The first
+ * tracks event often has no audio track yet (direct play lists the MKV's
+ * subtitles before the video has its metadata), or only some of them, or
+ * none with its language; the profile's preferences may arrive after the
+ * episode started; and a TV may ignore a switch made before playback is
+ * ready. So the choice is made again when the audio tracks change (ids,
+ * languages, names, playability: not which one is selected, so a TV that
+ * ignores the switch isn't asked again on every event), when the audio
+ * preferences change, and once when playback is ready. Never after the
+ * viewer picked a track.
+ */
+export function createAudioAutoSelect() {
+    let checkedKey: string | null = null
+    let sawReady = false
+    let userChose = false
+
+    return {
+        /** A new source or URL: the player lists its tracks again. */
+        reset() {
+            checkedKey = null
+            sawReady = false
+            userChose = false
+        },
+        /** The viewer picked an audio track in the player. */
+        userChose() {
+            userChose = true
+        },
+        hasUserChosen: () => userChose,
+        /** The track to switch to now, or null. `ready`: playback has started (or can). */
+        decide(tracks: AudioSelectionTrack[], prefs: AudioSelectionPrefs, ready = false): number | null {
+            if (ready) sawReady = true
+            if (userChose || tracks.length === 0) return null
+            const key = [
+                prefs.preferredAudioLanguages,
+                sawReady,
+                ...tracks.map(track => `${track.id}|${track.language ?? ""}|${track.title ?? ""}|${track.unplayable ? 1 : 0}`),
+            ].join("\n")
+            if (key === checkedKey) return null
+            checkedKey = key
+            return chooseAudioTrack(tracks, prefs)
         },
     }
 }
