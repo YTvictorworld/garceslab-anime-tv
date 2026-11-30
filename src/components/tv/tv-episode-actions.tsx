@@ -1,16 +1,15 @@
 import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
 import { TVDrawer } from "@/components/tv/tv-drawer"
 import { TVButton } from "@/components/tv/tv-focus"
-import { tvKeyAction } from "@/components/tv/tv-native"
 import { tvSize } from "@/components/tv/tv-scale"
-import { createLongPressGuard, episodeListAction } from "@/lib/player/mark-watched"
+import { cardOkAction, episodeListAction } from "@/lib/player/mark-watched"
 import * as React from "react"
 import { Platform, Text, TVFocusGuideView, useTVEventHandler, View } from "react-native"
 
 /**
  * Garceslab Anime: "Mark as watched" / "Mark as unwatched" on an episode card
- * without playing it (docs/episode-progress.md). Hold OK on a card (or press
- * the yellow key) to open the episode's actions. Cards opt in with an
+ * without playing it (docs/episode-progress.md). Hold OK on a card and let
+ * go (or press the yellow key) to open the episode's actions. Cards opt in with an
  * `actions` target; one host, mounted in the app layout, owns the drawer.
  */
 export type TVEpisodeActionTarget = {
@@ -50,11 +49,10 @@ export function episodeActionTarget(
 
 let focusedTarget: TVEpisodeActionTarget | null = null
 let focusedElement: Element | null = null
-const longPressGuard = createLongPressGuard(() => Date.now())
 /** Set by the mounted host: opens the focused card's actions. */
-let openFocusedActions: ((longPress: boolean) => void) | null = null
+let openFocusedActions: (() => void) | null = null
 
-/** For TVEpisodeCard: remembers the focused card and drops the press that ends a long press. */
+/** For TVEpisodeCard: remembers the focused card (OK and the yellow key act on it). */
 export function useEpisodeCardActions(target: TVEpisodeActionTarget | undefined) {
     const targetRef = React.useRef(target)
     targetRef.current = target
@@ -69,10 +67,8 @@ export function useEpisodeCardActions(target: TVEpisodeActionTarget | undefined)
                 focusedElement = null
             }
         },
-        /** True when this press is the release of the long press that opened the actions. */
-        ignorePress: () => longPressGuard.consume(),
         /** Magic Remote pointer: a long click (react-native-web then skips the press itself). */
-        longPress: () => openFocusedActions?.(false),
+        longPress: () => openFocusedActions?.(),
     }), [])
 }
 
@@ -84,7 +80,7 @@ export function TVEpisodeActionsHost() {
     const returnFocusRef = React.useRef<Element | null>(null)
     const { mutate: updateProgress, isPending } = useUpdateAnimeEntryProgress(lastTarget?.mediaId, lastTarget?.episodeNumber ?? 0, true)
 
-    const open = React.useCallback((longPress: boolean) => {
+    const open = React.useCallback(() => {
         if (!focusedTarget) return
         // webOS: only while that card still has focus on the visible screen (not
         // under the player, where a hidden screen keeps its last focused element).
@@ -92,7 +88,6 @@ export function TVEpisodeActionsHost() {
             const element = focusedElement as HTMLElement | null
             if (!element || document.activeElement !== element || !element.isConnected || element.closest("[inert]")) return
         }
-        if (longPress) longPressGuard.arm()
         returnFocusRef.current = focusedElement
         const next = { ...focusedTarget }
         setTarget(next)
@@ -106,17 +101,59 @@ export function TVEpisodeActionsHost() {
         }
     }, [open])
 
+    const openRef = React.useRef(false)
+    openRef.current = !!target
+
     useTVEventHandler((event) => {
-        if (event.eventType === "longSelect" && tvKeyAction(event) === 1) {
-            // OK released: after this key's handlers ran (the card's press, if it
-            // still had focus), a later press is a new one.
-            setTimeout(() => longPressGuard.reset(), 0)
-            return
-        }
-        if (target) return
-        if (event.eventType === "longSelect" && tvKeyAction(event) === 0) open(true)
-        else if (event.eventType === "yellow") open(false)
+        if (!openRef.current && event.eventType === "yellow") open()
     })
+
+    // webOS: OK on a card with actions. The cards are <button>s, which the
+    // browser clicks on key down and on every repeat while OK is held, so OK
+    // is taken here (remote.ts, registered earlier, still sees it) and decided
+    // on release: a tap clicks the card as before, a hold opens its actions.
+    // Opening on release also keeps the release away from the drawer's buttons.
+    React.useEffect(() => {
+        if (Platform.OS !== "web" || typeof window === "undefined") return
+        let held: { element: HTMLElement; repeats: number } | null = null
+        const isOk = (event: KeyboardEvent) => event.key === "Enter" || event.keyCode === 13
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (!isOk(event)) return
+            const element = document.activeElement as HTMLElement | null
+            if (!held) {
+                if (event.repeat || openRef.current || !focusedTarget || !element || element !== focusedElement) return
+                // A hidden screen (under the player) keeps its last focused card.
+                if (element.closest("[inert]")) return
+                held = { element, repeats: 0 }
+            } else if (held.element !== element) {
+                return
+            } else if (event.repeat) {
+                held.repeats += 1
+            }
+            event.preventDefault()
+            event.stopPropagation()
+        }
+        const onKeyUp = (event: KeyboardEvent) => {
+            if (!isOk(event) || !held) return
+            const { element, repeats } = held
+            held = null
+            event.preventDefault()
+            event.stopPropagation()
+            if (cardOkAction(repeats) === "actions") open()
+            else if (element.isConnected) element.click()
+        }
+        const onBlur = () => {
+            held = null
+        }
+        window.addEventListener("keydown", onKeyDown, true)
+        window.addEventListener("keyup", onKeyUp, true)
+        window.addEventListener("blur", onBlur)
+        return () => {
+            window.removeEventListener("keydown", onKeyDown, true)
+            window.removeEventListener("keyup", onKeyUp, true)
+            window.removeEventListener("blur", onBlur)
+        }
+    }, [open])
 
     const close = React.useCallback(() => {
         setTarget(null)

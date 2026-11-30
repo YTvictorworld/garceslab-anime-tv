@@ -5,7 +5,7 @@ import {
     askMarkOnLeave,
     AUTO_COMPLETION_RATIO,
     type CompletionMark,
-    createLongPressGuard,
+    cardOkAction,
     episodeListAction,
     hasEndingStarted,
     isAlreadyMarked,
@@ -162,20 +162,9 @@ test("the episode card action: watched -> unwatched and back, with what it does"
     assert.equal(episodeListAction({ episodeNumber: 0, progress: 3 }), null)
 })
 
-test("the press that ends a long press is ignored once, and only soon after", () => {
-    let now = 0
-    const guard = createLongPressGuard(() => now, 5_000)
-    assert.equal(guard.consume(), false, "a plain press")
-    guard.arm()
-    now = 800
-    assert.equal(guard.consume(), true, "the release of the long press")
-    assert.equal(guard.consume(), false, "the next press works")
-    guard.arm()
-    now = 10_000
-    assert.equal(guard.consume(), false, "a stale arm doesn't eat a later press")
-    guard.arm()
-    guard.reset()
-    assert.equal(guard.consume(), false)
+test("OK on a card: a tap plays it, a hold (any key repeat) opens its actions", () => {
+    const table: [number, "press" | "actions"][] = [[0, "press"], [1, "actions"], [8, "actions"]]
+    for (const [repeats, action] of table) assert.equal(cardOkAction(repeats), action, `${repeats} repeats`)
 })
 
 test("'Ask to mark as watched' follows the profile like the other player preferences", () => {

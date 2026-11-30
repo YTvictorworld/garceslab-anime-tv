@@ -75,8 +75,8 @@ garceslab-anime-server's matching change on).
 ### On an episode card
 
 On the anime page (library, Torrents / debrid and online stream episode lists) and on
-**Continue watching** cards, **hold OK** on an episode card (with the Magic Remote pointer: a long
-click of the wheel; or press the **yellow** key) to open its actions:
+**Continue watching** cards, **hold OK** on an episode card and let go (with the Magic Remote
+pointer: a long click of the wheel; or press the **yellow** key) to open its actions:
 
 - **Mark as watched** for an episode that isn't: the list progress becomes N;
 - **Mark as unwatched** for one that is: the progress becomes N − 1.
@@ -84,8 +84,15 @@ click of the wheel; or press the **yellow** key) to open its actions:
 The drawer says what the progress becomes. List progress is a count, so marking episode 5 with
 progress 1 also counts 2–4 as watched, and unmarking episode 5 with progress 9 also counts 6–9
 as unwatched. Specials and NCs have no action. The save is the same `update-progress` request,
-sent as the current profile (offline, it goes to the offline queue). Holding OK doesn't play the
-episode: the release of that press is ignored.
+sent as the current profile (offline, it goes to the offline queue). Unmarking an episode of a
+completed anime puts it back to Watching.
+
+Episode cards are buttons, which the browser presses as soon as OK goes down (and again on every
+repeat while it is held). On a card with actions the app takes OK itself and decides when it is
+released: a tap plays the episode as before, a hold (the key repeated) opens the actions and
+plays nothing. The drawer opens on release, so the release can't press its first button.
+
+<img src="images/mark-watched-after-2-drawer-watch.webp" alt="Hold OK on episode 7: Mark as watched, progress becomes 7 of 28" width="800"/>
 
 Rules and texts: `src/lib/player/mark-watched.ts`; player wiring:
 `src/components/features/player/hooks/use-mark-watched-prompt.ts` and

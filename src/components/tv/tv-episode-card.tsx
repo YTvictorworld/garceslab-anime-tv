@@ -98,14 +98,9 @@ export const TVEpisodeCard = React.memo(
             const isPreferred = usePreferredFocus(preferred)
             const width = tvSize(410)
             const imageHeight = tvSize(225)
-            const pressCard = onPress ?? (() => {
+            const handlePress = onPress ?? (() => {
                 if (episode) onPressEpisode?.(episode)
             })
-            const handlePress = () => {
-                // The release of the long press that opened the episode's actions.
-                if (actions && cardActions.ignorePress()) return
-                pressCard()
-            }
             const cssBlur = CSS_BLUR && !!blurred
             const shownImage = cssBlur ? blurredImage : image
 

@@ -121,25 +121,13 @@ export function episodeListAction(options: {
 }
 
 /**
- * Holding OK on a card opens its actions; react-native-web still presses the
- * card when the key is released, so that one press is ignored.
+ * OK on an episode card with actions (webOS): the card's buttons would be
+ * clicked on key down, and again on every key repeat while held, so the
+ * press is decided when OK is released: a tap plays as before, a hold (the
+ * key repeated at least once) opens the actions instead.
  */
-export function createLongPressGuard(now: () => number, windowMs = 5_000) {
-    let armedAt: number | null = null
-    return {
-        /** The long press opened the actions. */
-        arm() {
-            armedAt = now()
-        },
-        /** True (once) when this press is the release of that long press. */
-        consume(): boolean {
-            if (armedAt === null) return false
-            const armed = now() - armedAt <= windowMs
-            armedAt = null
-            return armed
-        },
-        reset() {
-            armedAt = null
-        },
-    }
+export type CardOkKey = "press" | "actions"
+
+export function cardOkAction(repeats: number): CardOkKey {
+    return repeats >= 1 ? "actions" : "press"
 }
