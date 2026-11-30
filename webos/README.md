@@ -770,8 +770,10 @@ build.
   merged into one read when less than 2 MiB lies between them (at most 6 MiB a read), one
   request at a time and at least 1 s apart (`EXPO_PUBLIC_DIRECT_PLAY_MIN_GAP_MS` at build
   time changes the gap). The lines from the playhead up to 90 s ahead come first; the rest
-  of the file follows in the background (2 s between reads), which stops while the video
-  buffers or seeks. A 429 or 503 waits for Retry-After (when the CDN lets the page read
+  of the file follows in the background (2 s between reads), forward to the end and then
+  back from the playhead to the start, merged the same way, so a resume mid-file costs
+  about as many reads as a start at 0. The background stops while the video buffers or
+  seeks. A 429 or 503 waits for Retry-After (when the CDN lets the page read
   it) or 2 s, 4 s, … up to 60 s and tries again quietly; reading only gives up, with the
   dialog below, after several failures in a row **and** with no lines near the playhead.
   Without Cues for the subtitle blocks, the file is read in 4 MiB chunks a minute ahead of

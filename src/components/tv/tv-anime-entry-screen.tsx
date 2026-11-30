@@ -13,7 +13,10 @@ import type {
 import { getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { useEpisodeTags } from "@/api/hooks/episode-tags.hooks"
 import { episodeTagFor } from "@/lib/episode-tags/episode-tags"
-import { tvReturnFocusAtom } from "@/atoms/anime-entry.atoms"
+import { tvReturnFocusAtom, tvSeasonsFocusAtom } from "@/atoms/anime-entry.atoms"
+import { useAnimeFranchise } from "@/api/hooks/anime-franchise.hooks"
+import { TVSeasonsRow } from "@/components/tv/tv-seasons-row"
+import type { FranchiseEntry } from "@/lib/anime-seasons/franchise"
 import {
     TVButton,
     useTVFocus,
@@ -90,6 +93,12 @@ export function TVAnimeEntryScreen({
     const [localView, setLocalView] = React.useState<AnimeEntryView>(() => tvEntryView(initialView))
     const [editOpen, setEditOpen] = React.useState(false)
     const [returnFocus, setReturnFocus] = useAtom(tvReturnFocusAtom)
+    const [seasonsFocus, setSeasonsFocus] = useAtom(tvSeasonsFocusAtom)
+    // Opened from the seasons row: focus lands on this entry in the row, not
+    // on the tab. Decided once; `preferred` on the tab never turns on later,
+    // which would pull focus back to it.
+    const [openedFromSeasons] = React.useState(() => seasonsFocus === entry.mediaId)
+    const [focusSeasonCard, setFocusSeasonCard] = React.useState(openedFromSeasons)
     const episodeRefs = React.useRef(new Map<string, FocusNode>())
     const tabRef = React.useRef<FocusNode>(null)
     const editRef = React.useRef<FocusNode>(null)
@@ -311,6 +320,33 @@ export function TVAnimeEntryScreen({
             { key: "info", label: "Details" },
         ].filter((tab): tab is { key: AnimeEntryView; label: string } => !!tab)
     }, [hasOnlineStream, hasServerLocal, hasTorrentStream, isOffline])
+
+    const franchise = useAnimeFranchise(entry.media, {
+        enabled: isConnected && !!entry.media,
+        showAdult: !!serverStatus?.settings?.anilist?.enableAdultContent,
+    })
+    const showSeasons = isConnected && franchise.length > 0
+
+    React.useEffect(() => {
+        if (seasonsFocus !== null && seasonsFocus === entry.mediaId) setSeasonsFocus(null)
+    }, [entry.mediaId, seasonsFocus, setSeasonsFocus])
+    React.useEffect(() => {
+        if (!focusSeasonCard || !showSeasons) return
+        // The card took focus when it mounted; later remounts must not take it again.
+        const timer = setTimeout(() => setFocusSeasonCard(false), 800)
+        return () => clearTimeout(timer)
+    }, [focusSeasonCard, showSeasons])
+
+    // Another season replaces this page (Back still leaves the franchise in
+    // one press) and keeps the tab that was open.
+    const selectSeason = React.useCallback((item: FranchiseEntry) => {
+        if (item.current) return
+        setSeasonsFocus(item.media.id)
+        router.replace({
+            pathname: "/(app)/entry/anime/[id]",
+            params: { id: String(item.media.id), initialView: activeView },
+        })
+    }, [activeView, setSeasonsFocus])
 
     useFocusEffect(React.useCallback(() => {
         if (!returnFocus || returnFocus.mediaId !== entry.mediaId) return
@@ -613,10 +649,19 @@ export function TVAnimeEntryScreen({
                     <TVFavouriteButton mediaId={entry.media?.id} />
                 </TVFocusGuideView>
 
+                {showSeasons ? (
+                    <TVSeasonsRow
+                        entries={franchise}
+                        focusCurrent={focusSeasonCard}
+                        onSelect={selectSeason}
+                    />
+                ) : null}
+
                 <TVTabBar
                     tabs={visibleTabs}
                     activeKey={activeView}
                     activeRef={tabRef}
+                    preferActive={!openedFromSeasons}
                     onTabPress={setActiveView}
                 />
 
@@ -930,9 +975,11 @@ type TVTabBarProps = {
     activeKey: AnimeEntryView
     activeRef?: React.RefObject<FocusNode | null>
     onTabPress: (key: AnimeEntryView) => void
+    /** Off when the page focuses its seasons row instead. */
+    preferActive?: boolean
 }
 
-const TVTabBar = React.memo(function TVTabBar({ tabs, activeKey, activeRef, onTabPress }: TVTabBarProps) {
+const TVTabBar = React.memo(function TVTabBar({ tabs, activeKey, activeRef, onTabPress, preferActive = true }: TVTabBarProps) {
     const layouts = React.useRef<Record<string, { x: number; width: number }>>({})
     // useState, not useRef(...).current: the React Compiler skips components
     // that read refs while rendering.
@@ -1008,7 +1055,7 @@ const TVTabBar = React.memo(function TVTabBar({ tabs, activeKey, activeRef, onTa
                     <TVTabButton
                         ref={activeKey === tab.key ? activeRef : undefined}
                         // Opening the page lands on the tab it shows, not always the first.
-                        preferred={activeKey === tab.key}
+                        preferred={preferActive && activeKey === tab.key}
                         key={tab.key}
                         tabKey={tab.key}
                         label={tab.label}
