@@ -457,6 +457,9 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   passing the position, the seek that follows and the fallback, not the speed-up.
 - **Audio tracks** can be switched when the TV exposes them, which webOS does (since
   webOS 3). A track the TV plays silently is left on its own (see FLAC audio).
+  The profile's preferred audio language is switched to as the tracks become known (the
+  TV lists them after the subtitles, sometimes one by one) and again once playback is
+  ready; see [docs/audio-tracks.md](../docs/audio-tracks.md). *Not verified on a TV yet.*
 - **Subtitles** are drawn by the app.
   - **ASS/SSA** are drawn by libass, as mpv does on the other builds: fonts (the ones the
     file carries, from the server), styling, signs, positioning and animation. libass runs

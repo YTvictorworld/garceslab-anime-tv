@@ -15,8 +15,8 @@ import type {
 } from "expo-mpv-player"
 import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
-import { findPreferredTrack, getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "./player-preferences"
-import { createSubtitleAutoSelect } from "./track-matching"
+import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "./player-preferences"
+import { createAudioAutoSelect, createSubtitleAutoSelect } from "./track-matching"
 import { useActivePlaybackSource } from "./session"
 import { useWebPlaybackPlan } from "./web-playback-plan"
 
@@ -74,10 +74,10 @@ function sameItems<T extends object>(a: readonly T[], b: readonly T[]) {
     return true
 }
 
-/** The preferences the subtitle choice depends on; a change makes it run again. */
-function subtitlePreferenceKey() {
+/** The preferences the audio and subtitle choices depend on; a change makes them run again. */
+function trackPreferenceKey() {
     const prefs = getPlayerPreferences()
-    return `${prefs.showSubtitles}\n${prefs.preferredSubtitleLanguages}\n${prefs.ignoredSubtitleLabels}`
+    return `${prefs.preferredAudioLanguages}\n${prefs.showSubtitles}\n${prefs.preferredSubtitleLanguages}\n${prefs.ignoredSubtitleLabels}`
 }
 
 const INITIAL_STATE: PlayerState = {
@@ -134,8 +134,11 @@ export function useMpvPlayer() {
     // tracks appear (external subtitles after the file loads) and when the profile's
     // preferences arrive, never after the viewer picked one.
     const [subtitleAutoSelect] = React.useState(createSubtitleAutoSelect)
-    // Bumped when the synced subtitle preferences change during playback.
-    const [subtitlePrefsKey, setSubtitlePrefsKey] = React.useState(subtitlePreferenceKey)
+    // Garceslab Anime: the same for the audio track (issue #40): when audio tracks appear or
+    // change, when the preferences arrive and once playback is ready.
+    const [audioAutoSelect] = React.useState(createAudioAutoSelect)
+    // Bumped when the synced audio or subtitle preferences change during playback.
+    const [trackPrefsKey, setTrackPrefsKey] = React.useState(trackPreferenceKey)
 
     // debounce isLoading -> "buffering" to avoid spinner flashing during seeks
     const bufferingTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -220,6 +223,7 @@ export function useMpvPlayer() {
         hasAppliedDefaultTracks.current = false
         hasAppliedPrefs.current = false
         subtitleAutoSelect.reset()
+        audioAutoSelect.reset()
         if (bufferingTimerRef.current !== null) {
             clearTimeout(bufferingTimerRef.current)
             bufferingTimerRef.current = null
@@ -252,8 +256,9 @@ export function useMpvPlayer() {
         hasAppliedPrefs.current = false
         // The new URL lists its tracks again with none selected: choose again.
         subtitleAutoSelect.reset()
+        audioAutoSelect.reset()
         setState(s => ({ ...s, status: "loading", audioTracks: [], subtitleTracks: [], chapters: [] }))
-    }, [source, subtitleAutoSelect, videoSource])
+    }, [audioAutoSelect, source, subtitleAutoSelect, videoSource])
 
     // cleanup buffering debounce timer on unmount
     React.useEffect(() => {
@@ -543,24 +548,29 @@ export function useMpvPlayer() {
     // ---------------------------------------------------------------------------
     // Auto-select preferred audio/subtitle tracks once tracks appear
     // ---------------------------------------------------------------------------
+    const playerReady = state.status === "ready" || state.status === "buffering"
     React.useEffect(() => {
         if (state.audioTracks.length === 0 && state.subtitleTracks.length === 0) return
         if (!viewRef.current) return
 
         const prefs = getPlayerPreferences()
 
+        // The preferred language wins over the file's default track; not a track the TV
+        // plays no sound for. Decided again as the audio tracks become known (direct play
+        // lists the subtitles first), when the preferences arrive and once playback is ready.
+        const preferredAudio = audioAutoSelect.decide(state.audioTracks, prefs, playerReady)
+        if (preferredAudio !== null) {
+            const track = state.audioTracks.find(t => t.id === preferredAudio)
+            log.info(`Auto-selecting preferred audio track: ${preferredAudio}`, { language: track?.language, title: track?.title, preference: prefs.preferredAudioLanguages })
+            runNativeCommand("setAudioTrack", async nativeRef => {
+                await nativeRef.setAudioTrack(preferredAudio)
+                // Read back what the player plays now (the web player reports no change by itself).
+                await onNativeTracksReady()
+            })
+        }
+
         if (!hasAppliedDefaultTracks.current) {
             hasAppliedDefaultTracks.current = true
-
-            // Not a track the TV plays no sound for (the web player has left it already).
-            const preferredAudio = findPreferredTrack(state.audioTracks.filter(track => !track.unplayable), prefs.preferredAudioLanguages)
-            if (preferredAudio !== null) {
-                const currentAudio = state.audioTracks.find(t => t.selected)
-                if (currentAudio?.id !== preferredAudio) {
-                    log.info(`Auto-selecting preferred audio track: ${preferredAudio}`)
-                    runNativeCommand("setAudioTrack", nativeRef => nativeRef.setAudioTrack(preferredAudio))
-                }
-            }
 
             if (!prefs.showSubtitles) {
                 runNativeCommand("disableSubtitles", ref => ref.disableSubtitles())
@@ -581,12 +591,12 @@ export function useMpvPlayer() {
             activeSubtitleTrackId: preferredSub,
             subtitleTracks: s.subtitleTracks.map(t => ({ ...t, selected: t.id === preferredSub })),
         }))
-    }, [runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, subtitlePrefsKey])
+    }, [audioAutoSelect, onNativeTracksReady, playerReady, runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, trackPrefsKey])
 
     // The profile's preferences may arrive after the episode started (profile sync):
-    // the subtitle choice above runs again with them.
+    // the audio and subtitle choices above run again with them.
     React.useEffect(() => subscribePlayerPreferences(() => {
-        setSubtitlePrefsKey(subtitlePreferenceKey())
+        setTrackPrefsKey(trackPreferenceKey())
     }), [])
 
     // ---------------------------------------------------------------------------
@@ -627,13 +637,15 @@ export function useMpvPlayer() {
     }, [runNativeCommand])
 
     const setAudioTrack = React.useCallback((trackId: number) => {
+        // The viewer's choice stays for the rest of the episode.
+        audioAutoSelect.userChose()
         runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(trackId))
         setState(s => ({
             ...s,
             activeAudioTrackId: trackId,
             audioTracks: s.audioTracks.map(t => ({ ...t, selected: t.id === trackId })),
         }))
-    }, [runNativeCommand])
+    }, [audioAutoSelect, runNativeCommand])
 
     const setSubtitleTrack = React.useCallback((trackId: number) => {
         const visible = trackId >= 0
@@ -672,6 +684,7 @@ export function useMpvPlayer() {
         hasAppliedDefaultTracks.current = false
         hasAppliedPrefs.current = false
         subtitleAutoSelect.reset()
+        audioAutoSelect.reset()
         if (bufferingTimerRef.current !== null) {
             clearTimeout(bufferingTimerRef.current)
             bufferingTimerRef.current = null
