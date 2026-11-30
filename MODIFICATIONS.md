@@ -164,6 +164,15 @@ All for the LG webOS build:
   apply to audio.
 - Tests in `tests/audio-auto-select.test.ts`; doc in `docs/audio-tracks.md`.
 
+## 2026-11 (episode progress: retried "watched" saves)
+
+- **Completion save queue** (`src/lib/player/completion-save-queue.ts`, `completion-save.ts`,
+  `src/lib/player/use-continuity-sync.ts`, mounted in `app/(app)/_layout.tsx`): the 85 %
+  "watched" save counts as done only after the server confirms it. A failed save is retried
+  with backoff, again when the player is left or the app goes to the background, and on the
+  next start from a queue persisted per server and profile; one request at a time per episode.
+- Tests in `tests/completion-save-queue.test.ts`; doc in `docs/episode-progress.md`.
+
 ## GPL-3.0 compliance checklist
 
 - [x] **Prominent modification notices with dates (§5a):** this file, `NOTICE`, the README's
