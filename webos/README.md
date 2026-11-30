@@ -402,12 +402,19 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   position goes to the server's watch history before the player closes.
 - **Up next, Netflix-style.** With *Auto next episode* on, a small card comes up in the
   bottom-right corner while the episode keeps playing (nothing is dimmed): when the ending
-  starts (the ED from the file's chapters or AniSkip, if it starts in the last three minutes)
-  or in the last 20 seconds. It shows the next episode's art, name and tag, what *Skip filler
+  starts (the ED from the file's chapters or AniSkip, if it starts in the last three minutes),
+  else when a next-episode Preview chapter starts, else in the last 90 seconds (the credits);
+  never in the first half or during the opening, and only when the next episode has aired
+  (an airing show is checked against its airing schedule; otherwise a non-focusable note in
+  the same corner says when it airs, e.g. "Episode 1128 airs Sun, Dec 7, 9:30 AM", in the
+  Schedule's time zone). It shows the next episode's art, name and tag, what *Skip filler
   and recaps* skips, and a *Next episode* button that fills up over 15 seconds and then plays
   it. *Watch credits* (or Back) hides it until the episode ends, when it comes back with a
   10-second countdown; *Cancel* (or Back) there stops it for this episode. Pausing hides the
-  card. With *Auto skip OP / ED* on, only the last 20 seconds count. The early-skip prompts
+  card. With *Auto skip OP / ED* on, the ED doesn't count. Chapter names are matched
+  tolerantly (Intro/Opening/OP1, Outro/Ending/ED 2/Staff Credits, Preview, and Spanish,
+  French, German, Portuguese and Japanese names) for the Skip intro / Skip ending buttons
+  too; see [docs/episode-tags.md](../docs/episode-tags.md#chapter-names). The early-skip prompts
   ("Play next episode?", "Choose next episode source?" and the previous-episode ones) use the
   same corner card without a countdown.
 - **Next episode stays in the player.** For an auto-selected or previous-batch torrent or
