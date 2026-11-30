@@ -89,3 +89,32 @@ export function upNextAllowed(options: {
     if (paused && !eofReached) return false
     return !triggered && !dismissedForGood
 }
+
+/**
+ * Whether the TV shows the "Episode N airs ..." note instead of the card: at
+ * the same moment the card would come up (auto next on, not paused, no
+ * picture in picture, same timing), when the next episode hasn't aired. It
+ * can't be cancelled, so "Watch credits" and Cancel don't apply.
+ */
+export function upNextNoteShown(options: {
+    autoNextEnabled: boolean
+    paused: boolean
+    eofReached: boolean
+    isPiPActive: boolean
+    currentTime: number
+    duration: number
+    outroStart?: number | null
+    openingEnd?: number | null
+}): boolean {
+    const { autoNextEnabled, paused, eofReached, isPiPActive, currentTime, duration, outroStart, openingEnd } = options
+    const allowed = upNextAllowed({
+        autoNextEnabled,
+        canAutoAdvance: true,
+        paused,
+        eofReached,
+        isPiPActive,
+        triggered: false,
+        dismissedForGood: false,
+    })
+    return allowed && upNextStage({ currentTime, duration, eofReached, outroStart, openingEnd }) !== null
+}

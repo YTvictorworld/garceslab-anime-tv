@@ -1,10 +1,15 @@
+import { formatAiringTime } from "../../components/tv/tv-upcoming-episodes.ts"
+import { type EpisodeTagMap } from "../episode-tags/episode-tags.ts"
+import { type NextEpisodePlan, planNextEpisode } from "../episode-tags/next-episode.ts"
+
 /**
  * Garceslab Anime: which episode the player offers next, and whether it can
  * be played yet. A stream source has no episode list and AniList has no
  * episode count for an airing show, so "next" there comes from the airing
  * schedule (`nextAiringEpisode`): an episode before the one that airs next,
  * or one whose airing time has passed, has aired. An episode that hasn't
- * aired yet is never offered (issue #18). Pure, so tests load it directly.
+ * aired yet is never offered (issue #18): the player shows when it airs
+ * instead. Pure, so tests load it directly.
  */
 
 export type NextAiring = { episode: number; airingAt: number }
@@ -16,13 +21,8 @@ export function lastAiredEpisode(nextAiring: NextAiring | null | undefined, now:
 }
 
 /**
- * The natural next episode (no filler skipping), or null when there is none
- * to play:
- * - `listed`: the source's episode list; with `listedArePlayable` (files on
- *   disk) a listed episode plays whatever the schedule says.
- * - `total`: the anime's episode count, when known (null while airing).
- * - `nextAiring`: AniList's next airing episode, when airing.
- * - `now`: the current time in seconds (the unit of `airingAt`).
+ * The natural next episode (no filler skipping) when it can be played, else
+ * null. See nextEpisodeOffer for the options.
  */
 export function naturalNextEpisodeNumber(options: {
     current: number | null | undefined
@@ -32,27 +32,83 @@ export function naturalNextEpisodeNumber(options: {
     listedArePlayable?: boolean
     now: number
 }): number | null {
-    const { current, listed, total, nextAiring, listedArePlayable, now } = options
-    if (current == null || !Number.isFinite(current)) return null
-    const candidate = current + 1
-    const isListed = !!listed && listed.some(e => e.episodeNumber === candidate)
-    if (isListed && listedArePlayable) return candidate
-
-    const lastAired = lastAiredEpisode(nextAiring, now)
-    if (lastAired !== null && candidate > lastAired) return null
-    if (isListed) return candidate
-    if (total && total > 0) return candidate <= total ? candidate : null
-    // No count: only the airing schedule says the episode exists.
-    return lastAired !== null ? candidate : null
+    const offer = nextEpisodeOffer({ ...options, skipFiller: false })
+    return offer?.kind === "play" ? offer.plan.episodeNumber : null
 }
 
 /**
- * The last episode "Skip filler and recaps" may land on: the episode count,
- * or the last aired one while the show airs.
+ * What the player offers after this episode:
+ * - `play`: the episode to play next (with what Skip filler and recaps skips);
+ * - `airs`: it hasn't aired yet; `airingAt` (seconds) when the schedule says;
+ * - null: there is none (a finished show's last episode) or nothing is known.
+ * With Skip filler and recaps on, the target is the next episode that isn't
+ * filler or recap; when that one hasn't aired, it's `airs`, never an aired
+ * filler episode instead (#18).
  */
-export function lastPlayableEpisode(total: number | null | undefined, nextAiring: NextAiring | null | undefined, now: number): number | null {
+export type NextEpisodeOffer =
+    | { kind: "play"; plan: NextEpisodePlan }
+    | { kind: "airs"; episodeNumber: number; airingAt: number | null }
+
+/**
+ * - `listed`: the source's episode list; with `listedArePlayable` (files on
+ *   disk) a listed episode plays whatever the schedule says.
+ * - `total`: the anime's episode count, when known (null while airing).
+ * - `nextAiring`: AniList's next airing episode, when airing.
+ * - `now`: the current time in seconds (the unit of `airingAt`).
+ */
+export function nextEpisodeOffer(options: {
+    current: number | null | undefined
+    listed?: readonly { episodeNumber: number }[] | null
+    total?: number | null
+    nextAiring?: NextAiring | null
+    listedArePlayable?: boolean
+    now: number
+    tags?: EpisodeTagMap | null
+    skipFiller?: boolean
+    /** Downloaded episodes Skip filler may land on (see planNextEpisode). */
+    available?: ReadonlySet<number> | null
+}): NextEpisodeOffer | null {
+    const { current, listed, total, nextAiring, listedArePlayable, now, tags, skipFiller, available } = options
+    if (current == null || !Number.isFinite(current)) return null
+    const candidate = current + 1
+    const plan = (natural: number) => planNextEpisode({
+        current,
+        natural,
+        tags,
+        skipFiller: !!skipFiller,
+        lastEpisode: total,
+        available,
+    })
+    const isListed = !!listed && listed.some(e => e.episodeNumber === candidate)
+    if (isListed && listedArePlayable) {
+        const playable = plan(candidate)
+        return playable && { kind: "play", plan: playable }
+    }
+
     const lastAired = lastAiredEpisode(nextAiring, now)
-    const count = total && total > 0 ? total : null
-    if (lastAired === null) return count
-    return count === null ? lastAired : Math.min(count, lastAired)
+    // Whether the next episode exists at all, aired or not.
+    const exists = isListed
+        || (total && total > 0
+            ? candidate <= total
+            : lastAired !== null && candidate <= Math.max(lastAired, nextAiring!.episode))
+    if (!exists) return null
+    const target = plan(candidate)
+    if (!target) return null
+    if (lastAired === null || target.episodeNumber <= lastAired) return { kind: "play", plan: target }
+    return {
+        kind: "airs",
+        episodeNumber: target.episodeNumber,
+        airingAt: nextAiring && target.episodeNumber === nextAiring.episode ? nextAiring.airingAt : null,
+    }
+}
+
+/**
+ * The note the TV player shows instead of the Up next card when the next
+ * episode hasn't aired: "Episode 1128 airs Sun, Dec 7, 9:30 AM", in the
+ * Schedule's time zone (`timeZone`, else the TV's), or "Episode 1130 hasn't
+ * aired yet" when the schedule doesn't say when.
+ */
+export function upNextAiringNote(offer: { episodeNumber: number; airingAt: number | null }, timeZone?: string): string {
+    const label = `Episode ${offer.episodeNumber}`
+    return offer.airingAt ? `${label} airs ${formatAiringTime(offer.airingAt, timeZone)}` : `${label} hasn't aired yet`
 }

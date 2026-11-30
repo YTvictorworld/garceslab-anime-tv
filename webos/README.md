@@ -405,7 +405,9 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   starts (the ED from the file's chapters or AniSkip, if it starts in the last three minutes),
   else when a next-episode Preview chapter starts, else in the last 90 seconds (the credits);
   never in the first half or during the opening, and only when the next episode has aired
-  (an airing show is checked against its airing schedule). It shows the next episode's art, name and tag, what *Skip filler
+  (an airing show is checked against its airing schedule; otherwise a non-focusable note in
+  the same corner says when it airs, e.g. "Episode 1128 airs Sun, Dec 7, 9:30 AM", in the
+  Schedule's time zone). It shows the next episode's art, name and tag, what *Skip filler
   and recaps* skips, and a *Next episode* button that fills up over 15 seconds and then plays
   it. *Watch credits* (or Back) hides it until the episode ends, when it comes back with a
   10-second countdown; *Cancel* (or Back) there stops it for this episode. Pausing hides the

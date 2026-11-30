@@ -52,10 +52,21 @@ With *Auto skip OP / ED* on, the ED doesn't count (it is skipped); the preview a
 **Only when there is a next episode to play** (`src/lib/player/next-episode-availability.ts`).
 For a stream the player has no episode list, and AniList has no episode count for a show still
 airing, so the airing schedule decides: an episode before the one that airs next, or one whose
-airing time has passed, is offered; one that hasn't aired never is, and *Skip filler and recaps*
-doesn't land past the last aired episode. Downloaded files play whatever the schedule says.
-Before this, an airing show played from a stream (One Piece, issue #39) never had a next
-episode, so neither the card nor the *Next episode* button showed.
+airing time has passed, is offered. Downloaded files play whatever the schedule says. Before
+this, an airing show played from a stream (One Piece, issue #39) never had a next episode, so
+neither the card nor the *Next episode* button showed.
+
+**When the next episode hasn't aired** (issue #18), there is no card, no countdown and no *Next
+episode* button. Instead, at the moment the card would have come up, a small note sits in the
+same corner: "Episode 1128 airs Sun, Dec 7, 9:30 AM". It uses the Schedule's time zone (the
+build's `EXPO_PUBLIC_TV_TIME_ZONE`, else the TV's) and format, and says "Episode N hasn't aired
+yet" when the schedule doesn't give a time. The note can't be focused, doesn't move focus, and
+hides when the episode is paused. A finished show's last episode shows neither card nor note.
+
+With *Skip filler and recaps* on, the target is the next episode that isn't filler or recap: if
+that one hasn't aired, the note names it ("Episode 11 airs ...") and nothing plays. It never falls
+back to an aired filler episode. With the option off, the next episode plays once it has aired,
+filler or not. A finished show that ends on filler still offers its next episode.
 
 ### Chapter names
 
@@ -84,7 +95,7 @@ its own loading screen; the old stream ends as the new one starts.
 ## Code and tests
 
 `src/lib/episode-tags/`, `src/components/tv/tv-episode-tag-pill.tsx`,
-`src/components/tv/tv-up-next-card.tsx`, `src/lib/player/up-next.ts`,
+`src/components/tv/tv-up-next-card.tsx` (the card and the airing note), `src/lib/player/up-next.ts`,
 `src/lib/player/next-episode-availability.ts`, `src/lib/player/chapter-types.ts`. Tests: `tests/episode-tags.test.ts`,
 `tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`, `tests/up-next-one-piece.test.ts`,
 `tests/next-episode-availability.test.ts`, `tests/chapter-types.test.ts`, `tests/tag-filter.test.ts`.

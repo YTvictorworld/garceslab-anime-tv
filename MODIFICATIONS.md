@@ -172,7 +172,10 @@ All for the LG webOS build:
   and an airing show no count, so it never had a next episode: no Up next card and no *Next
   episode* button. The airing schedule (`nextAiringEpisode`) now says whether the next episode
   has aired, and one that hasn't is never offered, also from a list or with *Skip filler and
-  recaps* (downloaded files still play whatever the schedule says).
+  recaps*, which doesn't fall back to an aired filler episode (downloaded files still play
+  whatever the schedule says). The TV shows a non-focusable "Episode N airs ..." note instead
+  of the card (`TVUpNextAiringNote` in `src/components/tv/tv-up-next-card.tsx`, the Schedule's
+  time zone and format).
 - **Up next timing** (`src/lib/player/up-next.ts`, `use-auto-next-episode.ts`): the ED, else a
   Preview chapter, else the last 90 seconds (was: the ED or the last 20 seconds); never during
   the opening. The hook's "may the card run" rule is a pure function.

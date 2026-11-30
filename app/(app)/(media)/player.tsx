@@ -40,7 +40,7 @@ import type { PlayerPanel } from "@/components/features/player/types"
 import { createGestureRefs, syncGestureRef } from "@/components/features/player/types"
 import { type NextStreamRequest, PlayerNextStream, PlayerNextStreamProgress } from "@/components/features/torrentstream/player-next-stream"
 import { TVPlayerControls, TVPlayerDialog, TVPlayerPanel } from "@/components/tv"
-import { TVUpNextCard } from "@/components/tv/tv-up-next-card"
+import { TVUpNextAiringNote, TVUpNextCard } from "@/components/tv/tv-up-next-card"
 import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/components/tv/tv-direct-play-diagnostics"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
 import {
@@ -71,11 +71,12 @@ import {
 import type { PlayerChapter } from "@/lib/player"
 import { getLocalEpisodePlaybackSource } from "@/lib/player"
 import { endKeptStream } from "@/lib/player/kept-direct-stream"
-import { lastPlayableEpisode, naturalNextEpisodeNumber as naturalNextEpisodeNumberFor } from "@/lib/player/next-episode-availability"
+import { nextEpisodeOffer, upNextAiringNote } from "@/lib/player/next-episode-availability"
+import { upNextNoteShown } from "@/lib/player/up-next"
 import { usePlayerPreferences } from "@/lib/player/player-preferences"
 import { logger } from "@/lib/utils/logger"
 import { episodeTagFor, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
-import { describeEpisodeSkip, nextEpisodeLine, planNextEpisode } from "@/lib/episode-tags/next-episode"
+import { describeEpisodeSkip, nextEpisodeLine } from "@/lib/episode-tags/next-episode"
 import { DEFAULT_RESUME_RULE, getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "@/lib/player/resume-position"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { useContinuitySync } from "@/lib/player/use-continuity-sync"
@@ -134,6 +135,8 @@ const SEEK_SNAP_DURATION_RATIO = 0.02
 const SEEK_SNAP_VERTICAL_DECAY = 15
 /** One wheel press may arrive as a click and as OK; the second within this is the same press. */
 const WHEEL_TOGGLE_DEBOUNCE_MS = 400
+/** The Schedule's time zone (a build-time IANA name; the TV's own zone can be wrong), for the airing note. */
+const AIRING_TIME_ZONE = process.env.EXPO_PUBLIC_TV_TIME_ZONE || undefined
 
 
 function isAssSubtitleCodec(codec?: string) {
@@ -388,18 +391,6 @@ function PlayerScreenInner() {
         ? null
         : source.episodes.find(e => e.episodeNumber === source.episodeNumber + 1) ?? null
 
-    // Garceslab Anime: a stream has no episode list and an airing show no episode
-    // count, so the airing schedule says whether the next episode has aired (#39, #18).
-    const nowSeconds = Math.floor(Date.now() / 1000)
-    const naturalNextEpisodeNumber = naturalNextEpisodeNumberFor({
-        current: source?.episodeNumber,
-        listed: source?.episodes,
-        total: source?.media?.episodes,
-        nextAiring: source?.media?.nextAiringEpisode,
-        listedArePlayable: source?.nextEpisodeAction === "local-file",
-        now: nowSeconds,
-    })
-
     // Garceslab Anime: canon/filler tags for the current and next episode, and
     // "Skip filler and recaps" (see planNextEpisode). Without tags, or with the
     // option off, next is the natural next episode as before.
@@ -409,18 +400,28 @@ function PlayerScreenInner() {
     const availableEpisodeNumbers = React.useMemo(() => source?.nextEpisodeAction === "local-file" && source.episodes
         ? new Set(source.episodes.filter(e => e.type === "main").map(e => e.episodeNumber))
         : null, [source?.episodes, source?.nextEpisodeAction])
-    const nextEpisodePlan = planNextEpisode({
-        current: isMainEpisode ? source?.episodeNumber : null,
-        natural: naturalNextEpisodeNumber,
+    // Garceslab Anime: a stream has no episode list and an airing show no episode
+    // count, so the airing schedule says whether the next episode has aired (#39).
+    // One that hasn't is never offered; the TV shows when it airs instead (#18).
+    const nextEpisodeOffered = nextEpisodeOffer({
+        current: source?.episodeNumber,
+        listed: source?.episodes,
+        total: source?.media?.episodes,
+        nextAiring: source?.media?.nextAiringEpisode,
+        listedArePlayable: source?.nextEpisodeAction === "local-file",
+        now: Math.floor(Date.now() / 1000),
         tags: episodeTags,
-        skipFiller: prefs.skipFillerEpisodes,
-        lastEpisode: lastPlayableEpisode(source?.media?.episodes, source?.media?.nextAiringEpisode, nowSeconds),
+        skipFiller: isMainEpisode && prefs.skipFillerEpisodes,
         available: availableEpisodeNumbers,
     })
+    const nextEpisodePlan = nextEpisodeOffered?.kind === "play" ? nextEpisodeOffered.plan : null
+    const nextEpisodeAiring = nextEpisodeOffered?.kind === "airs" ? nextEpisodeOffered : null
     const nextEpisodeSkip = nextEpisodePlan?.skip ?? null
-    const nextEpisode = nextEpisodeSkip
-        ? source?.episodes?.find(e => e.episodeNumber === nextEpisodePlan!.episodeNumber && e.type === "main") ?? null
-        : naturalNextEpisode
+    const nextEpisode = !nextEpisodePlan
+        ? null
+        : nextEpisodeSkip
+            ? source?.episodes?.find(e => e.episodeNumber === nextEpisodePlan.episodeNumber && e.type === "main") ?? null
+            : naturalNextEpisode
     const nextEpisodeNumber = nextEpisodePlan?.episodeNumber ?? null
     const nextEpisodeTag = isMainEpisode ? episodeTagFor(episodeTags, nextEpisodeNumber) : undefined
 
@@ -1484,6 +1485,16 @@ function PlayerScreenInner() {
         confirm()
     }, [nextEpisodePrompt, playNextEpisode])
 
+    // TV: Netflix-style, the card comes up while the episode plays: when the
+    // ending starts, else at the preview chapter, else in the last 90 seconds
+    // (src/lib/player/up-next.ts). Auto skip OP/ED jumps over the ending, so
+    // then the ED doesn't count.
+    const upNextTiming = {
+        outroStart: (prefs.autoSkipOpEd ? null : skipData.ed?.interval.startTime)
+            ?? skipData.preview?.interval.startTime
+            ?? null,
+        openingEnd: skipData.op?.interval.endTime ?? null,
+    }
     const autoNext = useAutoNextEpisode({
         sourceId: source?.id,
         canAutoAdvance,
@@ -1495,20 +1506,22 @@ function PlayerScreenInner() {
         remainingTime,
         eofReached: state.eofReached,
         playNextEpisode,
-        // TV: Netflix-style, the card comes up while the episode plays: when the
-        // ending starts, else at the preview chapter, else in the last 90 seconds
-        // (src/lib/player/up-next.ts). Auto skip OP/ED jumps over the ending, so
-        // then the ED doesn't count.
-        upNext: Platform.isTV
-            ? {
-                outroStart: (prefs.autoSkipOpEd ? null : skipData.ed?.interval.startTime)
-                    ?? skipData.preview?.interval.startTime
-                    ?? null,
-                openingEnd: skipData.op?.interval.endTime ?? null,
-            }
-            : undefined,
+        upNext: Platform.isTV ? upNextTiming : undefined,
     })
     const upNextVisible = autoNext.autoNextCountdown !== null && !state.isPiPActive && canAutoAdvance
+    // TV: when the next episode hasn't aired, "Episode 1128 airs Sun, Dec 7, 9:30 AM"
+    // instead of the card, at the same moment, in the Schedule's time zone (#18).
+    const upNextAiringText = Platform.isTV && nextEpisodeAiring && upNextNoteShown({
+        autoNextEnabled: prefs.autoNextEpisode,
+        paused: state.paused,
+        eofReached: state.eofReached,
+        isPiPActive: state.isPiPActive,
+        currentTime: state.currentTime,
+        duration: state.duration,
+        ...upNextTiming,
+    })
+        ? upNextAiringNote(nextEpisodeAiring, AIRING_TIME_ZONE)
+        : null
     upNextRef.current = { visible: Platform.isTV && upNextVisible, cancel: autoNext.cancelAutoNext }
 
     const shouldConfirmEarlySkip = state.duration > 0
@@ -2051,6 +2064,10 @@ function PlayerScreenInner() {
                         />
                     )
                 )}
+
+                {upNextAiringText && !upNextVisible && !nextEpisodePrompt ? (
+                    <TVUpNextAiringNote text={upNextAiringText} />
+                ) : null}
 
                 {nextEpisodePrompt && !isPiPActive && (
                     Platform.isTV ? (
