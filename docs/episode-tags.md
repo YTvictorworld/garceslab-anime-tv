@@ -29,11 +29,52 @@ usual next episode.
 ## Up next
 
 With *Auto next episode* on, a small card comes up in the **bottom-right corner** while the
-episode keeps playing: when the ending starts (from the file's chapters or AniSkip, in the last
-three minutes) or in the last 20 seconds. It shows the next episode's art, name and tag, what
-*Skip filler and recaps* skips, and a **Next episode** button that fills up over 15 seconds and
-then plays it. *Watch credits* (or Back) hides it until the episode ends, when it comes back with
-a 10-second countdown; *Cancel* stops it for this episode.
+episode keeps playing. It shows the next episode's art, name and tag, what *Skip filler and
+recaps* skips, and a **Next episode** button that fills up over 15 seconds and then plays it.
+*Watch credits* (or Back) hides it until the episode ends, when it comes back with a 10-second
+countdown; *Cancel* stops it for this episode.
+
+**When it comes up** (`src/lib/player/up-next.ts`), never in the first half of the episode or
+during its opening:
+
+1. When the **ending** starts: the ED from the file's chapters or AniSkip, if it starts in the
+   last three minutes.
+2. Else when the **next-episode preview** starts, from a chapter named like one (Preview, Next
+   Episode Preview, Avance, 予告...).
+3. Else in the **last 90 seconds**. An anime episode's last minute and a half is its credits and
+   preview (One Piece: about two minutes of credits, then the preview), so the card shows during
+   the credits rather than after them. A debrid link played directly often has no chapters, and
+   AniSkip has no ED for many episodes, so this rule is the common one.
+4. At the latest in the last 20 seconds.
+
+With *Auto skip OP / ED* on, the ED doesn't count (it is skipped); the preview and the 90 seconds do.
+
+**Only when there is a next episode to play** (`src/lib/player/next-episode-availability.ts`).
+For a stream the player has no episode list, and AniList has no episode count for a show still
+airing, so the airing schedule decides: an episode before the one that airs next, or one whose
+airing time has passed, is offered; one that hasn't aired never is, and *Skip filler and recaps*
+doesn't land past the last aired episode. Downloaded files play whatever the schedule says.
+Before this, an airing show played from a stream (One Piece, issue #39) never had a next
+episode, so neither the card nor the *Next episode* button showed.
+
+### Chapter names
+
+The Skip intro / Skip ending buttons and the card read the file's chapters through
+`src/lib/player/chapter-types.ts`, a small table of whole-word patterns on the name in lower
+case, without accents or punctuation:
+
+| Kind | Names (examples) |
+| --- | --- |
+| Opening | Intro, Opening, OP, OP1, OP 2, Opening Song/Theme, Opening Credits, Apertura, Abertura, Vorspann, Générique de début, オープニング |
+| Ending | Outro, Ending, ED, ED1, ED 2, Ending Song/Theme, Credits, Staff Credits, End Credits, Créditos, Cierre, Encerramento, Abspann, Générique de fin, エンディング |
+| Preview | Preview, Next Episode Preview, Next Episode, Next Time, Avance, Adelanto, Vorschau, 予告, 次回予告 |
+| By position | Générique: the opening in the first half, the ending in the second |
+| Content (never skipped) | names starting with Part A/B, Avant, Cold Open, Recap, Previously on, Prologue, Epilogue; アバン |
+
+Chapters come first and AniSkip fills in what they lack. The chapters of a debrid link played
+directly are read from the MKV on the TV (`src/lib/player/mkv/`) and reach the skip buttons the
+same way as the server's. The player logs (debug) which source gave the opening and the ending,
+or why AniSkip wasn't asked (no MAL id or episode number).
 
 <img src="images/tv-up-next.webp" alt="The Up next card skipping filler episodes" width="800"/>
 
@@ -43,5 +84,7 @@ its own loading screen; the old stream ends as the new one starts.
 ## Code and tests
 
 `src/lib/episode-tags/`, `src/components/tv/tv-episode-tag-pill.tsx`,
-`src/components/tv/tv-up-next-card.tsx`. Tests: `tests/episode-tags.test.ts`,
-`tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`, `tests/tag-filter.test.ts`.
+`src/components/tv/tv-up-next-card.tsx`, `src/lib/player/up-next.ts`,
+`src/lib/player/next-episode-availability.ts`, `src/lib/player/chapter-types.ts`. Tests: `tests/episode-tags.test.ts`,
+`tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`, `tests/up-next-one-piece.test.ts`,
+`tests/next-episode-availability.test.ts`, `tests/chapter-types.test.ts`, `tests/tag-filter.test.ts`.
