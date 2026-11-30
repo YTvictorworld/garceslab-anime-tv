@@ -104,6 +104,8 @@ export type MobilePlaybackSource = {
     directPlay?: boolean
     /** Direct play: the retry (1-3) this link is, after earlier direct links failed. */
     directRetryAttempt?: number
+    /** Direct play: when the server's link reached the app (epoch ms), for the startup timings. */
+    linkReceivedAt?: number
     continuityKind: Continuity_Kind
 
     /** Seconds to resume from. Populated from continuity before playback starts. */

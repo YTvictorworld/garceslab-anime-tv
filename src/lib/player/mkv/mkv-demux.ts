@@ -94,7 +94,16 @@ export class MkvError extends Error {
     }
 }
 
-const HEAD_BYTES = 128 * 1024
+/** The first read: the EBML header, the SeekHead, Info and Tracks (even with many subtitle styles). */
+const HEAD_BYTES = 256 * 1024
+/** A read past the head: what follows the attachments, up to the first Cluster. */
+const WALK_BYTES = 64 * 1024
+/**
+ * The first read of an element the SeekHead points at, sent as soon as the
+ * SeekHead is parsed (in parallel with the walk): most Cues fit in it, so
+ * the header costs two round trips instead of a read per element.
+ */
+const SEEK_TARGET_BYTES = 512 * 1024
 /** A header element bigger than this is not what we think it is. */
 const MAX_HEADER_ELEMENT = 16 * 1024 * 1024
 const MAX_ATTACHMENTS = 200
@@ -110,18 +119,70 @@ async function readWindow(reader: RangeReader, start: number, length: number): P
     return { offset: start, bytes: await reader.read(start, length) }
 }
 
-/** The element at `at` with all of its data, fetching more when `window` doesn't hold it. */
-async function readElement(reader: RangeReader, at: number, window?: ByteWindow): Promise<{ header: ElementHeader; window: ByteWindow }> {
-    let current = window && at >= window.offset && at < window.offset + window.bytes.length ? window : await readWindow(reader, at, 4096)
+/**
+ * The header's reads, each sent once: a window asked for again (or one
+ * inside a read already sent) is the same read, so the header and the Cues
+ * are never read twice, and a read sent early (the Cues) is waited for
+ * rather than sent again.
+ */
+type WindowCache = {
+    /** A window holding `at`: one already read or in flight, or a new read of `length` bytes. */
+    at: (at: number, length: number) => Promise<ByteWindow>
+    /** A new read, kept for later lookups. */
+    read: (at: number, length: number) => Promise<ByteWindow>
+}
+
+function createWindowCache(reader: RangeReader): WindowCache {
+    const windows: Array<{ start: number; end: number; window: Promise<ByteWindow> }> = []
+    const read = (at: number, length: number) => {
+        const window = readWindow(reader, at, length)
+        windows.push({ start: at, end: at + length, window })
+        // A failed read is reported where it is awaited; it is not read again.
+        window.catch(() => undefined)
+        return window
+    }
+    return {
+        read,
+        at: async (at, length) => {
+            const hit = windows.find(item => at >= item.start && at < item.end)
+            if (hit) {
+                const window = await hit.window
+                // The file ended before the read did.
+                if (at < window.offset + window.bytes.length) return window
+            }
+            return read(at, length)
+        },
+    }
+}
+
+function concatWindows(first: ByteWindow, rest: Uint8Array): ByteWindow {
+    const bytes = new Uint8Array(first.bytes.length + rest.length)
+    bytes.set(first.bytes, 0)
+    bytes.set(rest, first.bytes.length)
+    return { offset: first.offset, bytes }
+}
+
+/**
+ * The element at `at` with all of its data: from `window` or a read already
+ * made when one holds it, else a read of `firstRead` bytes; only the part
+ * still missing is read after that.
+ */
+async function readElement(cache: WindowCache, reader: RangeReader, at: number, firstRead: number, window?: ByteWindow): Promise<{ header: ElementHeader; window: ByteWindow }> {
+    let current = window && at >= window.offset && at < window.offset + window.bytes.length ? window : await cache.at(at, firstRead)
     let header = readElementHeader(current, at)
     if (!header) {
-        current = await readWindow(reader, at, 64)
+        current = await cache.read(at, 64)
         header = readElementHeader(current, at)
     }
     if (!header) throw new MkvError(`No element at ${at}`)
     if (header.size === null) throw new MkvError(`Element ${header.id.toString(16)} at ${at} has an unknown size`)
     if (header.size > MAX_HEADER_ELEMENT) throw new MkvError(`Element ${header.id.toString(16)} at ${at} is too big (${header.size} bytes)`)
-    if (!hasData(current, header)) current = await readWindow(reader, at, header.dataStart - at + header.size)
+    if (!hasData(current, header)) {
+        const have = current.offset + current.bytes.length
+        const end = header.dataStart + header.size
+        const rest = await reader.read(have, end - have)
+        current = concatWindows(current, rest)
+    }
     if (!hasData(current, header)) throw new MkvError(`Element ${header.id.toString(16)} at ${at} is cut short`)
     return { header, window: current }
 }
@@ -319,8 +380,11 @@ export function isFontAttachment(attachment: Pick<MkvAttachment, "name" | "media
  * past them (Cues at the end of the file, usually). Attachments are only
  * located; readAttachedFiles reads them.
  */
-export async function readMkvIndex(reader: RangeReader): Promise<MkvIndex> {
-    const head = await readWindow(reader, 0, HEAD_BYTES)
+export type MkvIndexStep = "ebml" | "seekhead" | "tracks" | "cues"
+
+export async function readMkvIndex(reader: RangeReader, options: { onStep?: (step: MkvIndexStep) => void } = {}): Promise<MkvIndex> {
+    const cache = createWindowCache(reader)
+    const head = await cache.read(0, HEAD_BYTES)
     const ebml = readElementHeader(head, 0)
     if (!ebml || ebml.id !== ID.EBML || ebml.size === null) throw new MkvError("Not a Matroska file (no EBML header)")
     let docType = ""
@@ -328,6 +392,7 @@ export async function readMkvIndex(reader: RangeReader): Promise<MkvIndex> {
         if (item.id === ID.DocType) docType = readString(dataOf(head, item))
     }
     if (docType !== "matroska" && docType !== "webm") throw new MkvError(`Not a Matroska file (DocType "${docType}")`)
+    options.onStep?.("ebml")
 
     const segment = readElementHeader(head, ebml.dataStart + ebml.size)
     if (!segment || segment.id !== ID.Segment) throw new MkvError("No Segment after the EBML header")
@@ -367,8 +432,12 @@ export async function readMkvIndex(reader: RangeReader): Promise<MkvIndex> {
                         if (item.id === ID.SeekID) id = readUint(dataOf(window, item))
                         if (item.id === ID.SeekPosition) position = readUint(dataOf(window, item))
                     }
-                    if (position >= 0) wanted.set(segmentDataStart + position, id)
+                    if (position < 0) continue
+                    wanted.set(segmentDataStart + position, id)
+                    // The Cues (at the end of the file, usually) are read now, while the walk goes on.
+                    if (id === ID.Cues) void cache.at(segmentDataStart + position, SEEK_TARGET_BYTES).catch(() => undefined)
                 }
+                options.onStep?.("seekhead")
                 break
             case ID.Info:
                 infoSeen = true
@@ -383,10 +452,12 @@ export async function readMkvIndex(reader: RangeReader): Promise<MkvIndex> {
                 break
             case ID.Tracks:
                 index.tracks = parseTracks(window, header)
+                options.onStep?.("tracks")
                 break
             case ID.Cues:
                 index.hasCues = true
                 index.cues = parseCues(window, header, segmentDataStart)
+                options.onStep?.("cues")
                 break
             case ID.Chapters:
                 index.chapters = parseChapters(window, header)
@@ -402,18 +473,21 @@ export async function readMkvIndex(reader: RangeReader): Promise<MkvIndex> {
     // Walk the top-level elements at the start of the segment.
     const headerIds = new Set<number>([ID.SeekHead, ID.Info, ID.Tracks, ID.Cues, ID.Chapters])
     let at = segmentDataStart
+    let window = head
     for (let guard = 0; guard < 64; guard++) {
         if (segmentEnd !== null && at >= segmentEnd) break
+        // Past the window (the attachments are skipped, not read): one read for what follows them.
+        if (at >= window.offset + window.bytes.length) window = await cache.at(at, WALK_BYTES)
         let header: ElementHeader | null = null
         try {
-            header = readElementHeader(head, at)
+            header = readElementHeader(window, at)
+            if (!header) {
+                window = await cache.read(at, WALK_BYTES)
+                header = readElementHeader(window, at)
+            }
         } catch (error) {
             if (error instanceof EbmlError) break
             throw error
-        }
-        if (!header) {
-            const more = await readWindow(reader, at, 64)
-            header = readElementHeader(more, at)
         }
         if (!header || header.size === null) break
         if (header.id === ID.Cluster) {
@@ -421,10 +495,11 @@ export async function readMkvIndex(reader: RangeReader): Promise<MkvIndex> {
             break
         }
         if (headerIds.has(header.id)) {
-            const { header: full, window } = await readElement(reader, at, head)
-            await handle(full, window)
+            const { header: full, window: read } = await readElement(cache, reader, at, WALK_BYTES, window)
+            await handle(full, read)
+            if (read.offset === window.offset && read.bytes.length > window.bytes.length) window = read
         } else if (header.id === ID.Attachments) {
-            await handle(header, head)
+            await handle(header, window)
         }
         at = header.dataStart + header.size
     }
@@ -434,22 +509,24 @@ export async function readMkvIndex(reader: RangeReader): Promise<MkvIndex> {
         const pending = [...wanted.entries()].filter(([position, id]) => !seen.has(position)
             && (headerIds.has(id) || id === ID.Attachments))
         if (pending.length === 0) break
-        for (const [position, id] of pending) {
+        // In parallel: the Cues' read went out with the SeekHead already.
+        const reads = await Promise.allSettled(pending.map(async ([position, id]) => {
             if (id === ID.Attachments) {
-                const window = await readWindow(reader, position, 64)
-                const header = readElementHeader(window, position)
-                if (header?.id === ID.Attachments) await handle(header, window)
-                else seen.add(position)
+                const window = await cache.at(position, 64)
+                return { position, id, header: readElementHeader(window, position), window }
+            }
+            return { position, id, ...await readElement(cache, reader, position, SEEK_TARGET_BYTES) }
+        }))
+        for (const [i, result] of reads.entries()) {
+            const [position, id] = pending[i]
+            if (result.status === "rejected") {
+                seen.add(position)
+                if (id === ID.Tracks) throw result.reason
                 continue
             }
-            try {
-                const { header, window } = await readElement(reader, position)
-                if (header.id === id) await handle(header, window)
-                else seen.add(position)
-            } catch (error) {
-                seen.add(position)
-                if (id === ID.Tracks) throw error
-            }
+            const { header, window } = result.value
+            if (header?.id === id) await handle(header, window)
+            else seen.add(position)
         }
     }
 

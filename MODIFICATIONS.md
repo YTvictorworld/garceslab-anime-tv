@@ -210,6 +210,22 @@ All for the LG webOS build:
   playhead's lines first, background reads paced and stopped while the video buffers or seeks.
 - Tests in `tests/mkv-subtitle-backfill.test.ts`; doc in `docs/direct-play.md`.
 
+## 2026-11 (direct play: faster start)
+
+- **Header read** (`src/lib/player/mkv/mkv-demux.ts`): the first read is 256 KiB, the Cues are
+  read (512 KiB) as soon as the SeekHead names them, in parallel with one 64 KiB read past the
+  attachments, and every read is kept so no range is read twice (3 requests in 2 round trips
+  instead of 7 sequential ones on a typical WEB-DL). `readMkvIndex` reports its steps.
+- **Readers** (`src/lib/player/direct-play-readers.ts`, `direct-play-session.ts`): the header
+  is read without the 1 s pacing; the subtitle and font reads (paced as before) wait for the
+  first frame, and the fonts no longer wait a fixed 4 s.
+- **Startup timings** (`src/lib/player/direct-play-startup.ts`, `direct-play-diagnostics.ts`,
+  `session.ts`, `types.ts`): when the link arrived, each header step, the `<video>`'s
+  loadstart/loadedmetadata/canplay/playing and first `timeupdate`, and the first subtitle
+  lines and fonts, in Playback stats and one log line per start.
+- Tests in `tests/direct-play-startup.test.ts` and `tests/direct-play-startup-timing.test.ts`;
+  doc in `docs/direct-play.md` and `webos/README.md`.
+
 ## GPL-3.0 compliance checklist
 
 - [x] **Prominent modification notices with dates (§5a):** this file, `NOTICE`, the README's

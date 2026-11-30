@@ -762,7 +762,10 @@ build.
   without starting its direct stream. When all slots are taken the episode card says
   *"All 3 viewing slots are in use (Ana, Bob and Carl). Try again when someone stops
   watching."*
-- **Video:** the link goes straight into the TV's `<video>`.
+- **Video:** the link goes straight into the TV's `<video>` once the file's header is read
+  (3 unpaced requests in 2 round trips; subtitles and fonts are read after the first frame).
+  Playback stats show how long each step of the start took (see *How fast a stream starts* in
+  [docs/direct-play.md](../docs/direct-play.md)).
 - **Subtitles:** read on the TV from the MKV with HTTP Range requests
   (`src/lib/player/mkv/`): the header (Tracks, Cues) first, then only the subtitle blocks.
   TorBox's CDN answers **429** to a client that sends many requests while its `<video>`
@@ -777,8 +780,9 @@ build.
   it) or 2 s, 4 s, … up to 60 s and tries again quietly; reading only gives up, with the
   dialog below, after several failures in a row **and** with no lines near the playhead.
   Without Cues for the subtitle blocks, the file is read in 4 MiB chunks a minute ahead of
-  playback (a second download, paced to playback). Fonts (the Attachments element) are
-  read in a few large reads after the first subtitle reads. ASS is drawn with
+  playback (a second download, paced to playback). Subtitle and font reads start at the first
+  frame; fonts (the Attachments element) are read in a few large reads right after the
+  playhead's subtitle read. ASS is drawn with
   JASSUB/libass with the file's fonts, SRT as text. Image subtitles (PGS) are not read.
 - **CORS:** the reads use `fetch` first. If the CDN doesn't allow the app's origin, the
   ranges go through the app's JS service (`range` method), never the video (the test

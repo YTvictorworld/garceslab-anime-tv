@@ -8,6 +8,7 @@ import type { PacedReaderStats } from "./mkv/range-reader.ts"
 import type { ExtractorStats } from "./mkv/subtitle-extractor.ts"
 
 import { DIRECT_PLAY_RETRIES, type DirectPlayFailureCause, type DirectPlayFailureKind } from "./direct-play-policy.ts"
+import { formatStartupTiming, type StartupTiming } from "./direct-play-startup.ts"
 
 export type DirectPlaySubtitleTrack = {
     number: number
@@ -61,6 +62,8 @@ export type DirectPlayDiagnostics = {
     failureCause: DirectPlayFailureCause | null
     /** Which direct retry this link is (0: the first link; up to DIRECT_PLAY_RETRIES). */
     directRetries: number
+    /** When each step of the start happened (issue #53). */
+    startup: StartupTiming | null
 }
 
 function fresh(sourceId: string | null): DirectPlayDiagnostics {
@@ -95,6 +98,7 @@ function fresh(sourceId: string | null): DirectPlayDiagnostics {
         failurePositionSec: 0,
         failureCause: null,
         directRetries: 0,
+        startup: null,
     }
 }
 
@@ -154,6 +158,7 @@ export function summarizeDiagnostics(d: DirectPlayDiagnostics): string[] {
     lines.push(`mode: direct (debrid link on the TV's <video>); bytes for subtitles via ${d.readerPath ?? "—"}`)
     if (d.failure) lines.push(`FAILURE: ${d.failure}${d.failureCause ? ` [${d.failureCause}]` : ""}`)
     lines.push(`direct retries: ${d.directRetries}/${DIRECT_PLAY_RETRIES}${d.directRetries > 0 ? " (fresh link for the same file)" : ""}`)
+    if (d.startup) lines.push(...formatStartupTiming(d.startup))
     if (d.container) {
         const c = d.container
         lines.push(`container: ${c.docType}, ${c.durationSec.toFixed(0)} s, muxer ${c.writingApp ?? "?"} / ${c.muxingApp ?? "?"}, cues ${c.hasCues ? "yes" : "no"}`)
