@@ -8,8 +8,8 @@
  * (remember the last focused child) and `destinations`.
  */
 
-import { revealSpan } from "./reveal-span"
-import { animateScroll, scrollTarget } from "./scroll-animator"
+import { revealSpan } from "./reveal-span.ts"
+import { animateScroll, scrollTarget } from "./scroll-animator.ts"
 
 export type Direction = "up" | "down" | "left" | "right"
 
@@ -188,7 +188,8 @@ type Ranked<T> = { element: T; beam: boolean; score: number }
  * every focusable on the screen up front cost a style and ancestor walk per
  * element on each key press.
  */
-function rankCandidates<T extends Element>(from: Rect, elements: Iterable<T>, direction: Direction): Ranked<T>[] {
+/** Exported for tests (the eye next to episode cards). */
+export function rankCandidates<T extends Element>(from: Rect, elements: Iterable<T>, direction: Direction): Ranked<T>[] {
     const ranked: Ranked<T>[] = []
     for (const element of elements) {
         const rect = rectOf(element)

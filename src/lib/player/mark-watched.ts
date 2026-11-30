@@ -120,8 +120,53 @@ export function episodeListAction(options: {
     }
 }
 
+export type WatchedEyeToggle = {
+    /** The state the eye shows now. */
+    watched: boolean
+    /** The list progress a press saves. */
+    nextProgress: number
+    /** The button's label (webOS Audio Guidance reads it). */
+    label: string
+    /** A short note when the press changes more than this one episode, else null. */
+    toast: string | null
+}
+
 /**
- * OK on an episode card with actions (webOS): the card's buttons would be
+ * The eye button at the end of an episode row on the anime page: open eye =
+ * watched (progress >= N), slashed eye = not watched. A press marks it
+ * watched (progress = N) or unwatched (progress = N - 1). List progress is a
+ * count, so that can change other episodes too; then a toast says which.
+ */
+export function watchedEyeToggle(episodeNumber: number, progress: number | null | undefined): WatchedEyeToggle {
+    const current = Math.max(0, progress ?? 0)
+    if (isEpisodeWatched(current, episodeNumber)) {
+        const nextProgress = progressAfterMarkUnwatched(episodeNumber)
+        return {
+            watched: true,
+            nextProgress,
+            label: `Mark episode ${episodeNumber} as unwatched`,
+            toast: current > episodeNumber
+                ? `Episode ${episodeNumber} and later marked unwatched (progress ${nextProgress})`
+                : null,
+        }
+    }
+    const nextProgress = progressAfterMarkWatched(episodeNumber)
+    const from = current + 1
+    return {
+        watched: false,
+        nextProgress,
+        label: `Mark episode ${episodeNumber} as watched`,
+        toast: episodeNumber > from ? `Marked ${from}–${episodeNumber} as watched` : null,
+    }
+}
+
+/** How the eye looks: open and bright when watched, slashed and dimmed when not. */
+export function watchedEyeLook(watched: boolean): { icon: "eye" | "eye-off-outline"; dimmed: boolean } {
+    return watched ? { icon: "eye", dimmed: false } : { icon: "eye-off-outline", dimmed: true }
+}
+
+/**
+ * OK on a Continue watching card (webOS), the one card with actions: cards would be
  * clicked on key down, and again on every key repeat while held, so the
  * press is decided when OK is released: a tap plays as before, a hold (the
  * key repeated at least once) opens the actions instead.

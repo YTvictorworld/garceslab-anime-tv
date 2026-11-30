@@ -14,7 +14,17 @@ import {
     type PlaybackMarkState,
     progressAfterMarkUnwatched,
     progressAfterMarkWatched,
+    watchedEyeLook,
+    watchedEyeToggle,
 } from "../src/lib/player/mark-watched.ts"
+import {
+    EPISODE_CARD_WIDTH,
+    EPISODE_GRID_GAP,
+    episodeCardRect,
+    type LayoutRect,
+    watchedEyeRect,
+} from "../src/components/tv/tv-watched-eye-layout.ts"
+import { type Direction, rankCandidates } from "../src/lib/webos/spatial-navigation.ts"
 import { mergeServerPlayerPrefs, pickSyncedPlayerPrefs } from "../src/lib/player/player-prefs-sync.ts"
 
 const DURATION = 1440 // a 24-minute episode
@@ -162,7 +172,83 @@ test("the episode card action: watched -> unwatched and back, with what it does"
     assert.equal(episodeListAction({ episodeNumber: 0, progress: 3 }), null)
 })
 
-test("OK on a card: a tap plays it, a hold (any key repeat) opens its actions", () => {
+test("the eye shows the state and says what a press does", () => {
+    const table: [number, number | null, boolean, number, string, string | null][] = [
+        // episode, list progress, shows watched, saves, label, toast
+        [7, 6, false, 7, "Mark episode 7 as watched", null],
+        [7, 0, false, 7, "Mark episode 7 as watched", "Marked 1–7 as watched"],
+        [7, null, false, 7, "Mark episode 7 as watched", "Marked 1–7 as watched"],
+        [7, 3, false, 7, "Mark episode 7 as watched", "Marked 4–7 as watched"],
+        [1, 0, false, 1, "Mark episode 1 as watched", null],
+        [7, 7, true, 6, "Mark episode 7 as unwatched", null],
+        [7, 12, true, 6, "Mark episode 7 as unwatched", "Episode 7 and later marked unwatched (progress 6)"],
+        [1, 1, true, 0, "Mark episode 1 as unwatched", null],
+        [1, 28, true, 0, "Mark episode 1 as unwatched", "Episode 1 and later marked unwatched (progress 0)"],
+    ]
+    for (const [episode, progress, watched, saves, label, toast] of table) {
+        assert.deepEqual(watchedEyeToggle(episode, progress), { watched, nextProgress: saves, label, toast }, `episode ${episode}, progress ${progress}`)
+    }
+})
+
+test("the eye's look follows the state", () => {
+    assert.deepEqual(watchedEyeLook(true), { icon: "eye", dimmed: false })
+    assert.deepEqual(watchedEyeLook(false), { icon: "eye-off-outline", dimmed: true })
+    assert.deepEqual(watchedEyeLook(watchedEyeToggle(3, 5).watched), { icon: "eye", dimmed: false })
+    assert.deepEqual(watchedEyeLook(watchedEyeToggle(6, 5).watched), { icon: "eye-off-outline", dimmed: true })
+})
+
+test("pressing the eye twice puts the progress back when only that episode changed", () => {
+    const first = watchedEyeToggle(5, 4)
+    const second = watchedEyeToggle(5, first.nextProgress)
+    assert.equal(first.watched, false)
+    assert.equal(second.watched, true)
+    assert.equal(second.nextProgress, 4)
+})
+
+/** The D-pad target from `from`, with the focus engine's own ranking. */
+function move(from: LayoutRect, direction: Direction, elements: { name: string; rect: LayoutRect }[]) {
+    const nodes = elements.map(e => ({ name: e.name, getBoundingClientRect: () => ({ ...e.rect }) }))
+    const ranked = rankCandidates(from, nodes as unknown as Element[], direction)
+    return (ranked[0]?.element as unknown as { name: string } | undefined)?.name ?? null
+}
+
+test("D-pad: Right from an episode goes to its eye, Left back, Right again to the next episode", () => {
+    // One grid row of four cards and a second row, as on the anime page.
+    const step = EPISODE_CARD_WIDTH + EPISODE_GRID_GAP
+    const rowTop = [0, 340]
+    const elements: { name: string; rect: LayoutRect }[] = []
+    for (const [row, top] of rowTop.entries()) {
+        for (let col = 0; col < 4; col++) {
+            const n = row * 4 + col + 1
+            elements.push({ name: `card${n}`, rect: episodeCardRect(64 + col * step, top) })
+            elements.push({ name: `eye${n}`, rect: watchedEyeRect(64 + col * step, top) })
+        }
+    }
+    const rect = (name: string) => elements.find(e => e.name === name)!.rect
+    const others = (name: string) => elements.filter(e => e.name !== name)
+    // A focused card is scaled up, so it is wider than at rest.
+    const focusedCard = (n: number) => episodeCardRect(64 + ((n - 1) % 4) * step, rowTop[Math.floor((n - 1) / 4)], true)
+
+    const table: [string, LayoutRect, Direction, string][] = [
+        ["card1", focusedCard(1), "right", "eye1"],
+        ["card4", focusedCard(4), "right", "eye4"],
+        ["eye1", rect("eye1"), "left", "card1"],
+        ["eye1", rect("eye1"), "right", "card2"],
+        ["eye4", rect("eye4"), "left", "card4"],
+        ["card2", focusedCard(2), "left", "eye1"],
+        ["card1", focusedCard(1), "down", "card5"],
+        // Up / Down leave the eye for the row above / below, like from the episode.
+        ["eye1", rect("eye1"), "down", "card5"],
+        ["eye5", rect("eye5"), "up", "card1"],
+    ]
+    for (const [name, from, direction, expected] of table) {
+        assert.equal(move(from, direction, others(name)), expected, `${direction} from ${name}`)
+    }
+    // The eye stays inside the gap: it never overlaps the next card.
+    assert.ok(rect("eye1").right < rect("card2").left)
+})
+
+test("OK on a Continue watching card: a tap plays it, a hold (any key repeat) opens its actions", () => {
     const table: [number, "press" | "actions"][] = [[0, "press"], [1, "actions"], [8, "actions"]]
     for (const [repeats, action] of table) assert.equal(cardOkAction(repeats), action, `${repeats} repeats`)
 })

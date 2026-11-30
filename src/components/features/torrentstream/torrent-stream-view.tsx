@@ -1,4 +1,4 @@
-import { episodeActionTarget } from "@/components/tv/tv-episode-actions"
+import { TVEpisodeCardWithEye } from "@/components/tv/tv-watched-eye"
 import { Anime_Entry, Anime_Episode } from "@/api/generated/types"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { EpisodeCardList } from "@/components/features/anime/episode-card-list"
@@ -12,7 +12,7 @@ import { Platform, Pressable, Text, TVFocusGuideView, View } from "react-native"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import type { StreamMode } from "./use-torrent-stream-controller"
 
-import { TVEpisodeCard, TVEpisodeGrid, TVEpisodePlayButton, TVPillButton, tvSize } from "@/components/tv"
+import { TVEpisodeGrid, TVEpisodePlayButton, TVPillButton, tvSize } from "@/components/tv"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
 import { useEpisodeTags } from "@/api/hooks/episode-tags.hooks"
 import { episodeTagFor } from "@/lib/episode-tags/episode-tags"
@@ -106,7 +106,7 @@ function TVTorrentStreamView({
             watchedProgress: progress,
         })
         return (
-            <TVEpisodeCard
+            <TVEpisodeCardWithEye
                 key={ep.episodeNumber}
                 image={ep.episodeMetadata?.image || entry.media?.bannerImage}
                 duration={ep.episodeMetadata?.length}
@@ -120,8 +120,8 @@ function TVTorrentStreamView({
                 recyclingKey={ep.localFile?.path || `tv-torrent-ep-${ep.episodeNumber}-${idx}`}
                 status={episodeCardStatus?.episodeNumber === ep.episodeNumber ? episodeCardStatus.status : undefined}
                 episodeTag={ep.type === "main" ? episodeTagFor(episodeTags, ep.episodeNumber) : undefined}
-                actions={ep.type === "main"
-                    ? episodeActionTarget(entry.mediaId, ep.progressNumber, progress, entry.media?.episodes, `Episode ${ep.episodeNumber}`)
+                eye={ep.type === "main"
+                    ? { mediaId: entry.mediaId, episodeNumber: ep.progressNumber, progress, totalEpisodes: entry.media?.episodes }
                     : undefined}
             />
         )

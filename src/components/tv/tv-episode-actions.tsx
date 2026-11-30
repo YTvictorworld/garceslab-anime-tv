@@ -1,16 +1,23 @@
+import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import type { Anime_Entry } from "@/api/generated/types"
 import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
 import { TVDrawer } from "@/components/tv/tv-drawer"
 import { TVButton } from "@/components/tv/tv-focus"
 import { tvSize } from "@/components/tv/tv-scale"
 import { cardOkAction, episodeListAction } from "@/lib/player/mark-watched"
+import { toast } from "@/lib/utils/toast"
+import { useQueryClient } from "@tanstack/react-query"
 import * as React from "react"
 import { Platform, Text, TVFocusGuideView, useTVEventHandler, View } from "react-native"
 
 /**
- * Garceslab Anime: "Mark as watched" / "Mark as unwatched" on an episode card
- * without playing it (docs/episode-progress.md). Hold OK on a card and let
- * go (or press the yellow key) to open the episode's actions. Cards opt in with an
- * `actions` target; one host, mounted in the app layout, owns the drawer.
+ * Garceslab Anime: marking an episode watched or unwatched without playing it
+ * (docs/episode-progress.md). On the anime page that is the eye button next
+ * to each episode (tv-watched-eye.tsx). On a Continue watching card, where
+ * Left / Right move between cards and an extra button would get in the way,
+ * hold OK and let go (or press the yellow key) to open a small drawer; those
+ * cards opt in with an `actions` target. One host, mounted in the app layout,
+ * owns the drawer and the save.
  */
 export type TVEpisodeActionTarget = {
     mediaId: number
@@ -51,6 +58,18 @@ let focusedTarget: TVEpisodeActionTarget | null = null
 let focusedElement: Element | null = null
 /** Set by the mounted host: opens the focused card's actions. */
 let openFocusedActions: (() => void) | null = null
+/** Set by the mounted host: saves a list progress (see saveEpisodeProgress). */
+let saveProgress: ((mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null) => void) | null = null
+
+/**
+ * Saves the anime's list progress for the current profile. The anime page
+ * shows it at once (the eyes and Completed badges read the entry), and the
+ * server's answer refetches it. `note` is a toast for a change that covers
+ * more than one episode.
+ */
+export function saveEpisodeProgress(mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null) {
+    saveProgress?.(mediaId, totalEpisodes, progress, note)
+}
 
 /** For TVEpisodeCard: remembers the focused card (OK and the yellow key act on it). */
 export function useEpisodeCardActions(target: TVEpisodeActionTarget | undefined) {
@@ -78,7 +97,31 @@ export function TVEpisodeActionsHost() {
     // Kept after the drawer closes: the save's refetch of the anime needs its id.
     const [lastTarget, setLastTarget] = React.useState<TVEpisodeActionTarget | null>(null)
     const returnFocusRef = React.useRef<Element | null>(null)
-    const { mutate: updateProgress, isPending } = useUpdateAnimeEntryProgress(lastTarget?.mediaId, lastTarget?.episodeNumber ?? 0, true)
+    const { mutate: updateProgress, isPending } = useUpdateAnimeEntryProgress(lastTarget?.mediaId, lastTarget?.episodeNumber ?? 0, false)
+    const queryClient = useQueryClient()
+
+    const save = React.useCallback((mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null) => {
+        const entryKey = [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(mediaId)]
+        // Shown at once; the mutation's own optimistic update only raises progress.
+        queryClient.setQueryData<Anime_Entry | undefined>(entryKey, current => current
+            ? { ...current, listData: { ...(current.listData ?? {}), progress } as Anime_Entry["listData"] }
+            : current)
+        updateProgress({ mediaId, episodeNumber: progress, totalEpisodes: totalEpisodes ?? 0 }, {
+            onSuccess: () => {
+                if (note) toast.info(note)
+            },
+            onSettled: () => {
+                void queryClient.invalidateQueries({ queryKey: entryKey })
+            },
+        })
+    }, [queryClient, updateProgress])
+
+    React.useEffect(() => {
+        saveProgress = save
+        return () => {
+            if (saveProgress === save) saveProgress = null
+        }
+    }, [save])
 
     const open = React.useCallback(() => {
         if (!focusedTarget) return
@@ -189,11 +232,7 @@ export function TVEpisodeActionsHost() {
                             disabled={isPending}
                             accessibilityLabel={`${action.label}. ${action.detail}`}
                             onPress={() => {
-                                updateProgress({
-                                    mediaId: target.mediaId,
-                                    episodeNumber: action.progress,
-                                    totalEpisodes: target.totalEpisodes ?? 0,
-                                })
+                                save(target.mediaId, target.totalEpisodes, action.progress, null)
                                 close()
                             }}
                         />
