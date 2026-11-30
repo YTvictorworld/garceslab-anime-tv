@@ -1,4 +1,4 @@
-import { upNextCountdownSeconds, upNextStage } from "@/lib/player/up-next"
+import { upNextAllowed, upNextCountdownSeconds, upNextStage } from "@/lib/player/up-next"
 import React from "react"
 import { AUTO_NEXT_COUNTDOWN_SECONDS, AUTO_NEXT_TRIGGER_PROGRESS_THRESHOLD, AUTO_NEXT_TRIGGER_REMAINING_SECONDS } from "../constants"
 
@@ -16,10 +16,11 @@ interface UseAutoNextEpisodeParams {
     /**
      * Garceslab Anime (TV): the Netflix-style "Up next" card, which comes up
      * while the episode still plays (see src/lib/player/up-next.ts). `outroStart`
-     * is where the ending starts, when known. Without it the countdown starts
-     * at the very end, as on the phone.
+     * is where the ending (or else the next-episode preview) starts, when
+     * known; without it the card comes up in the last 90 seconds.
+     * `openingEnd`: no card before the opening ends.
      */
-    upNext?: { outroStart: number | null }
+    upNext?: { outroStart: number | null; openingEnd?: number | null }
 }
 
 type Countdown = { remaining: number; total: number }
@@ -34,6 +35,7 @@ export function useAutoNextEpisode(params: UseAutoNextEpisodeParams) {
     } = params
     const early = !!upNext
     const outroStart = upNext?.outroStart ?? null
+    const openingEnd = upNext?.openingEnd ?? null
 
     const [countdown, setCountdown] = React.useState<Countdown | null>(null)
     const autoNextTriggeredRef = React.useRef<string | null>(null)
@@ -55,11 +57,19 @@ export function useAutoNextEpisode(params: UseAutoNextEpisodeParams) {
     // start countdown
     React.useEffect(() => {
         // mpv runs with keep-open, so it reports paused once the file ends; don't treat that as a user pause.
-        if (!sourceId || !autoNextEnabled || !canAutoAdvance || (paused && !eofReached) || isPiPActive) {
+        if (!sourceId || !upNextAllowed({
+            autoNextEnabled,
+            canAutoAdvance,
+            paused,
+            eofReached,
+            isPiPActive,
+            triggered: autoNextTriggeredRef.current === sourceId,
+            dismissedForGood: autoNextDismissedRef.current === `${sourceId}:end`,
+        })) {
+            // Both already cleared the countdown when the next episode played or the card was cancelled.
             setCountdown(null)
             return
         }
-        if (autoNextTriggeredRef.current === sourceId || autoNextDismissedRef.current === `${sourceId}:end`) return
 
         let seconds: number | null = null
         if (early) {
@@ -68,6 +78,7 @@ export function useAutoNextEpisode(params: UseAutoNextEpisodeParams) {
                 duration,
                 eofReached,
                 outroStart,
+                openingEnd,
                 dismissedEarly: autoNextDismissedRef.current === `${sourceId}:early`,
             })
             if (stage) seconds = upNextCountdownSeconds(stage)
@@ -87,7 +98,7 @@ export function useAutoNextEpisode(params: UseAutoNextEpisodeParams) {
         const total = seconds
         // A countdown already running keeps going (also once the episode ends).
         setCountdown(current => current ?? { remaining: total, total })
-    }, [canAutoAdvance, isPiPActive, autoNextEnabled, remainingTime, sourceId, duration, eofReached, paused, currentTime, early, outroStart])
+    }, [canAutoAdvance, isPiPActive, autoNextEnabled, remainingTime, sourceId, duration, eofReached, paused, currentTime, early, outroStart, openingEnd])
 
     // tick down
     const remaining = countdown?.remaining ?? null

@@ -1,5 +1,7 @@
 import type { PlayerChapter, PlayerStatus } from "@/lib/player"
+import { chapterSegments } from "@/lib/player/chapter-types"
 import type { MobilePlaybackSource } from "@/lib/player/types"
+import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
 import React from "react"
 
@@ -11,43 +13,22 @@ interface SkipInterval {
 interface SkipData {
     op: { interval: SkipInterval } | null
     ed: { interval: SkipInterval } | null
+    /** Garceslab Anime: the next-episode preview chapter, for the Up next card (never skipped). */
+    preview: { interval: SkipInterval } | null
 }
 
-function getChapterType(name: string | null | undefined) {
-    if (!name) return null
-    const normalized = name.trim().toLowerCase()
-    if (/opening$|^opening\s|^op$/i.test(normalized)) return "op"
-    if (/ending$|^ending\s|^ed$|^credits/i.test(normalized)) return "ed"
-    return null
-}
+const log = logger("skip-data")
 
+// Garceslab Anime: chapter names are classified by src/lib/player/chapter-types.ts
+// (Intro, OP1, Outro, Staff Credits, Preview, localised names...), not only
+// "Opening"/"Ending".
 function getChaptersSkipData(chapters: PlayerChapter[], duration: number): SkipData {
-    let op: { interval: SkipInterval } | null = null
-    let ed: { interval: SkipInterval } | null = null
-
-    if (!chapters || chapters.length === 0 || duration <= 0) {
-        return { op, ed }
+    const segments = chapterSegments(chapters, duration)
+    return {
+        op: segments.op && { interval: segments.op },
+        ed: segments.ed && { interval: segments.ed },
+        preview: segments.preview && { interval: segments.preview },
     }
-
-    const sorted = [...chapters].sort((a, b) => a.start - b.start)
-
-    for (let i = 0; i < sorted.length; i++) {
-        const c = sorted[i]
-        const type = getChapterType(c.title)
-        if (!type) continue
-
-        const start = c.start
-        const nextStart = i < sorted.length - 1 ? sorted[i + 1].start : duration
-        const end = Math.max(start, nextStart)
-
-        if (type === "op" && !op) {
-            op = { interval: { startTime: start, endTime: end } }
-        } else if (type === "ed" && !ed) {
-            ed = { interval: { startTime: start, endTime: end } }
-        }
-    }
-
-    return { op, ed }
 }
 
 interface UseSkipDataProps {
@@ -102,6 +83,7 @@ export function useSkipData({
                     data: {
                         op: aniOp ? { interval: { startTime: aniOp.interval.startTime, endTime: aniOp.interval.endTime } } : null,
                         ed: aniEd ? { interval: { startTime: aniEd.interval.startTime, endTime: aniEd.interval.endTime } } : null,
+                        preview: null,
                     },
                 })
             })
@@ -116,7 +98,28 @@ export function useSkipData({
     const skipData: SkipData = {
         op: chapterSkip.op || fetched?.op || null,
         ed: chapterSkip.ed || fetched?.ed || null,
+        preview: chapterSkip.preview,
     }
+
+    // Which source gave the opening and the ending, logged once per episode and answer (#17).
+    const opSource = chapterSkip.op ? "chapters" : fetched?.op ? "aniskip" : "none"
+    const edSource = chapterSkip.ed ? "chapters" : fetched?.ed ? "aniskip" : "none"
+    const previewSource = chapterSkip.preview ? "chapters" : "none"
+    const aniskipState = fetched ? "answered" : aniskipKey ? "asked" : !malId ? "no MAL id" : !epNum ? "no episode number" : "not needed"
+    const skipSourcesLoggedRef = React.useRef<string | null>(null)
+    React.useEffect(() => {
+        const key = `${source?.id}|${chapters.length}|${opSource}|${edSource}|${previewSource}|${aniskipState}`
+        if (!source?.id || duration <= 0 || skipSourcesLoggedRef.current === key) return
+        skipSourcesLoggedRef.current = key
+        log.debug("Skip times", {
+            sourceId: source.id,
+            chapterNames: chapters.map(c => c.title ?? "").slice(0, 12),
+            op: opSource,
+            ed: edSource,
+            preview: previewSource,
+            aniskip: aniskipState,
+        })
+    }, [source?.id, duration, chapters, opSource, edSource, previewSource, aniskipState])
 
     React.useEffect(() => {
         if (!autoSkipOpEd) return

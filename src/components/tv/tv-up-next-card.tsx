@@ -217,3 +217,39 @@ const CountdownButton = React.forwardRef<React.ElementRef<typeof Pressable>, Cou
 )
 
 CountdownButton.displayName = "CountdownButton"
+
+/**
+ * Garceslab Anime: what the player shows instead of the Up next card when the
+ * next episode hasn't aired (#18): "Episode 1128 airs Sun, Dec 7, 9:30 AM",
+ * in the same corner. Not interactive: nothing in it can take focus, and it
+ * doesn't move focus, so the remote keeps controlling the player.
+ */
+export function TVUpNextAiringNote({ text }: { text: string }) {
+    return (
+        <View
+            pointerEvents="none"
+            focusable={false}
+            accessibilityLabel={text}
+            style={{
+                position: "absolute",
+                right: tvSize(64),
+                bottom: tvSize(64),
+                zIndex: 200,
+                maxWidth: tvSize(CARD_WIDTH),
+                borderRadius: tvSize(16),
+                borderWidth: tvSize(2),
+                borderColor: "rgba(255,255,255,0.12)",
+                backgroundColor: "rgba(14,14,16,0.88)",
+                paddingVertical: tvSize(14),
+                paddingHorizontal: tvSize(20),
+            }}
+        >
+            <Text className="font-bold text-white/55" style={{ fontSize: tvSize(16), letterSpacing: tvSize(0.6) }} numberOfLines={1}>
+                Next episode
+            </Text>
+            <Text className="font-bold text-white" style={{ fontSize: tvSize(21), lineHeight: tvSize(28), marginTop: tvSize(4) }} numberOfLines={2}>
+                {text}
+            </Text>
+        </View>
+    )
+}
