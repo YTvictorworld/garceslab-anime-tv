@@ -1495,12 +1495,12 @@ function PlayerScreenInner() {
         remainingTime,
         eofReached: state.eofReached,
         playNextEpisode,
-        // TV: Netflix-style, the card comes up when the ending starts or in the
-        // last seconds while the episode plays. Auto skip OP/ED jumps over the
-        // ending, so then only the last seconds count.
+        // TV: Netflix-style, the card comes up while the episode plays: when the
+        // ending starts, else at the preview chapter, else in the last 90 seconds
+        // (src/lib/player/up-next.ts). Auto skip OP/ED jumps over the ending, so
+        // then the ED doesn't count.
         upNext: Platform.isTV
             ? {
-                // The ED (auto-skipped when Auto skip OP / ED is on), or else the preview chapter.
                 outroStart: (prefs.autoSkipOpEd ? null : skipData.ed?.interval.startTime)
                     ?? skipData.preview?.interval.startTime
                     ?? null,
