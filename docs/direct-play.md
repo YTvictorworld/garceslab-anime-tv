@@ -26,6 +26,15 @@ progress. Torrent streams, library files and online streams play as before. The 
   merged when less than 2 MiB apart, at most 6 MiB a read), one at a time and at least 1 s
   apart. The lines near the playhead come first; the rest follows in the background. 429/503
   answers back off quietly (Retry-After, or 2 s up to 60 s).
+- **Order of the reads:** the playhead's lines (from 10 s behind it to 90 s ahead), then, in the
+  background, the rest of the file forward to the end, then the lines before the playhead, from
+  the nearest back to the start. The backward pass merges blocks with the same caps as the
+  forward one (each read grows back from the latest unread line while the gap stays under
+  2 MiB and the read under 6 MiB), so resuming mid-file costs about as many reads as starting at
+  0. Before, it read about one block per request: ~1,200 requests instead of ~66 when resuming
+  at 10 min on a 16-track episode (issue #50). Every background read waits its pause (2 s) and is
+  planned again after it, so a seek reads the new playhead's lines first, and nothing is read in
+  the background while the video buffers or seeks.
 - **Finding a subtitle block:** the Cues give each block's cluster and its offset from the
   start of the cluster's data, which comes after the cluster's header (4 to 12 bytes). A read
   that starts past the cluster's start can't see that header, so its length is guessed: a
@@ -76,7 +85,8 @@ contains the link.
 
 `src/lib/player/direct-play-*.ts`, `src/lib/player/mkv/`. Tests: `tests/direct-play-*.test.ts`,
 `tests/mkv-subtitles.test.ts` (fixtures from `tests/fixtures/mkv/make-fixtures.sh`),
-`tests/mkv-subtitle-cluster-header.test.ts` (Matroska files built in the test),
+`tests/mkv-subtitle-cluster-header.test.ts` and `tests/mkv-subtitle-backfill.test.ts` (Matroska
+files built in the test),
 `tests/card-start-race.test.ts`.
 
 To check a real file on your machine (skipped otherwise, and in CI; never commit the file), run
