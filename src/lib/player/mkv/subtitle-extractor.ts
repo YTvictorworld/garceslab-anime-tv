@@ -159,6 +159,34 @@ export function coalesceRanges<T extends { minStart: number; maxEnd: number }>(r
     return reads
 }
 
+/**
+ * The read around `ranges[seed]` (ranges sorted by start): the ranges before
+ * it join while the gap is under `mergeGap` and the read stays within
+ * `maxRead`, then the ones after it on the same terms. This is how the
+ * background reads the lines before the playhead, nearest first, in reads
+ * as large as the forward ones instead of one block each.
+ */
+export function coalesceAround<T extends { minStart: number; maxEnd: number }>(ranges: readonly T[], seed: number, mergeGap: number, maxRead: number): { start: number; end: number; items: T[] } {
+    let start = ranges[seed].minStart
+    let end = ranges[seed].maxEnd
+    let first = seed
+    let last = seed
+    while (first > 0) {
+        const range = ranges[first - 1]
+        if (start - range.maxEnd >= mergeGap || Math.max(end, range.maxEnd) - Math.min(start, range.minStart) > maxRead) break
+        start = Math.min(start, range.minStart)
+        end = Math.max(end, range.maxEnd)
+        first--
+    }
+    while (last < ranges.length - 1) {
+        const range = ranges[last + 1]
+        if (range.minStart - end >= mergeGap || Math.max(end, range.maxEnd) - start > maxRead) break
+        end = Math.max(end, range.maxEnd)
+        last++
+    }
+    return { start, end, items: ranges.slice(first, last + 1) }
+}
+
 export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtractor {
     const { index, onLines } = options
     const now = options.now ?? (() => Date.now())
@@ -439,7 +467,15 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         return false
     }
 
-    /** The next read: the earliest unread line from the playhead on, merged with the blocks close to it. */
+    /**
+     * The next read: the earliest unread line from the playhead on, merged
+     * with the blocks after it. Once everything ahead is read, the latest
+     * unread line before the playhead, merged with the blocks before it (and
+     * after it, when close), so a resume mid-file fills its earlier lines in
+     * as few reads as a start at 0 (issue #50). Reads other than the
+     * playhead's are background: paced, re-planned after their pause (a seek
+     * comes first) and skipped while the video buffers or seeks.
+     */
     const planCueRead = (): { start: number; end: number; items: CueBlock[]; background: boolean } | null => {
         if (pending.length === 0) return null
         const from = playhead - BEHIND_SEC
@@ -450,11 +486,13 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         }
         const foreground = !!seed && timeOf(seed) <= playhead + foregroundSec
         if (!foreground && stats.backgroundPaused) return null
+        if (seed) {
+            const reads = coalesceRanges(pending.slice(pending.indexOf(seed)), mergeGap, maxRead)
+            return { ...reads[0], background: !foreground }
+        }
         // Everything ahead is read: go back from the playhead.
-        if (!seed) seed = pending.reduce((latest, block) => timeOf(block) > timeOf(latest) ? block : latest)
-        const startIndex = pending.indexOf(seed)
-        const reads = coalesceRanges(pending.slice(startIndex), mergeGap, maxRead)
-        return { ...reads[0], background: !foreground }
+        seed = pending.reduce((latest, block) => timeOf(block) > timeOf(latest) ? block : latest)
+        return { ...coalesceAround(pending, pending.indexOf(seed), mergeGap, maxRead), background: true }
     }
 
     const readCueSpan = async (span: { start: number; end: number; items: CueBlock[] }) => {
