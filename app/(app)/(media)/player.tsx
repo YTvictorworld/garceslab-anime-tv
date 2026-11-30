@@ -71,6 +71,7 @@ import {
 import type { PlayerChapter } from "@/lib/player"
 import { getLocalEpisodePlaybackSource } from "@/lib/player"
 import { endKeptStream } from "@/lib/player/kept-direct-stream"
+import { lastPlayableEpisode, naturalNextEpisodeNumber as naturalNextEpisodeNumberFor } from "@/lib/player/next-episode-availability"
 import { usePlayerPreferences } from "@/lib/player/player-preferences"
 import { logger } from "@/lib/utils/logger"
 import { episodeTagFor, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
@@ -387,11 +388,17 @@ function PlayerScreenInner() {
         ? null
         : source.episodes.find(e => e.episodeNumber === source.episodeNumber + 1) ?? null
 
-    const naturalNextEpisodeNumber = naturalNextEpisode
-        ? naturalNextEpisode.episodeNumber
-        : !source?.media?.episodes || source.episodeNumber >= source.media.episodes
-            ? null
-            : source.episodeNumber + 1
+    // Garceslab Anime: a stream has no episode list and an airing show no episode
+    // count, so the airing schedule says whether the next episode has aired (#39, #18).
+    const nowSeconds = Math.floor(Date.now() / 1000)
+    const naturalNextEpisodeNumber = naturalNextEpisodeNumberFor({
+        current: source?.episodeNumber,
+        listed: source?.episodes,
+        total: source?.media?.episodes,
+        nextAiring: source?.media?.nextAiringEpisode,
+        listedArePlayable: source?.nextEpisodeAction === "local-file",
+        now: nowSeconds,
+    })
 
     // Garceslab Anime: canon/filler tags for the current and next episode, and
     // "Skip filler and recaps" (see planNextEpisode). Without tags, or with the
@@ -407,7 +414,7 @@ function PlayerScreenInner() {
         natural: naturalNextEpisodeNumber,
         tags: episodeTags,
         skipFiller: prefs.skipFillerEpisodes,
-        lastEpisode: source?.media?.episodes,
+        lastEpisode: lastPlayableEpisode(source?.media?.episodes, source?.media?.nextAiringEpisode, nowSeconds),
         available: availableEpisodeNumbers,
     })
     const nextEpisodeSkip = nextEpisodePlan?.skip ?? null
@@ -1492,7 +1499,13 @@ function PlayerScreenInner() {
         // last seconds while the episode plays. Auto skip OP/ED jumps over the
         // ending, so then only the last seconds count.
         upNext: Platform.isTV
-            ? { outroStart: prefs.autoSkipOpEd ? null : skipData.ed?.interval.startTime ?? null }
+            ? {
+                // The ED (auto-skipped when Auto skip OP / ED is on), or else the preview chapter.
+                outroStart: (prefs.autoSkipOpEd ? null : skipData.ed?.interval.startTime)
+                    ?? skipData.preview?.interval.startTime
+                    ?? null,
+                openingEnd: skipData.op?.interval.endTime ?? null,
+            }
             : undefined,
     })
     const upNextVisible = autoNext.autoNextCountdown !== null && !state.isPiPActive && canAutoAdvance
