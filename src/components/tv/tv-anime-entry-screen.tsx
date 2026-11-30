@@ -1,3 +1,4 @@
+import { episodeActionTarget } from "@/components/tv/tv-episode-actions"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { TVFavouriteButton } from "@/components/tv/tv-favourite-button"
 import { TVLazyImage } from "@/components/tv/tv-lazy-image"
@@ -227,8 +228,12 @@ export function TVAnimeEntryScreen({
             // webOS shows this dimmed instead of blurring: the show's art hides
             // an episode spoiler; adult content gets a plain placeholder.
             blurredImage: blurAdult ? undefined : fallbackImage ?? entry.media?.coverImage?.large,
+            // Garceslab Anime: hold OK to mark it watched / unwatched (main episodes only).
+            actions: item.type === "main"
+                ? episodeActionTarget(entry.mediaId, item.progressNumber, watchedProgress, entry.media?.episodes, `Episode ${item.episodeNumber}`)
+                : undefined,
         }
-    }, [entry.media?.bannerImage, entry.media?.coverImage?.large, entry.media?.isAdult, entry.mediaId, episodeTags, progress, serverStatus, watchHistory])
+    }, [entry.media?.bannerImage, entry.media?.coverImage?.large, entry.media?.episodes, entry.media?.isAdult, entry.mediaId, episodeTags, progress, serverStatus, watchHistory])
 
     const renderEpisode = React.useCallback((item: Anime_Episode, index: number) => {
         const props = cardProps(item)

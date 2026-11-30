@@ -173,6 +173,23 @@ All for the LG webOS build:
   next start from a queue persisted per server and profile; one request at a time per episode.
 - Tests in `tests/completion-save-queue.test.ts`; doc in `docs/episode-progress.md`.
 
+## 2026-11 (episode progress: marking episodes watched)
+
+- **"Mark as watched" choices** (`src/lib/player/mark-watched.ts`,
+  `src/components/features/player/hooks/use-mark-watched-prompt.ts`,
+  `src/components/tv/tv-mark-watched-card.tsx`, a few lines in `app/(app)/(media)/player.tsx`,
+  `markCompleted` in `use-continuity-sync.ts`): "Next episode" below 85 % offers "Mark as watched
+  and continue" / "Continue without marking"; leaving between 70 % and 85 % or in the ending
+  asks "Mark episode N as watched?", behind a per-profile setting (`askMarkWatchedOnLeave` in
+  `player-preferences.ts`, `player-prefs-sync.ts`, the player settings panel and the server
+  types).
+- **Episode card actions** (`src/components/tv/tv-episode-actions.tsx`, an `actions` prop on
+  `tv-episode-card.tsx`, set by the anime page, the torrent and online stream episode lists and
+  `tv-continue-card.tsx`, mounted in `app/(app)/_layout.tsx`): hold OK or the yellow key to mark
+  an episode watched or unwatched without playing it.
+- Tests in `tests/mark-watched.test.ts`; docs in `docs/episode-progress.md` and
+  `docs/remote-and-navigation.md`.
+
 ## GPL-3.0 compliance checklist
 
 - [x] **Prominent modification notices with dates (§5a):** this file, `NOTICE`, the README's

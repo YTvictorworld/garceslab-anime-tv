@@ -1,3 +1,4 @@
+import { episodeActionTarget } from "@/components/tv/tv-episode-actions"
 import type { Anime_Entry, Anime_Episode, Onlinestream_Episode } from "@/api/generated/types"
 import { animeEntryPlaybackIntentAtom } from "@/atoms/anime-entry.atoms"
 import { useServerStatus } from "@/atoms/server.atoms"
@@ -198,9 +199,10 @@ function TVAnimeEntryOnlinestreamSection({
                 onPress={() => handleEpisodePress(onlineEp)}
                 recyclingKey={`tv-online-ep-${onlineEp.number}-${idx}`}
                 episodeTag={episodeTagFor(episodeTags, onlineEp.number)}
+                actions={episodeActionTarget(entry.mediaId, onlineEp.number, controller.progress, entry.media?.episodes, `Episode ${onlineEp.number}`)}
             />
         )
-    }, [controller.progress, entry.media?.bannerImage, episodeTags, handleEpisodePress, serverStatus])
+    }, [controller.progress, entry.media?.bannerImage, entry.media?.episodes, entry.mediaId, episodeTags, handleEpisodePress, serverStatus])
 
     return (
         <View style={{ paddingBottom: tvSize(80), gap: tvSize(30) }}>

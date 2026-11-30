@@ -2,6 +2,7 @@ import { ServerDataWrapper } from "@/api/components/server-data-wrapper"
 import { useServerUrl } from "@/atoms/server.atoms"
 import { useDownloadQueueResumeService } from "@/lib/downloads/download-queue-resume-service"
 import { useDownloadSnapshotRefreshService, useOfflineSyncService, useServerLocalSyncService } from "@/lib/offline"
+import { TVEpisodeActionsHost } from "@/components/tv/tv-episode-actions"
 import { TVEntryRouteTracker } from "@/components/tv/tv-focus"
 import { TVUpdateHostMount } from "@/components/tv/tv-update-banner"
 import { tvStackScreenLayout } from "@/components/tv/tv-screen-transition"
@@ -65,6 +66,8 @@ export default function AppLayout() {
             </Stack>
             {/* Garceslab Anime: TV update status and install confirmation (webOS only, docs/tv-updates.md) */}
             {Platform.isTV && <TVUpdateHostMount />}
+            {/* Garceslab Anime: "Mark as watched" on episode cards (docs/episode-progress.md) */}
+            {Platform.isTV && <TVEpisodeActionsHost />}
         </ServerDataWrapper>
     )
 }

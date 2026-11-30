@@ -9,10 +9,10 @@ controls, and lists glide to the focused card.
 | --- | --- | --- |
 | Red | Audio & subtitles (press again to close) | |
 | Green | Episodes | |
-| Yellow | Skip the intro or outro when offered, otherwise show the controls | |
+| Yellow | Skip the intro or outro when offered, otherwise show the controls | On an episode card: Mark as watched / unwatched ([episode progress](episode-progress.md#on-an-episode-card)) |
 | Blue | Settings | |
 | Info | Show or hide playback stats | |
-| Stop | Leave the player and end the stream (Back keeps it running) | |
+| Stop | Leave the player and end the stream (Back keeps it running); between 70 % and 85 % or in the ending it first asks whether to mark the episode watched | |
 | CH+ / CH- | Next / previous episode | Page up / down through a list or grid |
 | 0 to 9 | Jump to 0 %, 10 % … 90 % of the episode | Type into a text field or PIN keypad |
 | Play, Pause, ⏩, ⏪ | Play, pause, move the seek target | |
@@ -26,6 +26,9 @@ controls, and lists glide to the focused card.
 - Focus follows the pointer; when it hides, the D-pad highlight comes back.
 
 Back on the first screen shows the system's exit popup.
+
+**Hold OK** on an episode card (anime page, Continue watching) opens its actions (Mark as
+watched / unwatched) instead of playing it; see [episode progress](episode-progress.md#on-an-episode-card).
 
 ## On-screen keyboard and search
 

@@ -41,6 +41,7 @@ export function useContinuitySync(
         currentTime: playerState.currentTime,
         duration: playerState.duration,
         updateContinuity,
+        updateAnimeProgress,
     })
     latestRef.current = {
         isConnected,
@@ -48,6 +49,7 @@ export function useContinuitySync(
         currentTime: playerState.currentTime,
         duration: playerState.duration,
         updateContinuity,
+        updateAnimeProgress,
     }
 
     React.useEffect(() => {
@@ -121,6 +123,30 @@ export function useContinuitySync(
         }
     }, [flushContinuity])
 
+    // Saves the episode as watched: at 85 %, or when the user marks it (mark-watched.ts).
+    const requestCompletion = React.useCallback((reason: string) => {
+        const activeSource = latestRef.current.source
+        if (!activeSource || hasRequestedCompletion.current) return
+        hasRequestedCompletion.current = true
+        log.info(`Episode completed (${reason}), syncing progress`)
+
+        const variables = {
+            mediaId: activeSource.mediaId,
+            malId: activeSource.media?.idMal,
+            episodeNumber: activeSource.episodeNumber,
+            totalEpisodes: activeSource.media?.episodes || 0,
+        }
+        if (!latestRef.current.isConnected || activeSource.mediaId <= 0 || activeSource.episodeNumber <= 0) {
+            // Offline: the offline mutation queue takes it, as before.
+            latestRef.current.updateAnimeProgress(variables)
+            setCompletionState("saved")
+            return
+        }
+        const key = saveEpisodeCompletion(variables)
+        completionKeyRef.current = key
+        if (key) setCompletionState(getCompletionSaveQueue().isPending(key) ? "pending" : "saved")
+    }, [])
+
     // Detect completion
     React.useEffect(() => {
         if (!source || playerState.duration <= 0 || hasRequestedCompletion.current) return
@@ -128,26 +154,12 @@ export function useContinuitySync(
         const ratio = playerState.currentTime / playerState.duration
 
         if (ratio >= COMPLETION_THRESHOLD) {
-            hasRequestedCompletion.current = true
-            log.info(`Episode completed (${Math.round(ratio * 100)}%), syncing progress`)
-
-            const variables = {
-                mediaId: source.mediaId,
-                malId: source.media?.idMal,
-                episodeNumber: source.episodeNumber,
-                totalEpisodes: source.media?.episodes || 0,
-            }
-            if (!isConnected || source.mediaId <= 0 || source.episodeNumber <= 0) {
-                // Offline: the offline mutation queue takes it, as before.
-                updateAnimeProgress(variables)
-                setCompletionState("saved")
-                return
-            }
-            const key = saveEpisodeCompletion(variables)
-            completionKeyRef.current = key
-            if (key) setCompletionState(getCompletionSaveQueue().isPending(key) ? "pending" : "saved")
+            requestCompletion(`${Math.round(ratio * 100)}%`)
         }
-    }, [isConnected, source, playerState.currentTime, playerState.duration, updateAnimeProgress])
+    }, [requestCompletion, source, playerState.currentTime, playerState.duration])
+
+    /** "Mark as watched" from a prompt: the same save as at 85 %. */
+    const markCompleted = React.useCallback(() => requestCompletion("marked by the user"), [requestCompletion])
 
     // "saved" only once the server confirmed it.
     React.useEffect(() => getCompletionSaveQueue().subscribe((save, outcome) => {
@@ -169,5 +181,6 @@ export function useContinuitySync(
     return {
         flushContinuity,
         completionState,
+        markCompleted,
     }
 }

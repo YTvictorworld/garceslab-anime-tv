@@ -29,6 +29,8 @@ import { useLandscapeOrientationLock } from "@/components/features/player/hooks/
 import { usePlayerGestures } from "@/components/features/player/hooks/use-player-gestures"
 import { useSideAdjust } from "@/components/features/player/hooks/use-side-adjust"
 import { useSkipData } from "@/components/features/player/hooks/use-skip-data"
+import { useMarkWatchedPrompt } from "@/components/features/player/hooks/use-mark-watched-prompt"
+import { TVMarkWatchedCard } from "@/components/tv/tv-mark-watched-card"
 import { useSwipeSeek } from "@/components/features/player/hooks/use-swipe-seek"
 import { useTVLongSeek } from "@/components/features/player/hooks/use-tv-long-seek"
 import { AutoNextCard, NextEpisodeConfirmCard } from "@/components/features/player/player-auto-next"
@@ -124,6 +126,9 @@ type NextEpisodePrompt = {
     kicker?: string
     episodeName?: string
     image?: string
+    /** Garceslab Anime: a second choice ("Continue without marking", "No"); shown with TVMarkWatchedCard. */
+    secondary?: { label: string; onPress: () => void }
+    cancelLabel?: string
 }
 
 const log = logger("player")
@@ -284,7 +289,7 @@ function PlayerScreenInner() {
         }
     }, [windowWidth, windowHeight, state.isPiPActive])
 
-    const { flushContinuity } = useContinuitySync(player.source, state)
+    const { flushContinuity, completionState, markCompleted } = useContinuitySync(player.source, state)
 
     React.useEffect(() => {
         if (!prefs.showStats || state.isPiPActive) {
@@ -369,6 +374,17 @@ function PlayerScreenInner() {
         status: state.status,
         autoSkipOpEd: prefs.autoSkipOpEd,
         playerSeekTo,
+    })
+
+    // Garceslab Anime: "mark as watched" when moving on or leaving before 85 % (docs/episode-progress.md).
+    const markWatchedPrompt = useMarkWatchedPrompt({
+        source,
+        currentTime: state.currentTime,
+        duration: state.duration,
+        endingStart: skipData.ed?.interval.startTime ?? null,
+        completionState,
+        markCompleted,
+        askOnLeave: prefs.askMarkWatchedOnLeave,
     })
 
     /** Skips the opening or ending being played; false when neither is. */
@@ -942,6 +958,25 @@ function PlayerScreenInner() {
         void playPlayerExit(exitViewRef.current).then(leave)
     }, [canGoBack, controls.clearHideTimer, handleBack, player.pause, scrub, source?.directStreamPlaybackId])
 
+    /** Back / Stop / Exit on webOS: near the end, first ask whether to mark the episode watched. */
+    const leaveOrAskMarkWatched = React.useCallback((endStream = false) => {
+        const choice = markWatchedPrompt.leaveChoice(() => leavePlayer(endStream))
+        if (!choice) {
+            leavePlayer(endStream)
+            return
+        }
+        controls.clearHideTimer()
+        setNextEpisodePrompt({
+            kicker: choice.kicker,
+            title: choice.title,
+            description: choice.description,
+            confirmLabel: choice.confirmLabel,
+            onConfirm: choice.onConfirm,
+            secondary: { label: choice.secondaryLabel, onPress: choice.onSecondary },
+            cancelLabel: choice.cancelLabel,
+        })
+    }, [controls.clearHideTimer, leavePlayer, markWatchedPrompt])
+
     // Viewer sessions (phase 2): the server ended this device's session while it
     // plays. Stopped from Settings, or the profile moved to another device:
     // leave and say why. The slot lapsed (idle, websocket gap): take it again.
@@ -1137,7 +1172,7 @@ function PlayerScreenInner() {
                 controls.setControlsVisible(false)
                 return true
             }
-            if (Platform.OS === "web") leavePlayer()
+            if (Platform.OS === "web") leaveOrAskMarkWatched()
             else setShowExitPrompt(true)
             return true
         })
@@ -1149,6 +1184,7 @@ function PlayerScreenInner() {
         controls.controlsVisible,
         controls.setControlsVisible,
         handleBack,
+        leaveOrAskMarkWatched,
         leavePlayer,
         nextEpisodePrompt,
         panel,
@@ -1471,6 +1507,12 @@ function PlayerScreenInner() {
         controls.scheduleHide()
     }, [controls, state.paused])
 
+    const secondaryNextEpisodePrompt = React.useCallback(() => {
+        const secondary = nextEpisodePrompt?.secondary
+        setNextEpisodePrompt(null)
+        secondary?.onPress()
+    }, [nextEpisodePrompt])
+
     const confirmNextEpisodePrompt = React.useCallback(() => {
         const confirm = nextEpisodePrompt?.onConfirm ?? playNextEpisode
         setNextEpisodePrompt(null)
@@ -1524,10 +1566,16 @@ function PlayerScreenInner() {
             return
         }
         if (shouldConfirmEarlySkip) {
+            // Garceslab Anime: below 85 %, offer to mark this episode watched first.
+            const markChoice = Platform.isTV ? markWatchedPrompt.nextEpisodeChoice(playNextEpisode, nextEpisodeText) : null
             setNextEpisodePrompt({
                 title: "Play next episode?",
-                description: `${formatTime(remainingTime)} is still left in this episode. Start ${nextEpisodeText} now?`,
-                confirmLabel: "Play next",
+                description: markChoice?.description
+                    ?? `${formatTime(remainingTime)} is still left in this episode. Start ${nextEpisodeText} now?`,
+                confirmLabel: markChoice?.confirmLabel ?? "Play next",
+                onConfirm: markChoice?.onConfirm,
+                secondary: markChoice ? { label: markChoice.secondaryLabel, onPress: markChoice.onSecondary } : undefined,
+                cancelLabel: markChoice?.cancelLabel,
                 tag: nextEpisodeTag,
                 kicker: "Next episode",
                 episodeName: nextEpisodeCard.name,
@@ -1610,7 +1658,7 @@ function PlayerScreenInner() {
                 setPanel(null)
                 controls.clearHideTimer()
                 // webOS leaves at once and ends the stream (Back keeps it); elsewhere it asks first.
-                if (Platform.OS === "web") leavePlayer(true)
+                if (Platform.OS === "web") leaveOrAskMarkWatched(true)
                 else setShowExitPrompt(true)
                 return true
         }
@@ -1958,7 +2006,7 @@ function PlayerScreenInner() {
                             }}
                             onExit={() => {
                                 controls.clearHideTimer()
-                                if (Platform.OS === "web") leavePlayer()
+                                if (Platform.OS === "web") leaveOrAskMarkWatched()
                                 else setShowExitPrompt(true)
                             }}
                             onShowControls={controls.showControls}
@@ -2040,7 +2088,21 @@ function PlayerScreenInner() {
                 )}
 
                 {nextEpisodePrompt && !isPiPActive && (
-                    Platform.isTV ? (
+                    Platform.isTV && nextEpisodePrompt.secondary ? (
+                        <TVMarkWatchedCard
+                            kicker={nextEpisodePrompt.kicker ?? nextEpisodePrompt.title}
+                            title={nextEpisodePrompt.episodeName ?? nextEpisodePrompt.title}
+                            tag={nextEpisodePrompt.tag}
+                            note={nextEpisodePrompt.description}
+                            image={nextEpisodePrompt.image}
+                            confirmLabel={nextEpisodePrompt.confirmLabel}
+                            secondaryLabel={nextEpisodePrompt.secondary.label}
+                            cancelLabel={nextEpisodePrompt.cancelLabel ?? "Cancel"}
+                            onConfirm={confirmNextEpisodePrompt}
+                            onSecondary={secondaryNextEpisodePrompt}
+                            onCancel={dismissNextEpisodePrompt}
+                        />
+                    ) : Platform.isTV ? (
                         <TVUpNextCard
                             kicker={nextEpisodePrompt.kicker ?? nextEpisodePrompt.title}
                             title={nextEpisodePrompt.episodeName ?? nextEpisodePrompt.title}

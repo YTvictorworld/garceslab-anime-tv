@@ -1,3 +1,4 @@
+import { episodeActionTarget } from "@/components/tv/tv-episode-actions"
 import { Anime_Entry, Anime_Episode } from "@/api/generated/types"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { EpisodeCardList } from "@/components/features/anime/episode-card-list"
@@ -119,6 +120,9 @@ function TVTorrentStreamView({
                 recyclingKey={ep.localFile?.path || `tv-torrent-ep-${ep.episodeNumber}-${idx}`}
                 status={episodeCardStatus?.episodeNumber === ep.episodeNumber ? episodeCardStatus.status : undefined}
                 episodeTag={ep.type === "main" ? episodeTagFor(episodeTags, ep.episodeNumber) : undefined}
+                actions={ep.type === "main"
+                    ? episodeActionTarget(entry.mediaId, ep.progressNumber, progress, entry.media?.episodes, `Episode ${ep.episodeNumber}`)
+                    : undefined}
             />
         )
     }, [
@@ -131,6 +135,8 @@ function TVTorrentStreamView({
         nextEpisode?.episodeNumber,
         progress,
         entry.media?.bannerImage,
+        entry.media?.episodes,
+        entry.mediaId,
         serverStatus,
     ])
 

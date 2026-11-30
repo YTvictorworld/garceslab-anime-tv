@@ -3,6 +3,7 @@ import { TVFocusScaleView, usePreferredFocus, useTVFocus } from "@/components/tv
 import { TVLazyImage } from "@/components/tv/tv-lazy-image"
 import { TV, tvSize } from "@/components/tv/tv-scale"
 import { TVEpisodeTagPill } from "@/components/tv/tv-episode-tag-pill"
+import { type TVEpisodeActionTarget, useEpisodeCardActions } from "@/components/tv/tv-episode-actions"
 import { EPISODE_TAG_SPOKEN, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
 import { LinearGradient } from "expo-linear-gradient"
 import { Ionicons } from "@/lib/icons/Ionicons"
@@ -54,6 +55,11 @@ export interface TVEpisodeCardProps extends Omit<PressableProps, "onPress"> {
      * corner (see useEpisodeTags). Replaces the `filler` chip when set.
      */
     episodeTag?: EpisodeTagKind
+    /**
+     * Garceslab Anime: the episode's "Mark as watched / unwatched" (hold OK or
+     * the yellow key, see tv-episode-actions.tsx). Cards without it have none.
+     */
+    actions?: TVEpisodeActionTarget
 }
 
 export type TVEpisodeCardStatus = {
@@ -84,15 +90,22 @@ export const TVEpisodeCard = React.memo(
             tag,
             status,
             episodeTag,
+            actions,
             ...props
         }, ref) {
             const focus = useTVFocus(1.05, title)
+            const cardActions = useEpisodeCardActions(actions)
             const isPreferred = usePreferredFocus(preferred)
             const width = tvSize(410)
             const imageHeight = tvSize(225)
-            const handlePress = onPress ?? (() => {
+            const pressCard = onPress ?? (() => {
                 if (episode) onPressEpisode?.(episode)
             })
+            const handlePress = () => {
+                // The release of the long press that opened the episode's actions.
+                if (actions && cardActions.ignorePress()) return
+                pressCard()
+            }
             const cssBlur = CSS_BLUR && !!blurred
             const shownImage = cssBlur ? blurredImage : image
 
@@ -100,12 +113,19 @@ export const TVEpisodeCard = React.memo(
                 <Pressable
                     ref={ref}
                     onPress={handlePress}
-                    onFocus={focus.focus}
-                    onBlur={focus.blur}
+                    onFocus={() => {
+                        focus.focus()
+                        cardActions.focus()
+                    }}
+                    onBlur={() => {
+                        focus.blur()
+                        cardActions.blur()
+                    }}
+                    onLongPress={actions ? cardActions.longPress : undefined}
                     hasTVPreferredFocus={isPreferred}
                     scrollSnapAlign="start"
                     accessibilityRole="button"
-                    accessibilityLabel={`${title}${subtitle ? `, ${subtitle}` : ""}${episodeTag ? `, ${EPISODE_TAG_SPOKEN[episodeTag]}` : ""}${status ? `, ${status.message}${status.hint ? `. ${status.hint}` : ""}` : ""}`}
+                    accessibilityLabel={`${title}${subtitle ? `, ${subtitle}` : ""}${episodeTag ? `, ${EPISODE_TAG_SPOKEN[episodeTag]}` : ""}${status ? `, ${status.message}${status.hint ? `. ${status.hint}` : ""}` : ""}${actions ? ". Hold OK to mark as watched or unwatched" : ""}`}
                     style={{ width }}
                     {...props}
                 >
