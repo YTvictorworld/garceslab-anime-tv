@@ -3,11 +3,12 @@
  * anime page (design px at 1920×1080, before tvSize). Pure, so a test can
  * check the D-pad moves with the focus engine's own geometry.
  *
- * The eye sits at the right end of the card's title line and reaches past the
- * card's right edge, into the gap before the next card: the focus engine only
- * goes Right to an element whose right edge is further right than the
- * focused card's, and a focused card is scaled 1.05 (about 10 px wider on
- * each side). The grid keeps four cards per row.
+ * The eye is drawn inside the card, at the right end of its title line, so
+ * it reads as that episode's. Its button (the area the focus engine measures)
+ * reaches past the card's right edge into the gap before the next card: the
+ * engine only goes Right to an element whose right edge is further right
+ * than the focused card's, and a focused card is scaled 1.05 (about 10 px
+ * wider on each side). The grid keeps four cards per row.
  */
 export const EPISODE_CARD_WIDTH = 410
 export const EPISODE_CARD_IMAGE_HEIGHT = 225
@@ -17,14 +18,20 @@ export const EPISODE_GRID_GAP = 20
 export const EPISODE_CARD_FOCUS_SCALE = 1.05
 
 export const WATCHED_EYE = {
+    /** The visible round eye. */
     size: 40,
-    /** How far it reaches past the card's right edge (less than the gap). */
+    /** Where the eye's right edge sits, inside the card's right edge. */
+    inside: 4,
+    /** How far the button reaches past the card's right edge (less than the gap). */
     overhang: 18,
     /** From the card's top: the title line under the art. */
     top: EPISODE_CARD_IMAGE_HEIGHT + 10,
     /** Room kept free at the end of the card's title and subtitle. */
-    textInset: 30,
+    textInset: 52,
 } as const
+
+/** The button's width: the eye plus the part past the card's edge. */
+export const WATCHED_EYE_BUTTON_WIDTH = WATCHED_EYE.size + WATCHED_EYE.inside + WATCHED_EYE.overhang
 
 export type LayoutRect = { left: number; top: number; right: number; bottom: number }
 
@@ -36,8 +43,16 @@ export function episodeCardRect(left: number, top: number, focused = false, heig
     return { left: rect.left - dx, top: rect.top - dy, right: rect.right + dx, bottom: rect.bottom + dy }
 }
 
+/** The eye's button (what the focus engine measures). */
 export function watchedEyeRect(cardLeft: number, cardTop: number): LayoutRect {
     const right = cardLeft + EPISODE_CARD_WIDTH + WATCHED_EYE.overhang
+    const top = cardTop + WATCHED_EYE.top
+    return { left: right - WATCHED_EYE_BUTTON_WIDTH, top, right, bottom: top + WATCHED_EYE.size }
+}
+
+/** The visible eye, inside the card. */
+export function watchedEyeIconRect(cardLeft: number, cardTop: number): LayoutRect {
+    const right = cardLeft + EPISODE_CARD_WIDTH - WATCHED_EYE.inside
     const top = cardTop + WATCHED_EYE.top
     return { left: right - WATCHED_EYE.size, top, right, bottom: top + WATCHED_EYE.size }
 }

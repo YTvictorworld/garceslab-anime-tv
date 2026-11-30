@@ -22,6 +22,7 @@ import {
     EPISODE_GRID_GAP,
     episodeCardRect,
     type LayoutRect,
+    watchedEyeIconRect,
     watchedEyeRect,
 } from "../src/components/tv/tv-watched-eye-layout.ts"
 import { type Direction, rankCandidates } from "../src/lib/webos/spatial-navigation.ts"
@@ -244,8 +245,11 @@ test("D-pad: Right from an episode goes to its eye, Left back, Right again to th
     for (const [name, from, direction, expected] of table) {
         assert.equal(move(from, direction, others(name)), expected, `${direction} from ${name}`)
     }
-    // The eye stays inside the gap: it never overlaps the next card.
+    // The button stays inside the gap: it never overlaps the next card.
     assert.ok(rect("eye1").right < rect("card2").left)
+    // The visible eye is inside its own card, so it reads as that episode's.
+    const icon = watchedEyeIconRect(64, 0)
+    assert.ok(icon.left > rect("card1").left && icon.right < rect("card1").right)
 })
 
 test("OK on a Continue watching card: a tap plays it, a hold (any key repeat) opens its actions", () => {

@@ -3,7 +3,7 @@ import { saveEpisodeProgress } from "@/components/tv/tv-episode-actions"
 import { useTVFocus, TVFocusScaleView } from "@/components/tv/tv-focus"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { tvSize } from "@/components/tv/tv-scale"
-import { EPISODE_CARD_WIDTH, WATCHED_EYE } from "@/components/tv/tv-watched-eye-layout"
+import { EPISODE_CARD_WIDTH, WATCHED_EYE, WATCHED_EYE_BUTTON_WIDTH } from "@/components/tv/tv-watched-eye-layout"
 import { Ionicons } from "@/lib/icons/Ionicons"
 import { watchedEyeLook, watchedEyeToggle } from "@/lib/player/mark-watched"
 import * as React from "react"
@@ -88,11 +88,13 @@ function WatchedEyeButton({ eye, cardRef }: { eye: WatchedEye; cardRef: React.Re
             accessibilityRole="button"
             accessibilityLabel={toggle.label}
             accessibilityState={{ checked: toggle.watched }}
+            // The button reaches past the card's edge (for the focus engine, see
+            // tv-watched-eye-layout.ts); the eye itself is drawn inside the card.
             style={{
                 position: "absolute",
                 top: tvSize(WATCHED_EYE.top),
                 right: -tvSize(WATCHED_EYE.overhang),
-                width: size,
+                width: tvSize(WATCHED_EYE_BUTTON_WIDTH),
                 height: size,
                 zIndex: 2,
             }}

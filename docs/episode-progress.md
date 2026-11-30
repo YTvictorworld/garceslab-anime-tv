@@ -72,30 +72,51 @@ default. It follows the profile like the other player preferences (`tv.askMarkWa
 in `GET/PATCH /api/v1/profiles/me/player-prefs`; the server keeps it from
 garceslab-anime-server's matching change on).
 
-### On an episode card
+### The eye on the anime page's episodes
 
-On the anime page (library, Torrents / debrid and online stream episode lists) and on
-**Continue watching** cards, **hold OK** on an episode card and let go (with the Magic Remote
-pointer: a long click of the wheel; or press the **yellow** key) to open its actions:
+Every main episode on the anime page (library, Torrents / debrid and online stream lists) has an
+**eye** at the right end of its title line. It always shows the state: an **open eye** = watched
+(the list progress is at or past the episode), a **slashed, dimmed eye** = not watched.
 
-- **Mark as watched** for an episode that isn't: the list progress becomes N;
-- **Mark as unwatched** for one that is: the progress becomes N − 1.
+- **Right** from the episode moves to its eye; **OK** toggles it; **Left** or **Back** returns to
+  the episode. Up / Down leave it for the row above or below. Right again goes on to the next
+  episode. After a press, focus stays on the eye.
+- With the Magic Remote pointer the eye is a normal button: hover and click.
+- OK on the episode itself plays it, exactly as before.
+- **Mark as watched** saves progress = N, **mark as unwatched** saves N − 1. There is no
+  confirmation. List progress is a count, so when a press changes more than that one episode a
+  short toast says so: "Marked 1–7 as watched" (progress was 0), or "Episode 7 and later marked
+  unwatched (progress 6)" (progress was past 7). The eye and the Completed badges change at
+  once; the server's answer refetches the entry.
+- Specials and NCs have no eye. Unmarking an episode of a completed anime puts it back to
+  Watching. Offline, the save goes to the offline queue.
+- Audio Guidance reads "Mark episode 7 as watched" / "Mark episode 7 as unwatched".
 
-The drawer says what the progress becomes. List progress is a count, so marking episode 5 with
-progress 1 also counts 2–4 as watched, and unmarking episode 5 with progress 9 also counts 6–9
-as unwatched. Specials and NCs have no action. The save is the same `update-progress` request,
-sent as the current profile (offline, it goes to the offline queue). Unmarking an episode of a
-completed anime puts it back to Watching.
+The eye reaches a little past the card's right edge, into the gap before the next card: the
+focus engine only moves Right to something whose right edge is further right than the focused
+(scaled-up) card's. The grid keeps four cards per row (`tv-watched-eye-layout.ts`).
 
-Episode cards are buttons, which the browser presses as soon as OK goes down (and again on every
-repeat while it is held). On a card with actions the app takes OK itself and decides when it is
-released: a tap plays the episode as before, a hold (the key repeated) opens the actions and
+<img src="images/mark-watched-eye-after.webp" alt="Episode list with an eye on every episode: open eyes on 1-4 (watched), slashed eyes on 5-8; the eye of episode 8 is focused" width="800"/>
+
+<img src="images/mark-watched-eye-toast.webp" alt="After OK on the eye of episode 8 with progress 4: Marked 5-8 as watched" width="800"/>
+
+### On a Continue watching card
+
+A Continue watching row moves between cards with Left / Right, so an extra button there would
+get in the way. There, **hold OK** on a card and let go (with the Magic Remote pointer: a long
+click of the wheel; or press the **yellow** key) to open a small drawer with **Mark as
+watched** and **Cancel**. No eye badge: a card to continue is never watched, so it would always
+show the same thing.
+
+Cards are buttons, which the browser presses as soon as OK goes down (and again on every repeat
+while it is held). On a Continue watching card the app takes OK itself and decides when it is
+released: a tap plays the episode as before, a hold (the key repeated) opens the drawer and
 plays nothing. The drawer opens on release, so the release can't press its first button.
-
-<img src="images/mark-watched-after-2-drawer-watch.webp" alt="Hold OK on episode 7: Mark as watched, progress becomes 7 of 28" width="800"/>
 
 Rules and texts: `src/lib/player/mark-watched.ts`; player wiring:
 `src/components/features/player/hooks/use-mark-watched-prompt.ts` and
-`src/components/tv/tv-mark-watched-card.tsx`; card actions: `src/components/tv/tv-episode-actions.tsx`.
-Tests: `tests/mark-watched.test.ts` (thresholds, ending detection, already marked, the card
-action's progress and text, the long-press guard, the synced setting).
+`src/components/tv/tv-mark-watched-card.tsx`; the eye: `src/components/tv/tv-watched-eye.tsx`;
+the Continue watching drawer and the shared save: `src/components/tv/tv-episode-actions.tsx`.
+Tests: `tests/mark-watched.test.ts` (thresholds, ending detection, already marked, the eye's
+state, progress and toast text, D-pad moves between episodes and eyes with the focus engine's
+ranking, OK tap vs hold, the synced setting).

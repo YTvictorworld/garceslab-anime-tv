@@ -240,10 +240,14 @@ All for the LG webOS build:
   asks "Mark episode N as watched?", behind a per-profile setting (`askMarkWatchedOnLeave` in
   `player-preferences.ts`, `player-prefs-sync.ts`, the player settings panel and the server
   types).
-- **Episode card actions** (`src/components/tv/tv-episode-actions.tsx`, an `actions` prop on
-  `tv-episode-card.tsx`, set by the anime page, the torrent and online stream episode lists and
-  `tv-continue-card.tsx`, mounted in `app/(app)/_layout.tsx`): hold OK or the yellow key to mark
-  an episode watched or unwatched without playing it.
+- **Watched eye** (`src/components/tv/tv-watched-eye.tsx`, `tv-watched-eye-layout.ts`, used by
+  the anime page and the torrent and online stream episode lists; a `trailingInset` prop on
+  `tv-episode-card.tsx`): an eye at the end of each episode's title line shows and toggles
+  watched / unwatched. `rankCandidates` in `src/lib/webos/spatial-navigation.ts` is exported
+  for its test (and imports its helpers with `.ts` extensions so node can load it).
+- **Continue watching actions** (`src/components/tv/tv-episode-actions.tsx`, an `actions` prop
+  on `tv-episode-card.tsx` set by `tv-continue-card.tsx`, mounted in `app/(app)/_layout.tsx`):
+  hold OK or the yellow key to mark the episode watched without playing it.
 - Tests in `tests/mark-watched.test.ts`; docs in `docs/episode-progress.md` and
   `docs/remote-and-navigation.md`.
 
