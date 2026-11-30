@@ -15,8 +15,8 @@ import type {
 } from "expo-mpv-player"
 import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
-import { findPreferredTrack, getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "./player-preferences"
-import { createSubtitleAutoSelect } from "./track-matching"
+import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "./player-preferences"
+import { createAudioAutoSelect, createSubtitleAutoSelect } from "./track-matching"
 import { useActivePlaybackSource } from "./session"
 import { useWebPlaybackPlan } from "./web-playback-plan"
 
@@ -134,6 +134,7 @@ export function useMpvPlayer() {
     // tracks appear (external subtitles after the file loads) and when the profile's
     // preferences arrive, never after the viewer picked one.
     const [subtitleAutoSelect] = React.useState(createSubtitleAutoSelect)
+    const [audioAutoSelect] = React.useState(createAudioAutoSelect)
     // Bumped when the synced subtitle preferences change during playback.
     const [subtitlePrefsKey, setSubtitlePrefsKey] = React.useState(subtitlePreferenceKey)
 
@@ -220,6 +221,7 @@ export function useMpvPlayer() {
         hasAppliedDefaultTracks.current = false
         hasAppliedPrefs.current = false
         subtitleAutoSelect.reset()
+        audioAutoSelect.reset()
         if (bufferingTimerRef.current !== null) {
             clearTimeout(bufferingTimerRef.current)
             bufferingTimerRef.current = null
@@ -252,8 +254,9 @@ export function useMpvPlayer() {
         hasAppliedPrefs.current = false
         // The new URL lists its tracks again with none selected: choose again.
         subtitleAutoSelect.reset()
+        audioAutoSelect.reset()
         setState(s => ({ ...s, status: "loading", audioTracks: [], subtitleTracks: [], chapters: [] }))
-    }, [source, subtitleAutoSelect, videoSource])
+    }, [audioAutoSelect, source, subtitleAutoSelect, videoSource])
 
     // cleanup buffering debounce timer on unmount
     React.useEffect(() => {
@@ -549,18 +552,15 @@ export function useMpvPlayer() {
 
         const prefs = getPlayerPreferences()
 
+        // Not a track the TV plays no sound for (the web player has left it already).
+        const preferredAudio = audioAutoSelect.decide(state.audioTracks, prefs)
+        if (preferredAudio !== null) {
+            log.info(`Auto-selecting preferred audio track: ${preferredAudio}`)
+            runNativeCommand("setAudioTrack", nativeRef => nativeRef.setAudioTrack(preferredAudio))
+        }
+
         if (!hasAppliedDefaultTracks.current) {
             hasAppliedDefaultTracks.current = true
-
-            // Not a track the TV plays no sound for (the web player has left it already).
-            const preferredAudio = findPreferredTrack(state.audioTracks.filter(track => !track.unplayable), prefs.preferredAudioLanguages)
-            if (preferredAudio !== null) {
-                const currentAudio = state.audioTracks.find(t => t.selected)
-                if (currentAudio?.id !== preferredAudio) {
-                    log.info(`Auto-selecting preferred audio track: ${preferredAudio}`)
-                    runNativeCommand("setAudioTrack", nativeRef => nativeRef.setAudioTrack(preferredAudio))
-                }
-            }
 
             if (!prefs.showSubtitles) {
                 runNativeCommand("disableSubtitles", ref => ref.disableSubtitles())
@@ -581,7 +581,7 @@ export function useMpvPlayer() {
             activeSubtitleTrackId: preferredSub,
             subtitleTracks: s.subtitleTracks.map(t => ({ ...t, selected: t.id === preferredSub })),
         }))
-    }, [runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, subtitlePrefsKey])
+    }, [audioAutoSelect, runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, subtitlePrefsKey])
 
     // The profile's preferences may arrive after the episode started (profile sync):
     // the subtitle choice above runs again with them.
@@ -672,6 +672,7 @@ export function useMpvPlayer() {
         hasAppliedDefaultTracks.current = false
         hasAppliedPrefs.current = false
         subtitleAutoSelect.reset()
+        audioAutoSelect.reset()
         if (bufferingTimerRef.current !== null) {
             clearTimeout(bufferingTimerRef.current)
             bufferingTimerRef.current = null

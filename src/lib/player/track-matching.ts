@@ -306,3 +306,44 @@ export function createSubtitleAutoSelect() {
         },
     }
 }
+
+export type AudioSelectionTrack = MatchableTrack & {
+    selected?: boolean
+    /** Web player: a track the TV plays no (or partial) sound for. */
+    unplayable?: boolean
+}
+
+export type AudioSelectionPrefs = {
+    preferredAudioLanguages: string
+}
+
+/**
+ * The audio track to switch to, or null to leave things as they are: the
+ * first playable track in the most preferred language, whatever track the
+ * file flags as default. With no track in a preferred language the player
+ * keeps the one it started on.
+ */
+export function chooseAudioTrack(tracks: AudioSelectionTrack[], prefs: AudioSelectionPrefs): number | null {
+    const playable = tracks.filter(track => !track.unplayable)
+    const choice = findPreferredTrack(playable, prefs.preferredAudioLanguages)
+    if (choice === null) return null
+    if (tracks.find(track => track.selected)?.id === choice) return null
+    return choice
+}
+
+/** When the audio choice is made during one playback. */
+export function createAudioAutoSelect() {
+    let applied = false
+
+    return {
+        reset() {
+            applied = false
+        },
+        /** The track to switch to now, or null. */
+        decide(tracks: AudioSelectionTrack[], prefs: AudioSelectionPrefs): number | null {
+            if (applied) return null
+            applied = true
+            return chooseAudioTrack(tracks, prefs)
+        },
+    }
+}
