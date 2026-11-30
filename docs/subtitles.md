@@ -4,6 +4,7 @@ When an episode starts, the TV turns on one subtitle track by itself. This page 
 one, and how to make it Spanish (or any other language). It applies to every way the TV plays
 an episode: debrid direct play (subtitles read from the MKV on the TV), streams relayed through
 the server, and files added during playback.
+The audio track has its own page: [audio-tracks.md](audio-tracks.md).
 
 ## The rule
 

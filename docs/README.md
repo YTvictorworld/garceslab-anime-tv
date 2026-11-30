@@ -17,6 +17,7 @@ It is published only for self-hosting with LG webOS TVs: there is no hosted serv
 | [home-and-schedule.md](home-and-schedule.md) | Home screen, Continue watching and Upcoming cards, the anime page, episode cards that start in place, the Schedule calendar, the visual refresh |
 | [episode-tags.md](episode-tags.md) | CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card |
 | [subtitles.md](subtitles.md) | Which subtitle track starts: preferred languages per profile, how tracks are matched (codes, regions, names, forced and signs & songs), the Spanish-first default and the one-time move from the old English default |
+| [audio-tracks.md](audio-tracks.md) | Which audio track starts: the preferred language over the file's default, unplayable tracks skipped, when the choice is made and when a manual choice is kept |
 | [direct-play.md](direct-play.md) | Direct play of debrid streams, subtitles read from the MKV, retries, up to three viewers |
 | [tv-updates.md](tv-updates.md) | The update banner: installing a new build only after confirming on the TV, See what's new, Settings → Updates, the server API it uses |
 | [remote-and-navigation.md](remote-and-navigation.md) | Remote keys, Magic Remote, the on-screen keyboard and search suggestions |
