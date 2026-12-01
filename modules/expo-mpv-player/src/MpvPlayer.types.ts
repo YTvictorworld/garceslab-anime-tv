@@ -64,6 +64,27 @@ export type MpvVideoSource = {
     audioTracks?: MpvSourceAudioTrack[]
     /** Called when the web player left an audio track the TV plays no sound for. */
     onAudioTrackFallback?: (from: MpvSourceAudioTrack, to: MpvSourceAudioTrack) => void
+    /**
+     * Web player only: with autoplay, play() waits for `ready` (direct play:
+     * the first subtitle lines), at most `maxWaitMs` after the video could
+     * start on its own. The video loads and buffers meanwhile.
+     */
+    startHold?: MpvStartHold
+}
+
+export type MpvStartHold = {
+    ready: Promise<unknown>
+    maxWaitMs: number
+    onRelease?: (release: MpvStartHoldRelease) => void
+}
+
+export type MpvStartHoldRelease = {
+    /** ready: `ready` settled. cap: the wait ran out. cancelled: the viewer played or paused first. */
+    reason: "ready" | "cap" | "cancelled"
+    /** How long the start was held after the video could have started (`canplay`). */
+    waitedMs: number
+    /** From the hold's start (loadedmetadata) to the release. */
+    heldMs: number
 }
 
 /** An audio track of the file as the app knows it, and how the TV takes it. */

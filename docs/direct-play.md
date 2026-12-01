@@ -15,7 +15,10 @@ progress. Torrent streams, library files and online streams play as before. The 
 2. When all slots are taken, the episode card says *"All 3 viewing slots are in use (Ana, Bob
    and Carl). Try again when someone stops watching."*
 3. The TV reads the file's header (tracks, Cues, chapters) and the link goes straight into
-   the TV's `<video>`. Subtitles and fonts are read after the first frame (see below).
+   the TV's `<video>`. While it loads, the first lines of the subtitles you will see are read,
+   and the episode starts with them on screen (at most 1.5 s later than it could, see
+   *Subtitles from the first frame*). The other subtitles and the fonts are read after the
+   first frame.
 4. Progress is saved per profile (watching status, continuity every 15 s, the episode marked
    watched at 85 %). Leaving the player frees the slot.
 
@@ -68,23 +71,26 @@ and the `<video>` loading the link (issue #53).
   (chapters and the first cluster). Each byte is read once. On a CR WEB-DL muxed by mkvmerge
   (16 ASS tracks, 13 MiB of fonts, Cues at the end) that is **3 requests in 2 round trips**,
   ~0.3 s over a 120 ms link. Each header read still waits and retries on 429/503.
-- **Subtitles and fonts wait for the first frame** (the `<video>`'s `playing`; or `canplay`
-  when it stays paused; at most 8 s after the `<video>` got the link). Their reads would share
-  the connection with the `<video>`'s first seconds. They then go out on the paced queue: the
-  playhead's lines first, the fonts right after, so the first lines come about one read
-  (~1 s) after the first frame.
+- **The first subtitle lines** are read while the `<video>` loads, in a few small reads, and
+  play waits for them, capped (next section). Nothing else waits.
+- **The other subtitle and font reads wait for the first frame** (the `<video>`'s `playing`;
+  or `canplay` when it stays paused and no start is held; at most 8 s after the `<video>` got
+  the link). Their reads would share the connection with the `<video>`'s first seconds. They
+  then go out on the paced queue: the playhead's lines first, the fonts right after.
 - **Before:** the header went through the subtitle reader's queue, one small read at a time,
   1 s apart: 7 requests (the header and the Cues each read twice) and ~6 s over the same link
   before the `<video>` got the link, and two 6 MiB subtitle reads then competed with its first
   seconds.
 
-**Timings.** Playback stats (Info key) show the start in three lines, and the log has one
-`Direct play startup` line per start (milliseconds, never the link):
+**Timings.** Playback stats (Info key) show the start in four lines, and the log has one
+`Direct play startup` line per start (milliseconds, never the link), ending with the same
+first-subtitles step:
 
 ```
-startup: link → first frame 3.00 s (link → player 0.40 s, header 0.36 s (3 reads, 352 KiB), → <video> 0.04 s, <video> load → first frame 2.20 s); CDN requests before it: 3
+startup: link → first frame 3.00 s (link → player 0.40 s, header 0.36 s (3 reads, 352 KiB), → <video> 0.04 s, <video> load → first frame 2.20 s); CDN requests before it: 10
 startup steps (from link): player +0.40 s, EBML +0.60 s, SeekHead +0.60 s, Tracks +0.60 s, Cues +0.75 s, header done +0.76 s, source to <video> +0.80 s, loadstart +0.85 s, loadedmetadata +1.90 s, canplay +2.80 s, first frame +3.00 s, t>0 +3.25 s
-after the first frame (from link): subtitle reads +3.00 s, first subtitle lines +3.90 s, fonts read +6.10 s, fonts to libass +6.10 s
+after the first frame (from link): subtitle reads +3.00 s, first subtitle lines +1.18 s, fonts read +6.10 s, fonts to libass +6.10 s
+first subtitles ready 1180 ms (waited 0 ms / cap 1500 ms), 7 lines in 7 reads
 ```
 
 *link* is when the server's link reached the app; *player* when the player started the
@@ -93,6 +99,43 @@ session (the player screen opening); *source to `<video>`* when the `<video>` go
 requests before it* counts the app's own range reads (not the `<video>`'s). No server request
 is on the way: the resume position, preferences and episode data are fetched by the player
 without holding the `<video>` back.
+
+## Subtitles from the first frame
+
+Before, every subtitle read waited for the first frame, so a line in the first second (a cold
+open), or one already on screen where *Continue watching* resumes, appeared about a second late
+or not at all (issue #58). Now:
+
+- **Right after the header**, while the `<video>` loads, the TV reads the lines of the first
+  **20 s** from where playback starts (the beginning, or the resume point; a line that started
+  just before and is still on screen counts, by its Cues duration). The Cues the header read
+  already has say where each line is, so only those blocks are read: the track that will be
+  shown (the preferred language, or the first full track, as the player picks it), plus other
+  tracks' lines that sit right next to them. Blocks less than 256 KiB apart share a read, at
+  most 8 reads, 3 at a time, with the header's unpaced reader (each read still retried on
+  429/503). On a ~1 MB/s WEB-DL that is ~7 reads and ~14 KiB, ready ~0.36 s after the header
+  over a 120 ms link; the `<video>` usually needs 1–2 s more to be able to play.
+- **Play waits for them, with a hard cap.** The `<video>` loads and buffers as usual; only the
+  start of playback waits until the lines are handed to the player, and at most
+  **1.5 s** (`FIRST_SUBTITLES_CAP_MS` in `src/lib/player/direct-play-first-subtitles.ts`) after
+  the `<video>` could start on its own (`canplay`). If they are not in by then, the episode
+  starts without them, as before. If `canplay` doesn't come 4 s after the hold began, it
+  starts anyway. Pressing play or pause ends the wait at once.
+- **No wait at all** with subtitles off, no text subtitle track, a file whose Cues don't index
+  the subtitles, or autoplay off.
+- **Fonts:** when the shown track is ASS and the file's fonts are **8 MiB or less**, they are
+  read along with the first lines and play waits for them within the same cap. Bigger font sets
+  (a CR WEB-DL's ~13 MiB) would compete with the `<video>`'s first seconds, so they are still
+  read after the first frame: the first lines use libass's default font, then switch.
+- **Everything else is as before:** the rest of the subtitles and the fonts are read after the
+  first frame, paced, in the background (the usual reads start after the first window, so no
+  byte is read twice). After a seek, the new position's lines come first on the paced queue
+  (play is not held). A retry with a fresh link, and the relay service (CORS), start the same
+  way at their position.
+
+Playback stats show `first subtitles ready X ms (waited Y ms / cap Z ms)`: X from the link,
+Y how long play was held after the video could have started (0 when the lines were in first),
+and *cap reached* when it started without them; or *no wait (subtitles off)* and the like.
 
 ## When direct play fails
 
@@ -126,9 +169,12 @@ contains the link.
 ## Code and tests
 
 `src/lib/player/direct-play-*.ts` (`direct-play-readers.ts`: the header and subtitle readers;
-`direct-play-startup.ts`: the startup timings), `src/lib/player/mkv/`. Tests:
+`direct-play-startup.ts`: the startup timings; `direct-play-first-subtitles.ts`: the first lines
+before play), `src/lib/player/mkv/`, the web player's start hold
+(`modules/expo-mpv-player/src/web/start-hold.ts`). Tests:
 `tests/direct-play-*.test.ts` (`direct-play-startup.test.ts`: the startup plan, with a CDN of
-fixed latency; `direct-play-startup-timing.test.ts`: the timing lines),
+fixed latency; `direct-play-startup-timing.test.ts`: the timing lines;
+`direct-play-first-subtitles.test.ts`: the first lines before play, the cap and the hold),
 `tests/mkv-subtitles.test.ts` (fixtures from `tests/fixtures/mkv/make-fixtures.sh`),
 `tests/mkv-subtitle-cluster-header.test.ts` and `tests/mkv-subtitle-backfill.test.ts` (Matroska
 files built in the test),

@@ -43,6 +43,28 @@ export type StartupTiming = {
     /** Header reads and their bytes. */
     headerRequests: number
     headerBytes: number
+    /** The first subtitle lines, read before play() (issue #58); null until the header is read. */
+    firstSubtitles: FirstSubtitlesTiming | null
+}
+
+export type FirstSubtitlesTiming = {
+    /** The longest play() waits for them once the video could start. */
+    capMs: number
+    /** Why play() doesn't wait (subtitles off, no text track...); unset when it does. */
+    skipped?: string
+    /** The track read, and whether its fonts are read along (fontsReady: and were). */
+    track?: number
+    fonts?: boolean
+    fontsReady?: boolean
+    /** Epoch ms when the lines (and fonts) were in the player. */
+    readyAt?: number
+    lines?: number
+    requests?: number
+    /** Lines of the window left for the usual reads. */
+    missed?: number
+    error?: string
+    /** When play() went: on "ready", at the "cap", or the viewer first ("cancelled"). */
+    release?: { reason: "ready" | "cap" | "cancelled"; waitedMs: number; at: number }
 }
 
 export function createStartupTiming(sessionAt: number, linkAt?: number | null): StartupTiming {
@@ -54,6 +76,7 @@ export function createStartupTiming(sessionAt: number, linkAt?: number | null): 
         requestsBeforeFirstFrame: null,
         headerRequests: 0,
         headerBytes: 0,
+        firstSubtitles: null,
     }
 }
 
@@ -117,7 +140,30 @@ export function formatStartupTiming(timing: StartupTiming): string[] {
     const after = STARTUP_STEPS.filter(([mark]) => AFTER_FIRST_FRAME.has(mark))
     lines.push(`startup steps (from ${from}): ${video.map(step).join(", ")}`)
     lines.push(`after the first frame (from ${from}): ${after.map(step).join(", ")}`)
+    const first = formatFirstSubtitles(timing)
+    if (first) lines.push(first)
     return lines
+}
+
+/**
+ * The first subtitles' line in Playback stats, e.g. "first subtitles ready
+ * 1180 ms (waited 0 ms / cap 1500 ms), 4 lines in 2 reads", or null before
+ * the header was read.
+ */
+export function formatFirstSubtitles(timing: StartupTiming): string | null {
+    const first = timing.firstSubtitles
+    if (!first) return null
+    if (first.skipped) return `first subtitles: no wait (${first.skipped})`
+    const origin = startupOrigin(timing)
+    const ready = first.readyAt === undefined ? "…" : `${first.readyAt - origin} ms`
+    const waited = first.release ? `${first.release.waitedMs} ms` : "…"
+    const parts = [`first subtitles ready ${ready} (waited ${waited} / cap ${first.capMs} ms)`]
+    if (first.lines !== undefined) parts.push(`${first.lines} lines in ${first.requests ?? 0} reads${first.missed ? `, ${first.missed} left for later` : ""}`)
+    if (first.fonts) parts.push(first.fontsReady ? "fonts read along" : first.readyAt === undefined ? "fonts reading" : "fonts not read along")
+    if (first.release?.reason === "cap") parts.push("cap reached: started without them")
+    if (first.release?.reason === "cancelled") parts.push("the viewer started or paused first")
+    if (first.error) parts.push(`error: ${first.error}`)
+    return parts.join(", ")
 }
 
 /** One log line per start, in milliseconds from the origin, with no link. */
@@ -132,6 +178,13 @@ export function startupLogLine(timing: StartupTiming): string {
     const d = startupDurations(timing)
     return `Direct play startup (ms from ${timing.linkAt === null ? "player" : "link"}): firstFrame=${d.firstFrame ?? "-"} header=${d.header ?? "-"} `
         + `headerReads=${timing.headerRequests} videoLoad=${d.videoLoad ?? "-"} requestsBeforeFirstFrame=${timing.requestsBeforeFirstFrame ?? "-"} | ${marks}`
+        + firstSubtitlesLog(timing)
+}
+
+/** " | first subtitles ready X ms (waited Y ms / cap Z ms) ..." for the log line, or "" before the header. */
+function firstSubtitlesLog(timing: StartupTiming): string {
+    const first = formatFirstSubtitles(timing)
+    return first ? ` | ${first}` : ""
 }
 
 /**

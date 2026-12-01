@@ -763,7 +763,9 @@ build.
   *"All 3 viewing slots are in use (Ana, Bob and Carl). Try again when someone stops
   watching."*
 - **Video:** the link goes straight into the TV's `<video>` once the file's header is read
-  (3 unpaced requests in 2 round trips; subtitles and fonts are read after the first frame).
+  (3 unpaced requests in 2 round trips). With subtitles on, the shown track's lines of the
+  first 20 s are read while the `<video>` loads and play waits for them, at most 1.5 s after
+  the video could start; the other subtitle and font reads come after the first frame.
   Playback stats show how long each step of the start took (see *How fast a stream starts* in
   [docs/direct-play.md](../docs/direct-play.md)).
 - **Subtitles:** read on the TV from the MKV with HTTP Range requests

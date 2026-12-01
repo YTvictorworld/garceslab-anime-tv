@@ -18,6 +18,8 @@ export type {
     MpvSourceAudioTrack,
     MpvStreamedSubtitles,
     MpvFontData,
+    MpvStartHold,
+    MpvStartHoldRelease,
     MpvStreamedSubtitleTrack,
     MpvStreamedSubtitleLine,
     MpvSubtitleImage,
