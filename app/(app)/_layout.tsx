@@ -6,6 +6,7 @@ import { TVEntryRouteTracker } from "@/components/tv/tv-focus"
 import { TVUpdateHostMount } from "@/components/tv/tv-update-banner"
 import { tvStackScreenLayout } from "@/components/tv/tv-screen-transition"
 import { usePlayerEventListener } from "@/lib/player"
+import { useCompletionSaveService } from "@/lib/player/completion-save"
 import { useWebOSLaunchParams } from "@/lib/webos/use-launch-params"
 import { Stack } from "expo-router"
 import { Platform, View } from "react-native"
@@ -20,6 +21,12 @@ function BackgroundServices() {
 
 function PlayerEventMount() {
     usePlayerEventListener()
+    return null
+}
+
+/** Garceslab Anime: sends the episode "watched" saves that failed or were left (docs/episode-progress.md). */
+function CompletionSaveMount() {
+    useCompletionSaveService()
     return null
 }
 
@@ -41,6 +48,7 @@ export default function AppLayout() {
         <ServerDataWrapper>
             {!Platform.isTV && <BackgroundServices />}
             <PlayerEventMount />
+            <CompletionSaveMount />
             {Platform.isTV && <TVEntryRouteTracker />}
             {Platform.OS === "web" && <WebOSLaunchMount />}
             <Stack screenOptions={{ headerShown: false }} screenLayout={Platform.isTV ? tvStackScreenLayout : undefined}>
