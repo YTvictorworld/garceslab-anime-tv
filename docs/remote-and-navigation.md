@@ -9,10 +9,10 @@ controls, and lists glide to the focused card.
 | --- | --- | --- |
 | Red | Audio & subtitles (press again to close) | |
 | Green | Episodes | |
-| Yellow | Skip the intro or outro when offered, otherwise show the controls | |
+| Yellow | Skip the intro or outro when offered, otherwise show the controls | On a Continue watching card: Mark as watched ([episode progress](episode-progress.md#on-a-continue-watching-card)) |
 | Blue | Settings | |
 | Info | Show or hide playback stats | |
-| Stop | Leave the player and end the stream (Back keeps it running) | |
+| Stop | Leave the player and end the stream (Back keeps it running); leaving before the credits and 85 % never marks the episode watched | |
 | CH+ / CH- | Next / previous episode | Page up / down through a list or grid |
 | 0 to 9 | Jump to 0 %, 10 % … 90 % of the episode | Type into a text field or PIN keypad |
 | Play, Pause, ⏩, ⏪ | Play, pause, move the seek target | |
@@ -26,6 +26,17 @@ controls, and lists glide to the focused card.
 - Focus follows the pointer; when it hides, the D-pad highlight comes back.
 
 Back on the first screen shows the system's exit popup.
+
+On the anime page, each episode's watched eye sits under its art, so **Down** from an episode
+moves to its eye (OK toggles it); **Up** or **Back** returns to the episode, **Down** goes on to
+the next row or section as Down from the episode did, and **Left / Right** move to the eyes of
+the neighbouring episodes in the row (nowhere at the row's ends). Left / Right on the episodes
+themselves move between episodes and never stop on an eye. This is a small rule in the focus
+engine (`registerFocusSatellite` in `src/lib/webos/spatial-navigation.ts`): the eye is its
+card's "satellite", reached only with Down from it. In the player's controls, the same eye sits right after **Audio & subtitles**
+(Left / Right to it, OK toggles the playing episode; see
+[episode progress](episode-progress.md#the-eye-in-the-players-controls)). On a Continue watching card, **hold OK** and let go to mark it watched; see
+[episode progress](episode-progress.md#the-eye-on-the-anime-pages-episodes).
 
 ## On-screen keyboard and search
 

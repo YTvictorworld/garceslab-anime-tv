@@ -354,3 +354,55 @@ test("a broken or foreign stored queue is ignored", () => {
     ]
     for (const [json, count] of table) assert.equal(parseCompletionQueue(json).length, count, String(json))
 })
+
+test("cancel (marked unwatched): a queued retry is dropped and never sent again", async () => {
+    const { clock, server, queue, outcomes, state } = setup({ script: [{ status: 503, error: "busy" }] })
+    const key = queue.save(episode())
+    await clock.advance(0)
+    assert.equal(server.calls.length, 1)
+    assert.equal(clock.pendingTimers(), 1, "a retry is waiting")
+    await queue.cancel(key)
+    assert.equal(queue.isPending(key), false)
+    assert.equal(clock.pendingTimers(), 0)
+    assert.deepEqual(JSON.parse(state.stored ?? "[]"), [], "not persisted for the next start")
+    await clock.advance(120_000)
+    await queue.flush("left the episode")
+    assert.equal(server.calls.length, 1, "no request after the cancel")
+    assert.deepEqual(outcomes, [], "nothing reported as saved")
+})
+
+test("cancel waits for a request already out, then it is neither retried nor reported", async () => {
+    const { clock, server, queue, outcomes } = setup({ script: ["hang"] })
+    const key = queue.save(episode())
+    await clock.advance(0)
+    let done = false
+    const cancelling = queue.cancel(key).then(() => {
+        done = true
+    })
+    await settle()
+    assert.equal(done, false, "the unmark waits: N - 1 must reach the server after N")
+    server.release()
+    await cancelling
+    assert.equal(done, true)
+    assert.deepEqual(outcomes, [])
+    await clock.advance(120_000)
+    assert.equal(server.calls.length, 1)
+})
+
+test("cancel of a failing request out: no retry is scheduled", async () => {
+    let fail: (() => void) | null = null
+    const { clock, deps } = setup()
+    const local = createCompletionSaveQueue({
+        ...deps,
+        send: () => new Promise<void>((_, reject) => {
+            fail = () => reject(Object.assign(new Error("busy"), { error: "busy", status: 503 }))
+        }),
+    })
+    const key = local.save(episode())
+    await settle()
+    const cancelling = local.cancel(key)
+    fail!()
+    await cancelling
+    assert.equal(clock.pendingTimers(), 0)
+    assert.equal(local.isPending(key), false)
+})

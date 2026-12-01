@@ -3,6 +3,7 @@ import { TVFocusScaleView, usePreferredFocus, useTVFocus } from "@/components/tv
 import { TVLazyImage } from "@/components/tv/tv-lazy-image"
 import { TV, tvSize } from "@/components/tv/tv-scale"
 import { TVEpisodeTagPill } from "@/components/tv/tv-episode-tag-pill"
+import { type TVEpisodeActionTarget, useEpisodeCardActions } from "@/components/tv/tv-episode-actions"
 import { EPISODE_TAG_SPOKEN, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
 import { LinearGradient } from "expo-linear-gradient"
 import { Ionicons } from "@/lib/icons/Ionicons"
@@ -54,6 +55,13 @@ export interface TVEpisodeCardProps extends Omit<PressableProps, "onPress"> {
      * corner (see useEpisodeTags). Replaces the `filler` chip when set.
      */
     episodeTag?: EpisodeTagKind
+    /**
+     * Garceslab Anime: the episode's "Mark as watched / unwatched" (hold OK or
+     * the yellow key, see tv-episode-actions.tsx). Cards without it have none.
+     */
+    actions?: TVEpisodeActionTarget
+    /** Garceslab Anime: room kept free at the end of the title lines (the watched eye sits there). */
+    trailingInset?: number
 }
 
 export type TVEpisodeCardStatus = {
@@ -84,9 +92,12 @@ export const TVEpisodeCard = React.memo(
             tag,
             status,
             episodeTag,
+            actions,
+            trailingInset,
             ...props
         }, ref) {
             const focus = useTVFocus(1.05, title)
+            const cardActions = useEpisodeCardActions(actions)
             const isPreferred = usePreferredFocus(preferred)
             const width = tvSize(410)
             const imageHeight = tvSize(225)
@@ -100,12 +111,19 @@ export const TVEpisodeCard = React.memo(
                 <Pressable
                     ref={ref}
                     onPress={handlePress}
-                    onFocus={focus.focus}
-                    onBlur={focus.blur}
+                    onFocus={() => {
+                        focus.focus()
+                        cardActions.focus()
+                    }}
+                    onBlur={() => {
+                        focus.blur()
+                        cardActions.blur()
+                    }}
+                    onLongPress={actions ? cardActions.longPress : undefined}
                     hasTVPreferredFocus={isPreferred}
                     scrollSnapAlign="start"
                     accessibilityRole="button"
-                    accessibilityLabel={`${title}${subtitle ? `, ${subtitle}` : ""}${episodeTag ? `, ${EPISODE_TAG_SPOKEN[episodeTag]}` : ""}${status ? `, ${status.message}${status.hint ? `. ${status.hint}` : ""}` : ""}`}
+                    accessibilityLabel={`${title}${subtitle ? `, ${subtitle}` : ""}${episodeTag ? `, ${EPISODE_TAG_SPOKEN[episodeTag]}` : ""}${status ? `, ${status.message}${status.hint ? `. ${status.hint}` : ""}` : ""}${actions ? ". Hold OK to mark as watched or unwatched" : ""}`}
                     style={{ width }}
                     {...props}
                 >
@@ -297,12 +315,14 @@ export const TVEpisodeCard = React.memo(
                             className="font-semibold text-white"
                             numberOfLines={1}
                             style={TV_VISUAL.typography ? {
+                                paddingRight: trailingInset,
                                 marginTop: tvSize(12),
                                 fontSize: tvSize(21),
                                 lineHeight: tvSize(27),
                                 letterSpacing: tvSize(0.1),
                                 opacity: focus.focused ? 1 : 0.86,
                             } : {
+                                paddingRight: trailingInset,
                                 marginTop: tvSize(10),
                                 fontSize: tvSize(22),
                                 opacity: focus.focused ? 1 : 0.82,
@@ -314,9 +334,12 @@ export const TVEpisodeCard = React.memo(
                             <Text
                                 className={TV_VISUAL.typography ? "font-medium text-white/45" : "text-white/45"}
                                 numberOfLines={1}
-                                style={TV_VISUAL.typography
-                                    ? { marginTop: tvSize(3), fontSize: tvSize(17), lineHeight: tvSize(22) }
-                                    : { marginTop: tvSize(2), fontSize: tvSize(18) }}
+                                style={[
+                                    TV_VISUAL.typography
+                                        ? { marginTop: tvSize(3), fontSize: tvSize(17), lineHeight: tvSize(22) }
+                                        : { marginTop: tvSize(2), fontSize: tvSize(18) },
+                                    { paddingRight: trailingInset },
+                                ]}
                             >
                                 {subtitle}
                             </Text>

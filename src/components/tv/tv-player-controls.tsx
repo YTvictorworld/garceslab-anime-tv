@@ -7,6 +7,8 @@ import { tvSize } from "@/components/tv/tv-scale"
 import { TVStreamTelemetry } from "@/components/tv/tv-stream-telemetry"
 import { useScrubSnapshot } from "@/components/tv/use-tv-scrub"
 import { EPISODE_TAG_SPOKEN, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
+import { Ionicons } from "@/lib/icons/Ionicons"
+import { watchedEyeLook } from "@/lib/player/mark-watched"
 import type { PlayerChapter, PlayerState } from "@/lib/player"
 import { formatScrubOffset, type ScrubController, type ScrubSnapshot } from "@/lib/player/scrub"
 import type { MobilePlaybackSource } from "@/lib/player/types"
@@ -223,6 +225,11 @@ type Props = {
     onPlayNext: () => void
     onOpenEpisodes: () => void
     onOpenTracks: () => void
+    /**
+     * Garceslab Anime (webOS): the watched eye next to Audio & subtitles, for
+     * list-tracked episodes (usePlayerWatchedEye); undefined hides it.
+     */
+    watchedEye?: { watched: boolean; label: string; spokenLabel: string; onPress: () => void }
     onOpenSettings: () => void
     onExit: () => void
     onShowControls: () => void
@@ -259,6 +266,7 @@ export function TVPlayerControls({
     onPlayNext,
     onOpenEpisodes,
     onOpenTracks,
+    watchedEye,
     onOpenSettings,
     onExit,
     onShowControls,
@@ -634,6 +642,22 @@ export function TVPlayerControls({
                                 }}
                                 onFocus={onControlFocus}
                             />
+                            {watchedEye ? (
+                                // Garceslab Anime: open eye = watched, slashed = not; OK toggles it
+                                // and focus stays here (docs/episode-progress.md).
+                                <TVRoundControl
+                                    label={watchedEye.label}
+                                    spokenLabel={watchedEye.spokenLabel}
+                                    checked={watchedEye.watched}
+                                    tint={watchedEye.watched ? WATCHED_TINT : undefined}
+                                    icon={(color) => {
+                                        const look = watchedEyeLook(watchedEye.watched)
+                                        return <Ionicons name={look.icon} size={tvSize(32)} color={color} />
+                                    }}
+                                    onPress={() => run(watchedEye.onPress)}
+                                    onFocus={onControlFocus}
+                                />
+                            ) : null}
                             <TVRoundControl
                                 label={`Rewind ${seekSec}s`}
                                 icon={(color) => <SeekIcon direction={-1} seconds={seekSec} color={color} />}
@@ -1005,6 +1029,8 @@ const ROW_SIDE_STYLE = {
 
 /** Icons on a focused (white) button. */
 const FOCUSED_ICON = "#0b0b0b"
+/** The watched eye's fill when the episode is watched (the anime page's eye uses the same purple). */
+const WATCHED_TINT = "rgba(164,67,207,0.55)"
 
 /** How often a pointer drag on the timeline moves the preview, at most. */
 const POINTER_PREVIEW_MS = 50
@@ -1043,12 +1069,16 @@ type RoundControlProps = {
     /** Takes focus when it mounts; decided once, so it never pulls focus off the seek bar later. */
     preferOnMount?: boolean
     disabled?: boolean
+    /** A toggle's state, for Audio Guidance (the watched eye). */
+    checked?: boolean
+    /** The fill when not focused (the watched eye when watched). */
+    tint?: string
     onFocus?: () => void
 }
 
 /** A round button that turns white when focused and shows its name under it. */
 const TVRoundControl = React.forwardRef<PressableRef, RoundControlProps>(
-    ({ label, spokenLabel, labelAccessory, icon, onPress, primary, preferOnMount, disabled, onFocus }, ref) => {
+    ({ label, spokenLabel, labelAccessory, icon, onPress, primary, preferOnMount, disabled, checked, tint, onFocus }, ref) => {
         const focus = useTVFocus(1.08)
         const [preferred] = React.useState(Boolean(preferOnMount))
         const diameter = tvSize(primary ? 96 : 80)
@@ -1066,7 +1096,7 @@ const TVRoundControl = React.forwardRef<PressableRef, RoundControlProps>(
                 onBlur={focus.blur}
                 accessibilityRole="button"
                 accessibilityLabel={spokenLabel ?? label}
-                accessibilityState={{ disabled: Boolean(disabled) }}
+                accessibilityState={checked === undefined ? { disabled: Boolean(disabled) } : { disabled: Boolean(disabled), checked }}
                 style={{
                     width: diameter,
                     height: diameter,
@@ -1086,9 +1116,10 @@ const TVRoundControl = React.forwardRef<PressableRef, RoundControlProps>(
                             justifyContent: "center",
                             backgroundColor: focus.focused
                                 ? "#ffffff"
-                                : primary
-                                    ? "rgba(255,255,255,0.22)"
-                                    : "rgba(255,255,255,0.12)",
+                                : tint
+                                    ?? (primary
+                                        ? "rgba(255,255,255,0.22)"
+                                        : "rgba(255,255,255,0.12)"),
                         },
                     ]}
                 >

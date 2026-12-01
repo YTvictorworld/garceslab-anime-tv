@@ -1,3 +1,4 @@
+import { TVEpisodeCardWithEye } from "@/components/tv/tv-watched-eye"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { TVFavouriteButton } from "@/components/tv/tv-favourite-button"
 import { TVLazyImage } from "@/components/tv/tv-lazy-image"
@@ -22,7 +23,6 @@ import {
     ROW_OVERFLOW,
     TV,
     tvSize,
-    TVEpisodeCard,
     TVEpisodeGrid,
     TVEpisodePlayButton,
     TVShelf,
@@ -236,13 +236,17 @@ export function TVAnimeEntryScreen({
             // webOS shows this dimmed instead of blurring: the show's art hides
             // an episode spoiler; adult content gets a plain placeholder.
             blurredImage: blurAdult ? undefined : fallbackImage ?? entry.media?.coverImage?.large,
+            // Garceslab Anime: the watched eye (main episodes only).
+            eye: item.type === "main"
+                ? { mediaId: entry.mediaId, episodeNumber: item.progressNumber, progress: watchedProgress, totalEpisodes: entry.media?.episodes }
+                : undefined,
         }
-    }, [entry.media?.bannerImage, entry.media?.coverImage?.large, entry.media?.isAdult, entry.mediaId, episodeTags, progress, serverStatus, watchHistory])
+    }, [entry.media?.bannerImage, entry.media?.coverImage?.large, entry.media?.episodes, entry.media?.isAdult, entry.mediaId, episodeTags, progress, serverStatus, watchHistory])
 
     const renderEpisode = React.useCallback((item: Anime_Episode, index: number) => {
         const props = cardProps(item)
         return (
-            <TVEpisodeCard
+            <TVEpisodeCardWithEye
                 ref={episodeRef("library", item.episodeNumber)}
                 key={item.localFile?.path || `${item.type}-${item.episodeNumber}-${index}`}
                 {...props}
@@ -260,7 +264,7 @@ export function TVAnimeEntryScreen({
             serverLocalEntry?.media?.bannerImage ?? entry.media?.bannerImage,
         )
         return (
-            <TVEpisodeCard
+            <TVEpisodeCardWithEye
                 ref={episodeRef("server-local", item.episodeNumber)}
                 key={item.localFile?.path || `server-${item.type}-${item.episodeNumber}-${index}`}
                 {...props}

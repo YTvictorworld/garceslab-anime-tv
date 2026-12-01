@@ -6,6 +6,7 @@ import { EPISODE_TAG_SPOKEN } from "@/lib/episode-tags/episode-tags"
 import { getContinueWatchingSpoilerActive, getEpisodeSpoilerState, getSpoilerSafeAnimeImage } from "@/lib/anime-spoilers"
 import { atom, useAtomValue } from "jotai"
 import * as React from "react"
+import { episodeActionTarget } from "./tv-episode-actions"
 import { TVEpisodeCard, type TVEpisodeCardStatus } from "./tv-episode-card"
 import { formatAiringTime, formatTimeUntil, hasAired, nextLabelUpdateDelay, type UpcomingEpisode } from "./tv-upcoming-episodes"
 import { Pressable } from "react-native"
@@ -85,6 +86,10 @@ export const TVContinueCard = React.memo(
                     blurredImage={getSpoilerSafeAnimeImage(media)}
                     recyclingKey={`${media?.id ?? "episode"}-${episode.episodeNumber}`}
                     status={status}
+                    // Garceslab Anime: hold OK to mark it watched; a card to continue isn't watched yet.
+                    actions={episode.type === "main"
+                        ? episodeActionTarget(media?.id, episode.progressNumber, null, media?.episodes, `${title} · Episode ${episode.episodeNumber}`)
+                        : undefined}
                     {...props}
                 />
             )
