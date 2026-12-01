@@ -119,9 +119,12 @@ Every main episode on the anime page (library, Torrents / debrid and online stre
 **eye** at the right end of its title line. It always shows the state: an **open eye** = watched
 (the list progress is at or past the episode), a **slashed, dimmed eye** = not watched.
 
-- **Right** from the episode moves to its eye; **OK** toggles it; **Left** or **Back** returns to
-  the episode. Up / Down leave it for the row above or below. Right again goes on to the next
-  episode. After a press, focus stays on the eye.
+- The eye sits under the episode's art, so **Down** from the episode moves to its eye; **OK**
+  toggles it; **Up** or **Back** returns to the episode. **Down** from the eye goes on to the
+  next row (or the next section after the last row), like Down from the episode did.
+  **Left / Right** on an eye move to the neighbouring episodes' eyes in the row and stop at its
+  ends. Left / Right on the episodes move between episodes and never stop on an eye. After a
+  press, focus stays on the eye.
 - With the Magic Remote pointer the eye is a normal button: hover and click.
 - OK on the episode itself plays it, exactly as before.
 - **Mark as watched** saves progress = N, **mark as unwatched** saves N − 1. There is no
@@ -133,9 +136,11 @@ Every main episode on the anime page (library, Torrents / debrid and online stre
   Watching. Offline, the save goes to the offline queue.
 - Audio Guidance reads "Mark episode 7 as watched" / "Mark episode 7 as unwatched".
 
-The eye reaches a little past the card's right edge, into the gap before the next card: the
-focus engine only moves Right to something whose right edge is further right than the focused
-(scaled-up) card's. The grid keeps four cards per row (`tv-watched-eye-layout.ts`).
+On webOS the focus engine treats the eye as its card's satellite (`registerFocusSatellite` in
+`src/lib/webos/spatial-navigation.ts`): only Down from that card reaches it, Up returns, Left /
+Right look only at other eyes, and nothing else lands on it. Its button reaches a little past
+the card's right edge (a bigger pointer target) without overlapping the next card; the grid keeps
+four cards per row (`tv-watched-eye-layout.ts`).
 
 <img src="images/mark-watched-eye-after.webp" alt="Episode list with an eye on every episode: open eyes on 1-4 (watched), slashed eyes on 5-8; the eye of episode 8 is focused" width="800"/>
 
@@ -165,5 +170,6 @@ safeguards; leaving at 79 % before both sends no `update-progress`; passing 85 %
 30 s before the credits is already marked; each point sends exactly one; already
 marked, the card's default focus, the player eye's state, toggles, rollback, hidden cases and
 its interplay with the automatic save and the card, the anime page eye's state, progress and
-toast text, D-pad moves between episodes and eyes with the focus engine's ranking, OK tap vs
+toast text, D-pad moves between episodes and eyes with the focus engine's own rules (card Down → eye,
+eye Up → card, eye Down → next row or section, card Left / Right → neighbouring cards only), OK tap vs
 hold) and `tests/completion-save-queue.test.ts` (dropping a queued or in-flight save on unmark).

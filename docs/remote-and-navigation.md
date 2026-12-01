@@ -27,8 +27,13 @@ controls, and lists glide to the focused card.
 
 Back on the first screen shows the system's exit popup.
 
-On the anime page, **Right** from an episode moves to its watched eye (OK toggles it, Left or
-Back returns). In the player's controls, the same eye sits right after **Audio & subtitles**
+On the anime page, each episode's watched eye sits under its art, so **Down** from an episode
+moves to its eye (OK toggles it); **Up** or **Back** returns to the episode, **Down** goes on to
+the next row or section as Down from the episode did, and **Left / Right** move to the eyes of
+the neighbouring episodes in the row (nowhere at the row's ends). Left / Right on the episodes
+themselves move between episodes and never stop on an eye. This is a small rule in the focus
+engine (`registerFocusSatellite` in `src/lib/webos/spatial-navigation.ts`): the eye is its
+card's "satellite", reached only with Down from it. In the player's controls, the same eye sits right after **Audio & subtitles**
 (Left / Right to it, OK toggles the playing episode; see
 [episode progress](episode-progress.md#the-eye-in-the-players-controls)). On a Continue watching card, **hold OK** and let go to mark it watched; see
 [episode progress](episode-progress.md#the-eye-on-the-anime-pages-episodes).

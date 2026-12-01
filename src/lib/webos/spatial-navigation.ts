@@ -208,6 +208,62 @@ export function rankCandidates<T extends Element>(from: Rect, elements: Iterable
 }
 
 ///////////////////////////////////////////////////////////////////////////////
+// Satellites: a small control that belongs to another one (an episode card's
+// watched eye, drawn under the card's art). It is reached only from its anchor
+// with Down and left with Up, so Left / Right between anchors never stop on
+// it and the keys match where it is drawn.
+///////////////////////////////////////////////////////////////////////////////
+
+const satelliteAnchors = new WeakMap<Element, Element>()
+const anchorSatellites = new WeakMap<Element, Element>()
+
+/** Links `satellite` to `anchor` (see above). Returns the unlink. */
+export function registerFocusSatellite(satellite: HTMLElement, anchor: HTMLElement) {
+    satelliteAnchors.set(satellite, anchor)
+    anchorSatellites.set(anchor, satellite)
+    return () => {
+        if (satelliteAnchors.get(satellite) === anchor) satelliteAnchors.delete(satellite)
+        if (anchorSatellites.get(anchor) === satellite) anchorSatellites.delete(anchor)
+    }
+}
+
+export type SatelliteLinks<T> = {
+    anchorOf: (el: T) => T | null | undefined
+    satelliteOf: (el: T) => T | null | undefined
+}
+
+/** A fixed target, or where to search from and among what (nothing found: no move). */
+export type SatellitePlan<T> = { target: T } | { from: Rect; candidates: T[] }
+
+/**
+ * How a move from `current` treats satellites. Exported for tests.
+ * - From an anchor: Down goes to its satellite; other keys skip satellites.
+ * - From a satellite: Up returns to its anchor; Down continues as Down from
+ *   the anchor did; Left / Right go only to other satellites (the eyes of the
+ *   neighbouring episodes in a row), else nowhere.
+ * - From anything else: satellites are not candidates.
+ */
+export function satellitePlan<T extends Element>(current: T, elements: T[], direction: Direction, links: SatelliteLinks<T>): SatellitePlan<T> {
+    const isSatellite = (el: T) => !!links.anchorOf(el)
+    const anchor = links.anchorOf(current)
+    if (anchor) {
+        if (direction === "up") return { target: anchor }
+        if (direction === "down") {
+            return { from: rectOf(anchor), candidates: elements.filter(el => el !== anchor && !isSatellite(el)) }
+        }
+        return { from: rectOf(current), candidates: elements.filter(el => el !== current && isSatellite(el)) }
+    }
+    const satellite = links.satelliteOf(current)
+    if (satellite && direction === "down") return { target: satellite }
+    return { from: rectOf(current), candidates: elements.filter(el => !isSatellite(el)) }
+}
+
+const domSatelliteLinks: SatelliteLinks<HTMLElement> = {
+    anchorOf: el => satelliteAnchors.get(el) as HTMLElement | undefined,
+    satelliteOf: el => anchorSatellites.get(el) as HTMLElement | undefined,
+}
+
+///////////////////////////////////////////////////////////////////////////////
 // Focusing
 ///////////////////////////////////////////////////////////////////////////////
 
@@ -344,8 +400,17 @@ export function moveFocus(direction: Direction, options: { reveal?: boolean } = 
         if (guides.get(guide)?.config.destinations?.length && !guide.contains(current)) elements.push(guide)
     }
 
+    // Satellites (an episode card's eye): fixed moves, or a narrower search.
+    const plan = satellitePlan(current, elements, direction, domSatelliteLinks)
+    if ("target" in plan) {
+        const target = plan.target
+        if (scope.contains(target) && isFocusable(target, root) && !inHiddenScreen(target)) return focusElement(target, options)
+    }
+    const from = "target" in plan ? rectOf(current) : plan.from
+    const searchable = "target" in plan ? elements : plan.candidates
+
     const pick = (candidates: HTMLElement[]) => {
-        for (const { element } of rankCandidates(rectOf(current), candidates, direction)) {
+        for (const { element } of rankCandidates(from, candidates, direction)) {
             const usable = element.hasAttribute(GUIDE_ATTRIBUTE) && !element.matches(FOCUSABLE_SELECTOR)
                 ? isRendered(element)
                 : isFocusable(element, root)
@@ -361,9 +426,9 @@ export function moveFocus(direction: Direction, options: { reveal?: boolean } = 
     let best: HTMLElement | null = null
     if (direction === "up" || direction === "down") {
         const page = scrollableAncestor(current, "y")
-        if (page && scope.contains(page)) best = pick(elements.filter(el => page.contains(el)))
+        if (page && scope.contains(page)) best = pick(searchable.filter(el => page.contains(el)))
     }
-    if (!best) best = pick(elements)
+    if (!best) best = pick(searchable)
     if (!best) return false
 
     return focusElement(redirectIntoGuides(best, current, root), options)

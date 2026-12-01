@@ -249,8 +249,11 @@ All for the LG webOS build:
 - **Watched eye** (`src/components/tv/tv-watched-eye.tsx`, `tv-watched-eye-layout.ts`, used by
   the anime page and the torrent and online stream episode lists; a `trailingInset` prop on
   `tv-episode-card.tsx`): an eye at the end of each episode's title line shows and toggles
-  watched / unwatched. `rankCandidates` in `src/lib/webos/spatial-navigation.ts` is exported
-  for its test (and imports its helpers with `.ts` extensions so node can load it).
+  watched / unwatched. `src/lib/webos/spatial-navigation.ts` gets "satellites"
+  (`registerFocusSatellite`, `satellitePlan`): the eye is reached with Down from its card, Up
+  returns, Left / Right move between eyes, and nothing else lands on it. `rankCandidates` is
+  exported for the test (and the module imports its helpers with `.ts` extensions so node can
+  load it).
 - **Continue watching actions** (`src/components/tv/tv-episode-actions.tsx`, an `actions` prop
   on `tv-episode-card.tsx` set by `tv-continue-card.tsx`, mounted in `app/(app)/_layout.tsx`):
   hold OK or the yellow key to mark the episode watched without playing it.

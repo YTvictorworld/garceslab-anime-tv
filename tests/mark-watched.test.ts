@@ -39,7 +39,7 @@ import {
     watchedEyeIconRect,
     watchedEyeRect,
 } from "../src/components/tv/tv-watched-eye-layout.ts"
-import { type Direction, rankCandidates } from "../src/lib/webos/spatial-navigation.ts"
+import { type Direction, rankCandidates, satellitePlan } from "../src/lib/webos/spatial-navigation.ts"
 import { pickSyncedPlayerPrefs } from "../src/lib/player/player-prefs-sync.ts"
 
 const DURATION = 1440 // a 24-minute episode
@@ -436,50 +436,124 @@ test("pressing the eye twice puts the progress back when only that episode chang
     assert.equal(second.nextProgress, 4)
 })
 
-/** The D-pad target from `from`, with the focus engine's own ranking. */
-function move(from: LayoutRect, direction: Direction, elements: { name: string; rect: LayoutRect }[]) {
-    const nodes = elements.map(e => ({ name: e.name, getBoundingClientRect: () => ({ ...e.rect }) }))
-    const ranked = rankCandidates(from, nodes as unknown as Element[], direction)
-    return (ranked[0]?.element as unknown as { name: string } | undefined)?.name ?? null
-}
+type FakeElement = { name: string; getBoundingClientRect: () => LayoutRect }
 
-test("D-pad: Right from an episode goes to its eye, Left back, Right again to the next episode", () => {
-    // One grid row of four cards and a second row, as on the anime page.
+/** The anime page's episode grid: two rows of four cards with their eyes, then the next section. */
+function episodeGrid() {
     const step = EPISODE_CARD_WIDTH + EPISODE_GRID_GAP
     const rowTop = [0, 340]
-    const elements: { name: string; rect: LayoutRect }[] = []
+    const elements: FakeElement[] = []
+    const anchor = new Map<FakeElement, FakeElement>()
+    const satellite = new Map<FakeElement, FakeElement>()
+    const add = (name: string, rect: LayoutRect) => {
+        const element = { name, getBoundingClientRect: () => ({ ...rect }) }
+        elements.push(element)
+        return element
+    }
     for (const [row, top] of rowTop.entries()) {
         for (let col = 0; col < 4; col++) {
             const n = row * 4 + col + 1
-            elements.push({ name: `card${n}`, rect: episodeCardRect(64 + col * step, top) })
-            elements.push({ name: `eye${n}`, rect: watchedEyeRect(64 + col * step, top) })
+            const card = add(`card${n}`, episodeCardRect(64 + col * step, top))
+            const eye = add(`eye${n}`, watchedEyeRect(64 + col * step, top))
+            anchor.set(eye, card)
+            satellite.set(card, eye)
         }
     }
-    const rect = (name: string) => elements.find(e => e.name === name)!.rect
-    const others = (name: string) => elements.filter(e => e.name !== name)
-    // A focused card is scaled up, so it is wider than at rest.
-    const focusedCard = (n: number) => episodeCardRect(64 + ((n - 1) % 4) * step, rowTop[Math.floor((n - 1) / 4)], true)
+    // What lies under the grid: the next section (another list, the seasons row...).
+    add("next-section", { left: 64, top: 720, right: 474, bottom: 960 })
+    return { elements, anchor, satellite }
+}
 
-    const table: [string, LayoutRect, Direction, string][] = [
-        ["card1", focusedCard(1), "right", "eye1"],
-        ["card4", focusedCard(4), "right", "eye4"],
-        ["eye1", rect("eye1"), "left", "card1"],
-        ["eye1", rect("eye1"), "right", "card2"],
-        ["eye4", rect("eye4"), "left", "card4"],
-        ["card2", focusedCard(2), "left", "eye1"],
-        ["card1", focusedCard(1), "down", "card5"],
-        // Up / Down leave the eye for the row above / below, like from the episode.
-        ["eye1", rect("eye1"), "down", "card5"],
-        ["eye5", rect("eye5"), "up", "card1"],
-    ]
-    for (const [name, from, direction, expected] of table) {
-        assert.equal(move(from, direction, others(name)), expected, `${direction} from ${name}`)
+/** One D-pad step with the focus engine's own rules (satellitePlan + rankCandidates). */
+function step(grid: ReturnType<typeof episodeGrid>, from: string, direction: Direction, links = true): string | null {
+    const current = grid.elements.find(e => e.name === from)!
+    const others = grid.elements.filter(e => e !== current) as unknown as Element[]
+    const plan = links
+        ? satellitePlan(current as unknown as Element, others, direction, {
+            anchorOf: el => grid.anchor.get(el as unknown as FakeElement) as unknown as Element | undefined,
+            satelliteOf: el => grid.satellite.get(el as unknown as FakeElement) as unknown as Element | undefined,
+        })
+        : { from: current.getBoundingClientRect(), candidates: others.filter(el => !grid.anchor.has(el as unknown as FakeElement)) }
+    if ("target" in plan) return (plan.target as unknown as FakeElement).name
+    const ranked = rankCandidates(plan.from, plan.candidates, direction)
+    return (ranked[0]?.element as unknown as FakeElement | undefined)?.name ?? null
+}
+
+test("D-pad: Down from an episode goes to its eye (drawn under the art), Up comes back", () => {
+    const grid = episodeGrid()
+    for (const n of [1, 4, 5, 8]) {
+        assert.equal(step(grid, `card${n}`, "down"), `eye${n}`, `card${n} down`)
+        assert.equal(step(grid, `eye${n}`, "up"), `card${n}`, `eye${n} up`)
     }
-    // The button stays inside the gap: it never overlaps the next card.
-    assert.ok(rect("eye1").right < rect("card2").left)
-    // The visible eye is inside its own card, so it reads as that episode's.
+})
+
+test("D-pad: Left / Right on episodes move between episodes, never to an eye", () => {
+    const grid = episodeGrid()
+    const table: [string, Direction, string | null][] = [
+        ["card1", "right", "card2"],
+        ["card2", "right", "card3"],
+        ["card2", "left", "card1"],
+        ["card4", "left", "card3"],
+        ["card5", "right", "card6"],
+        ["card6", "left", "card5"],
+        // Up from the row below goes to the card above, not its eye.
+        ["card5", "up", "card1"],
+        ["card7", "up", "card3"],
+    ]
+    for (const [from, direction, expected] of table) assert.equal(step(grid, from, direction), expected, `${direction} from ${from}`)
+})
+
+test("D-pad: Down from an eye continues as Down from its episode did (next row, then the next section)", () => {
+    const grid = episodeGrid()
+    for (let n = 1; n <= 8; n++) {
+        // Down from the card without eyes (main before this change) is where Down from the eye must go.
+        assert.equal(step(grid, `eye${n}`, "down"), step(grid, `card${n}`, "down", false), `eye${n} down`)
+    }
+    assert.equal(step(grid, "eye1", "down"), "card5")
+    assert.equal(step(grid, "eye8", "down"), "next-section", "the last row's eye goes on to the next section")
+    // Up from the next section returns to the grid's cards, not to an eye.
+    assert.ok(step(grid, "next-section", "up")?.startsWith("card"))
+})
+
+test("D-pad: Left / Right on an eye move to the neighbouring eyes of the row, and stop at its ends", () => {
+    const grid = episodeGrid()
+    const table: [string, Direction, string | null][] = [
+        ["eye1", "right", "eye2"],
+        ["eye2", "right", "eye3"],
+        ["eye3", "left", "eye2"],
+        ["eye5", "right", "eye6"],
+        ["eye1", "left", null],
+        ["eye4", "right", null],
+    ]
+    for (const [from, direction, expected] of table) assert.equal(step(grid, from, direction), expected, `${direction} from ${from}`)
+})
+
+test("D-pad: in a vertical list, Left / Right from an eye go nowhere", () => {
+    const elements: FakeElement[] = []
+    const anchor = new Map<FakeElement, FakeElement>()
+    const satellite = new Map<FakeElement, FakeElement>()
+    for (let n = 1; n <= 3; n++) {
+        const top = (n - 1) * 340
+        const card = { name: `card${n}`, getBoundingClientRect: () => episodeCardRect(64, top) }
+        const eye = { name: `eye${n}`, getBoundingClientRect: () => watchedEyeRect(64, top) }
+        elements.push(card, eye)
+        anchor.set(eye, card)
+        satellite.set(card, eye)
+    }
+    elements.push({ name: "side-button", getBoundingClientRect: () => ({ left: 900, top: 240, right: 1100, bottom: 300 }) })
+    const grid = { elements, anchor, satellite }
+    assert.equal(step(grid, "eye1", "right"), null, "no jump to an unrelated button")
+    assert.equal(step(grid, "eye2", "left"), null)
+    assert.equal(step(grid, "eye1", "down"), "card2")
+    assert.equal(step(grid, "card1", "right"), "side-button", "the card itself still moves as before")
+})
+
+test("the eye stays drawn inside its card, and its button never overlaps the next card", () => {
+    const step = EPISODE_CARD_WIDTH + EPISODE_GRID_GAP
+    assert.ok(watchedEyeRect(64, 0).right < episodeCardRect(64 + step, 0).left)
     const icon = watchedEyeIconRect(64, 0)
-    assert.ok(icon.left > rect("card1").left && icon.right < rect("card1").right)
+    const card = episodeCardRect(64, 0)
+    assert.ok(icon.left > card.left && icon.right < card.right)
 })
 
 test("OK on a Continue watching card: a tap plays it, a hold (any key repeat) opens its actions", () => {

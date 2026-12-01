@@ -3,12 +3,12 @@
  * anime page (design px at 1920×1080, before tvSize). Pure, so a test can
  * check the D-pad moves with the focus engine's own geometry.
  *
- * The eye is drawn inside the card, at the right end of its title line, so
- * it reads as that episode's. Its button (the area the focus engine measures)
- * reaches past the card's right edge into the gap before the next card: the
- * engine only goes Right to an element whose right edge is further right
- * than the focused card's, and a focused card is scaled 1.05 (about 10 px
- * wider on each side). The grid keeps four cards per row.
+ * The eye is drawn inside the card, at the right end of its title line under
+ * the art, so it reads as that episode's. On webOS the focus engine treats it
+ * as the card's satellite (spatial-navigation.ts): Down from the card reaches
+ * it, Up returns, Left / Right move between the eyes of a row. Its button
+ * reaches a little past the card's right edge into the gap (a bigger pointer
+ * target); it never overlaps the next card. The grid keeps four cards per row.
  */
 export const EPISODE_CARD_WIDTH = 410
 export const EPISODE_CARD_IMAGE_HEIGHT = 225

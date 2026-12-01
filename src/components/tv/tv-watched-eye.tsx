@@ -6,8 +6,9 @@ import { tvSize } from "@/components/tv/tv-scale"
 import { EPISODE_CARD_WIDTH, WATCHED_EYE, WATCHED_EYE_BUTTON_WIDTH } from "@/components/tv/tv-watched-eye-layout"
 import { Ionicons } from "@/lib/icons/Ionicons"
 import { watchedEyeLook, watchedEyeToggle } from "@/lib/player/mark-watched"
+import { registerFocusSatellite } from "@/lib/webos/spatial-navigation"
 import * as React from "react"
-import { BackHandler, Pressable, View } from "react-native"
+import { BackHandler, Platform, Pressable, View } from "react-native"
 
 export type WatchedEye = {
     mediaId: number
@@ -26,9 +27,11 @@ type Props = TVEpisodeCardProps & {
 /**
  * Garceslab Anime: an episode card of the anime page with its watched "eye"
  * at the right end of the title line (docs/episode-progress.md). The eye
- * always shows the state (open = watched, slashed = not watched); Right from
- * the episode moves to it, OK toggles it, Left or Back returns to the
- * episode. OK on the episode itself plays it, as before.
+ * always shows the state (open = watched, slashed = not watched). On webOS,
+ * Down from the episode moves to it (it sits under the art), Up or Back
+ * returns to the episode, Down goes on to what is below, Left / Right move
+ * between the eyes of a row; Left / Right on the episodes never stop on it.
+ * OK on the eye toggles it; OK on the episode itself plays it, as before.
  */
 export const TVEpisodeCardWithEye = React.memo(
     React.forwardRef<React.ElementRef<typeof Pressable>, Props>(
@@ -58,6 +61,15 @@ function WatchedEyeButton({ eye, cardRef }: { eye: WatchedEye; cardRef: React.Re
     const toggle = watchedEyeToggle(eye.episodeNumber, eye.progress)
     const look = watchedEyeLook(toggle.watched)
     const focus = useTVFocus(1.12, toggle.label)
+    const eyeRef = React.useRef<React.ElementRef<typeof Pressable> | null>(null)
+    // webOS focus engine: the eye is its card's satellite (Down from the card, Up back).
+    React.useEffect(() => {
+        if (Platform.OS !== "web") return
+        const eyeNode = eyeRef.current as unknown as HTMLElement | null
+        const cardNode = cardRef.current as unknown as HTMLElement | null
+        if (!eyeNode || !cardNode) return
+        return registerFocusSatellite(eyeNode, cardNode)
+    })
     const backSubscription = React.useRef<{ remove: () => void } | null>(null)
 
     const dropBack = React.useCallback(() => {
@@ -69,6 +81,7 @@ function WatchedEyeButton({ eye, cardRef }: { eye: WatchedEye; cardRef: React.Re
     const size = tvSize(WATCHED_EYE.size)
     return (
         <Pressable
+            ref={eyeRef}
             onPress={() => {
                 void saveEpisodeProgress(eye.mediaId, eye.totalEpisodes, toggle.nextProgress, toggle.toast)
             }}
