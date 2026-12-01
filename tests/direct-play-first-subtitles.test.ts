@@ -5,6 +5,8 @@ import { createSubtitleExtractor } from "../src/lib/player/mkv/subtitle-extracto
 import { createDirectPlayReaders } from "../src/lib/player/direct-play-readers.ts"
 import {
     attachmentsBytes,
+    directPlayStartSec,
+    windowCues,
     FIRST_FONTS_MAX_BYTES,
     FIRST_SUBTITLES_CAP_MS,
     FIRST_WINDOW_SEC,
@@ -75,7 +77,14 @@ const VIDEO_FRAME_BYTES = 1_000_000
 
 type Line = { track: number; ms: number; durationMs: number; text: string }
 
-function buildFile(options: { clusters: number; lines: Line[]; fontBytes?: number[]; frameBytes?: number }): Uint8Array {
+type SubtitleTrackSpec = { number: number; language: string; ietf: string; name: string }
+
+const TWO_TRACKS: SubtitleTrackSpec[] = [
+    { number: SPA, language: "spa", ietf: "es-419", name: "Spanish (Latin America)" },
+    { number: ENG, language: "eng", ietf: "en-US", name: "English" },
+]
+
+function buildFile(options: { clusters: number; lines: Line[]; fontBytes?: number[]; frameBytes?: number; subtitles?: SubtitleTrackSpec[]; audio?: boolean }): Uint8Array {
     const frameBytes = options.frameBytes ?? VIDEO_FRAME_BYTES
     const ebmlHeader = el(0x1a45dfa3, [...uint(0x4286, 1), ...el(0x4282, text("matroska")), ...uint(0x4287, 4), ...uint(0x4285, 2)])
     const duration = new Uint8Array(new Float32Array([options.clusters * CLUSTER_MS]).buffer).reverse()
@@ -87,8 +96,8 @@ function buildFile(options: { clusters: number; lines: Line[]; fontBytes?: numbe
     ])
     const tracks = el(0x1654ae6b, [
         ...el(0xae, [...uint(0xd7, VIDEO), ...uint(0x73c5, VIDEO), ...uint(0x83, 1), ...el(0x86, text("V_MPEG4/ISO/AVC")), ...el(0xe0, [...uint(0xb0, 1920), ...uint(0xba, 1080)])]),
-        ...subtitleTrack(SPA, "spa", "es-419", "Spanish (Latin America)"),
-        ...subtitleTrack(ENG, "eng", "en-US", "English"),
+        ...(options.audio ? el(0xae, [...uint(0xd7, 2), ...uint(0x73c5, 2), ...uint(0x83, 2), ...el(0x86, text("A_AAC")), ...el(0x22b59c, text("jpn"))]) : []),
+        ...(options.subtitles ?? TWO_TRACKS).flatMap(track => subtitleTrack(track.number, track.language, track.ietf, track.name)),
     ])
     const fonts = options.fontBytes ?? [100_000, 150_000]
     const attachments = el(0x1941a469, fonts.flatMap((size, i) => el(0x61a7, [
@@ -551,4 +560,70 @@ test("start hold: a failed read releases it; the viewer playing or pausing cance
         assert.equal(releases[0].reason, "cancelled")
         assert.equal(hold.isHolding(), false)
     }
+})
+
+// --- a Crunchyroll multi-sub release (issue #58, TV test of the first build) ------
+
+/*
+ * Video #1, audio #2, six ASS tracks #3-#8 with the preferred es-419 fifth
+ * (#7), every subtitle block in the Cues (one CueTrackPositions per track,
+ * several per CuePoint when tracks share a time). The first build showed
+ * "0 lines in 0 reads" on such a file; this checks the first window there.
+ */
+const CR_TRACKS: SubtitleTrackSpec[] = [
+    { number: 3, language: "eng", ietf: "en-US", name: "English" },
+    { number: 4, language: "chi", ietf: "zh-Hant", name: "繁體中文" },
+    { number: 5, language: "ind", ietf: "id-ID", name: "Bahasa Indonesia" },
+    { number: 6, language: "por", ietf: "pt-BR", name: "Português (Brasil)" },
+    { number: 7, language: "spa", ietf: "es-419", name: "Español (América Latina)" },
+    { number: 8, language: "tha", ietf: "th-TH", name: "ไทย" },
+]
+
+function crLines(firstMs: number, clusters: number): Line[] {
+    const lines: Line[] = []
+    for (let ms = firstMs; ms < clusters * CLUSTER_MS; ms += 4000) {
+        for (const track of CR_TRACKS) lines.push({ track: track.number, ms, durationMs: 2000, text: `${track.ietf} ${ms}` })
+    }
+    return lines
+}
+
+test("CR multi-sub release: the preferred es-419 track (5th of 6) gets its first line at 8.4 s before play", async () => {
+    const bytes = buildFile({ clusters: 30, lines: crLines(8400, 30), subtitles: CR_TRACKS, audio: true, frameBytes: 300_000 })
+    const cdn = cdnReader(bytes, 5)
+    const start = await startEpisode({ bytes, cdn })
+    assert.ok(start.plan.wait, JSON.stringify(start.plan))
+    assert.equal(start.plan.wait && start.plan.track.number, 7)
+    assert.ok(has(start.atFirstFrame, 7, 8.4), `lines at the first frame: ${JSON.stringify(start.atFirstFrame.map(line => [line.trackNumber, line.start]))}`)
+    assert.equal(start.release?.reason, "ready")
+})
+
+test("regression #58 (TV test): Continue watching resumes from the watch history, and the first lines are read there", async () => {
+    // A CR release that opens with the OP: no es-419 line before 95 s. The episode was left at 600 s.
+    const lines = crLines(95_000, 320).filter(line => line.ms < 590_000 || line.ms > 640_000)
+    lines.push(...CR_TRACKS.map(track => ({ track: track.number, ms: 600_500, durationMs: 2000, text: `${track.ietf} at the resume point` })))
+    const bytes = buildFile({ clusters: 320, lines, subtitles: CR_TRACKS, audio: true, frameBytes: 100_000 })
+
+    // The stream from Continue watching carries no position; the watch history has 600 s.
+    const startSec = directPlayStartSec(undefined, 600)
+    assert.equal(startSec, 600)
+
+    const start = await startEpisode({ bytes, cdn: cdnReader(bytes, 5), startSec })
+    assert.ok(has(start.atFirstFrame, 7, 600.5), "the es-419 line at the resume point is in before play")
+    assert.equal(start.release?.reason, "ready")
+    assert.ok(windowCues(start.index, 7, startSec).inWindow > 0)
+
+    // What the first build did: the window at 0, where this episode has no line ("0 lines in 0 reads").
+    assert.deepEqual(windowCues(start.index, 7, 0), { inWindow: 0, nextLineSec: 95 })
+    const atZero = await startEpisode({ bytes, cdn: cdnReader(bytes, 5), startSec: 0 })
+    assert.equal(atZero.requestsBeforeFirstFrame.length, 0)
+    assert.ok(!atZero.atFirstFrame.some(line => line.trackNumber === 7))
+})
+
+test("the start position: the source's own first, then the watch history, never a bad number", () => {
+    assert.equal(directPlayStartSec(120, 600), 120, "a retry's position wins")
+    assert.equal(directPlayStartSec(undefined, 600), 600)
+    assert.equal(directPlayStartSec(0, 600), 600)
+    assert.equal(directPlayStartSec(undefined, null), 0)
+    assert.equal(directPlayStartSec(undefined, Number.NaN), 0)
+    assert.equal(directPlayStartSec(Number.NaN, undefined), 0)
 })

@@ -27,6 +27,7 @@ import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
 import { proxiedUrl } from "./online-proxy"
 import { getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "./resume-position"
+import { directPlayStartSec } from "./direct-play-first-subtitles"
 import type { MobilePlaybackSource, WebPlaybackPlan } from "./types"
 
 const log = logger("web-playback-plan")
@@ -321,7 +322,11 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
     const [fallback, setFallback] = React.useState<{ id: string; position?: number } | null>(null)
     const { data: watchHistory } = useGetContinuityWatchHistory()
     const directStream = useDirectStreamSession(source)
-    const directPlay = useDirectPlaySession(source)
+    // Direct-play streams from Continue watching carry no position: the watch history has it.
+    const directPlay = useDirectPlaySession(source, directPlayStartSec(
+        source?.resumePositionSec,
+        source?.directPlay ? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE) : null,
+    ))
     const serverUrl = useServerUrl()
     const library = isLibraryFile(source)
     const streamIsHls = source?.streamKind === "hls"

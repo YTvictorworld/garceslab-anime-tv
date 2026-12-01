@@ -74,6 +74,34 @@ export function firstWindow(startSec: number): { fromSec: number; toSec: number 
     return { fromSec: from, toSec: from + FIRST_WINDOW_SEC }
 }
 
+/**
+ * Where playback starts: the source's own position (a retry, a kept stream),
+ * otherwise the watch history's resume point (the TV's rule), as the player
+ * would seek to once playing. Direct-play streams from Continue watching carry
+ * no position of their own, so without this the first lines were read at 0
+ * while the episode resumed mid-file (issue #58, first TV test).
+ */
+export function directPlayStartSec(sourceResumeSec: number | undefined, historyResumeSec: number | null | undefined): number {
+    const pick = sourceResumeSec !== undefined && sourceResumeSec > 0 ? sourceResumeSec : historyResumeSec
+    return pick !== null && pick !== undefined && Number.isFinite(pick) && pick > 0 ? pick : 0
+}
+
+/** What the Cues say about the shown track around the start: its lines in the window, and the next one from the start. */
+export function windowCues(index: Pick<MkvIndex, "cues" | "timestampScale">, track: number, startSec: number): { inWindow: number; nextLineSec: number | null } {
+    const { fromSec, toSec } = firstWindow(startSec)
+    const scale = index.timestampScale / 1e9
+    let inWindow = 0
+    let next: number | null = null
+    for (const cue of index.cues) {
+        if (cue.track !== track) continue
+        const start = cue.time * scale
+        const end = cue.duration !== undefined ? start + cue.duration * scale : start
+        if (start <= toSec && end >= fromSec) inWindow++
+        if (start >= fromSec && (next === null || start < next)) next = start
+    }
+    return { inWindow, nextLineSec: next }
+}
+
 /** The Attachments element's size in bytes, or null when the file has none. */
 export function attachmentsBytes(index: Pick<MkvIndex, "attachmentsElement">): number | null {
     const element = index.attachmentsElement

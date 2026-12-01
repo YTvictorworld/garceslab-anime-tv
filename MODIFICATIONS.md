@@ -283,7 +283,9 @@ All for the LG webOS build:
   `direct-play-session.ts`): right after the header, while the `<video>` loads, the shown
   track's lines of the first 20 s from the start position (the beginning or the resume point)
   are read with the header's unpaced reader, in at most 8 small reads, plus the fonts when the
-  set is 8 MiB or less. Only with subtitles on and a text track to show.
+  set is 8 MiB or less. Only with subtitles on and a text track to show. A stream from Continue
+  watching starts at the watch history's resume point (`directPlayStartSec`, passed from
+  `web-playback-plan.web.ts`), so the lines are read there and the `<video>` starts there.
 - **Subtitle extractor** (`src/lib/player/mkv/subtitle-extractor.ts`): `readWindow` reads the
   blocks of a time window with a given reader; the usual reads wait for it, so nothing is read
   twice.

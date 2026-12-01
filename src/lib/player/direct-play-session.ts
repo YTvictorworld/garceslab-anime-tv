@@ -26,7 +26,7 @@ import React from "react"
 import { describeStreamCodecs, directStreamChapters } from "./direct-stream"
 import { describeRanges, directPlayDiagnostics, summarizeDiagnostics } from "./direct-play-diagnostics"
 import { createStartupTiming, type FirstSubtitlesTiming, markStartup, type StartupMark, startupLogLine, startupSettled } from "./direct-play-startup"
-import { attachmentsBytes, FIRST_SUBTITLES_CAP_MS, planFirstSubtitles, readFirstSubtitles } from "./direct-play-first-subtitles"
+import { attachmentsBytes, FIRST_SUBTITLES_CAP_MS, FIRST_WINDOW_SEC, planFirstSubtitles, readFirstSubtitles, windowCues } from "./direct-play-first-subtitles"
 import { getPlayerPreferences } from "./player-preferences"
 import { DIRECT_PLAY_LOUD } from "./direct-play-mode"
 import { createDirectPlayReaders } from "./direct-play-readers"
@@ -60,7 +60,7 @@ const SUMMARY_INTERVAL_MS = 60_000
 const POLL_MS = 1000
 
 export type DirectPlayPlan = Pick<WebPlaybackPlan,
-    "externalSubtitles" | "streamedSubtitles" | "onMediaEvent" | "subtitleFontData" | "audioTracks" | "chapters" | "mediaInfoSummary" | "startHold">
+    "externalSubtitles" | "streamedSubtitles" | "onMediaEvent" | "subtitleFontData" | "audioTracks" | "chapters" | "mediaInfoSummary" | "startHold" | "startPosition">
 
 type Session = { id: string; plan: DirectPlayPlan; dispose: () => void }
 
@@ -369,7 +369,7 @@ function logSummary(reason: string) {
  * Starts the direct-play session for `source`: resolves the plan once the
  * header is read (or failed, then without the file's subtitles).
  */
-async function startSession(source: MobilePlaybackSource, isCurrent: () => boolean): Promise<Session> {
+async function startSession(source: MobilePlaybackSource, startSec: number, isCurrent: () => boolean): Promise<Session> {
     directPlayDiagnostics.reset(source.id)
     if (source.directRetryAttempt) directPlayDiagnostics.update({ directRetries: source.directRetryAttempt })
     log.info("Direct play: reading the file's header", { sourceId: source.id, mediaId: source.mediaId, episodeNumber: source.episodeNumber })
@@ -472,6 +472,9 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
 
     const plan: DirectPlayPlan = {
         externalSubtitles: [],
+        // The <video> starts where the player would seek to (a Continue watching resume), so the
+        // first subtitle lines are read for the right place.
+        startPosition: startSec > 0 ? startSec : undefined,
         subtitleFontData: fonts,
         mediaInfoSummary: { mode: "direct", reasons: ["direct play: debrid link on the TV"] },
     }
@@ -557,7 +560,6 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
     const subtitleReader = extractor
     expectSubtitles = readable.length > 0 && subtitleReader.stats().strategy !== "none"
     expectFonts = !!index.attachmentsElement
-    const startSec = source.resumePositionSec ?? 0
 
     // The shown track's first lines (and small font sets) are read now, while the <video> loads,
     // and play() waits for them, at most FIRST_SUBTITLES_CAP_MS after the video could start (issue #58).
@@ -580,7 +582,16 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
         setFirstSubtitles({ skipped: firstPlan.reason })
     } else {
         holdingStart = true
-        setFirstSubtitles({ track: firstPlan.track.number, fonts: firstPlan.fonts })
+        const cues = windowCues(index, firstPlan.track.number, startSec)
+        setFirstSubtitles({
+            track: firstPlan.track.number,
+            trackLang: firstPlan.track.lang,
+            fromSec: startSec,
+            windowSec: FIRST_WINDOW_SEC,
+            cuesInWindow: cues.inWindow,
+            nextLineSec: cues.nextLineSec,
+            fonts: firstPlan.fonts,
+        })
         // Before the seek below, so the usual reads are planned after these (nothing is read twice).
         const ready = readFirstSubtitles({
             extractor: subtitleReader,
@@ -647,10 +658,13 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
  * The direct-play plan for a `directPlay` source, or null while its header
  * is read (and for other sources).
  */
-export function useDirectPlaySession(source: MobilePlaybackSource | null): Session | null {
+export function useDirectPlaySession(source: MobilePlaybackSource | null, startSec = 0): Session | null {
     const [session, setSession] = React.useState<Session | null>(null)
     const latest = React.useRef(source)
     latest.current = source
+    // Read when the session starts; a resume point known later is the player's seek, as before.
+    const latestStart = React.useRef(startSec)
+    latestStart.current = startSec
     const id = source?.directPlay ? source.id : null
 
     React.useEffect(() => {
@@ -661,7 +675,7 @@ export function useDirectPlaySession(source: MobilePlaybackSource | null): Sessi
         }
         let active = true
         let started: Session | null = null
-        void startSession(current, () => active).then((created) => {
+        void startSession(current, latestStart.current, () => active).then((created) => {
             if (!active) {
                 created.dispose()
                 return

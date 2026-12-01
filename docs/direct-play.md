@@ -106,6 +106,12 @@ Before, every subtitle read waited for the first frame, so a line in the first s
 open), or one already on screen where *Continue watching* resumes, appeared about a second late
 or not at all (issue #58). Now:
 
+- **Where playback starts:** the stream's own position (a retry), otherwise the resume point
+  from the watch history, with the same rule the player uses. Streams started from *Continue
+  watching* carry no position of their own, so the player used to resume by seeking once
+  playing; the first build of this change then read the first lines at 0 s instead of the resume
+  point (on a release that opens with the OP: "0 lines in 0 reads"). Now the `<video>` starts at
+  the resume point directly and the lines are read there.
 - **Right after the header**, while the `<video>` loads, the TV reads the lines of the first
   **20 s** from where playback starts (the beginning, or the resume point; a line that started
   just before and is still on screen counts, by its Cues duration). The Cues the header read
@@ -133,9 +139,12 @@ or not at all (issue #58). Now:
   (play is not held). A retry with a fresh link, and the relay service (CORS), start the same
   way at their position.
 
-Playback stats show `first subtitles ready X ms (waited Y ms / cap Z ms)`: X from the link,
-Y how long play was held after the video could have started (0 when the lines were in first),
-and *cap reached* when it started without them; or *no wait (subtitles off)* and the like.
+Playback stats show `first subtitles ready X ms (waited Y ms / cap Z ms), track #7 es-419 at
+600-620 s: 5 lines in 2 reads`. X is from the link. The cap counts from `canplay`, so X can be
+above the cap while Y, how long play was really held after the video could have started, is 0.
+The line says *cap reached* when play started without them; *no line of the track in it (next
+at 95.0 s)* when the window has nothing to read (an opening without dialogue); or *no wait
+(subtitles off)* and the like.
 
 ## When direct play fails
 
