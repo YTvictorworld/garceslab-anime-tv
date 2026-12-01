@@ -1,0 +1,87 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import {
+    createStartupTiming,
+    formatStartupTiming,
+    markStartup,
+    type StartupMark,
+    startupDurations,
+    startupLogLine,
+    startupSettled,
+    type StartupTiming,
+} from "../src/lib/player/direct-play-startup.ts"
+import { directPlayDiagnostics, summarizeDiagnostics } from "../src/lib/player/direct-play-diagnostics.ts"
+
+/*
+ * Issue #53: Playback stats (Info key) and the log show when each step of a
+ * direct-play start happened, from the link reaching the TV to the first
+ * frame, so the slow one can be read off the TV.
+ */
+
+const LINK = 1_000_000
+
+function timing(marks: Partial<Record<StartupMark, number>>, linkAt: number | null = LINK): StartupTiming {
+    let out = createStartupTiming(LINK + 400, linkAt)
+    for (const [mark, ms] of Object.entries(marks)) out = markStartup(out, mark as StartupMark, LINK + ms)
+    return { ...out, headerRequests: 3, headerBytes: 360 * 1024, requestsBeforeFirstFrame: 3 }
+}
+
+const STARTED = timing({
+    player: 400, ebml: 600, seekhead: 600, tracks: 600, cues: 750, header: 760, plan: 800,
+    loadstart: 850, loadedmetadata: 1900, canplay: 2800, playing: 3000, timeupdate: 3250, subtitleReads: 3000, firstLines: 3900,
+})
+
+test("the summary gives the total to the first frame and what it is made of", () => {
+    const [total, steps, after] = formatStartupTiming(STARTED)
+    assert.equal(total, "startup: link → first frame 3.00 s (link → player 0.40 s, header 0.36 s (3 reads, 360 KiB), → <video> 0.04 s, <video> load → first frame 2.20 s); CDN requests before it: 3")
+    assert.equal(steps, "startup steps (from link): player +0.40 s, EBML +0.60 s, SeekHead +0.60 s, Tracks +0.60 s, Cues +0.75 s, header done +0.76 s, source to <video> +0.80 s, loadstart +0.85 s, loadedmetadata +1.90 s, canplay +2.80 s, first frame +3.00 s, t>0 +3.25 s")
+    // Steps not reached yet show "…".
+    assert.equal(after, "after the first frame (from link): subtitle reads +3.00 s, first subtitle lines +3.90 s, fonts read …, fonts to libass …")
+})
+
+test("without the link's time the player is the origin", () => {
+    const t = timing({ player: 400, header: 900, plan: 950, playing: 2400 }, null)
+    const [total, steps] = formatStartupTiming(t)
+    assert.match(total, /^startup: player → first frame 2\.00 s \(header 0\.50 s/)
+    assert.ok(!total.includes("link → player"))
+    assert.match(steps, /^startup steps \(from player\): EBML …/)
+})
+
+test("a link time from another start (older than a minute, or later) is ignored", () => {
+    assert.equal(createStartupTiming(LINK, LINK - 61_000).linkAt, null)
+    assert.equal(createStartupTiming(LINK, LINK + 5).linkAt, null)
+    assert.equal(createStartupTiming(LINK, LINK - 500).linkAt, LINK - 500)
+})
+
+test("only the first time a step happens counts", () => {
+    const again = markStartup(STARTED, "playing", LINK + 9000)
+    assert.equal(again, STARTED)
+    assert.equal(startupDurations(again).firstFrame, 3000)
+})
+
+test("the log line has every step in ms from the link, and no URL", () => {
+    const line = startupLogLine(STARTED)
+    assert.equal(line, "Direct play startup (ms from link): firstFrame=3000 header=360 headerReads=3 videoLoad=2200 requestsBeforeFirstFrame=3 | "
+        + "player=400 ebml=600 seekhead=600 tracks=600 cues=750 header=760 plan=800 loadstart=850 loadedmetadata=1900 canplay=2800 playing=3000 timeupdate=3250 "
+        + "subtitleReads=3000 firstLines=3900 fontsRead=- fontsLoaded=-")
+    assert.ok(!/https?:|token/i.test(line))
+})
+
+test("the start is logged once the video moved and the subtitles and fonts came, or after 30 s", () => {
+    const now = LINK + 5000
+    assert.equal(startupSettled(STARTED, { subtitles: true, fonts: true }, now), false, "fonts still coming")
+    assert.equal(startupSettled(STARTED, { subtitles: true, fonts: false }, now), true)
+    assert.equal(startupSettled(timing({ playing: 3000 }), { subtitles: false, fonts: false }, now), false, "not past the start yet")
+    assert.equal(startupSettled(STARTED, { subtitles: true, fonts: true }, LINK + 400 + 30_000), true)
+})
+
+test("Playback stats show the startup lines after the retry count", () => {
+    directPlayDiagnostics.reset("source-1")
+    directPlayDiagnostics.update({ startup: STARTED })
+    const lines = summarizeDiagnostics(directPlayDiagnostics.get())
+    const at = lines.findIndex(line => line.startsWith("direct retries:"))
+    assert.match(lines[at + 1], /^startup: link → first frame 3\.00 s/)
+    assert.match(lines[at + 2], /^startup steps/)
+    assert.match(lines[at + 3], /^after the first frame/)
+    directPlayDiagnostics.reset(null)
+})
