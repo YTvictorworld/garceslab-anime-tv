@@ -117,7 +117,9 @@ The `nightly` pre-release always holds exactly these files of the newest build:
 - `title` is the PR title without the prefix (`feat(tv): Seasons tabs` → `Seasons tabs`).
   PRs are squash-merged, so the PR's `merge_commit_sha` is its single commit on `main`, and
   the *PR ready* check makes sure every title has a Conventional Commit prefix
-  ([Merging](../CONTRIBUTING.md#merging-squash-only)).
+  ([Merging](../CONTRIBUTING.md#merging-squash-only)). Users read these titles in the
+  "new version" banner and the release notes, so they describe what users notice, in everyday
+  words ([Titles people understand](../CONTRIBUTING.md#titles-people-understand)).
 - Only pull requests are listed; commits pushed to `main` directly have no entry. The first
   nightly (no previous one), a re-run on the same commit, or a previous commit that no longer
   exists give `[]`.
