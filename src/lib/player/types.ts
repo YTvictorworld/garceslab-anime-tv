@@ -10,7 +10,7 @@ import type {
     Onlinestream_VideoSource,
 } from "@/api/generated/types"
 import type { ServerLocalIdentity } from "@/lib/offline/server-local-store"
-import type { MpvChapter, MpvExternalSubtitle, MpvFontData, MpvMediaEvent, MpvMediaInfoSummary, MpvSourceAudioTrack, MpvStreamedSubtitles } from "expo-mpv-player"
+import type { MpvChapter, MpvExternalSubtitle, MpvFontData, MpvMediaEvent, MpvMediaInfoSummary, MpvSourceAudioTrack, MpvStartHold, MpvStreamedSubtitles } from "expo-mpv-player"
 
 ///////////////////////////////////////////////////////////////////////////////
 // Mobile playback source
@@ -158,6 +158,8 @@ export type WebPlaybackPlan = {
     /** The file's audio tracks and how the TV takes them, so the player can leave one it plays no sound for. */
     audioTracks?: MpvSourceAudioTrack[]
     onAudioTrackFallback?: (from: MpvSourceAudioTrack, to: MpvSourceAudioTrack) => void
+    /** With autoplay, play() waits for this, capped (direct play: the first subtitle lines). */
+    startHold?: MpvStartHold
     /**
      * Called when the player reports an error. `true`: handled, a new plan
      * is on its way. A string: the message to show instead. `null`: nothing

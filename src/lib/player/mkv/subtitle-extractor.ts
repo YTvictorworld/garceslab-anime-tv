@@ -92,7 +92,38 @@ export type ExtractorOptions = {
     isFatal?: (error: unknown) => boolean
 }
 
+/** What `readWindow` read. */
+export type WindowReadResult = {
+    /** Lines found (any track). */
+    lines: number
+    /** Requests sent (cluster header probes included). */
+    requests: number
+    /** Blocks of the asked tracks in the window still unread (too many reads, or a read failed). */
+    missed: number
+}
+
+export type WindowReadOptions = {
+    /** The reader for these reads (direct play: the unpaced startup reader). */
+    reader: RangeReader
+    /** Only blocks of these tracks decide the reads (other tracks' blocks inside them are read too). */
+    tracks?: number[]
+    /** Merge two blocks into one read when less than this lies between them. */
+    mergeGapBytes?: number
+    /** At most this many reads; later lines are left to the usual reads. */
+    maxReads?: number
+    /** Reads in flight at once. */
+    concurrency?: number
+}
+
 export type SubtitleExtractor = {
+    /**
+     * Reads, right away and with `options.reader`, the lines on screen
+     * between `fromSec` and `toSec` (lines that started before `fromSec` and
+     * still show count), in small reads that hold little video. The usual
+     * reads wait for it, so nothing is read twice. Cues only; with the scan
+     * strategy it reads nothing.
+     */
+    readWindow: (fromSec: number, toSec: number, options: WindowReadOptions) => Promise<WindowReadResult>
     /** Starts (or moves) reading around `timeSec`. */
     seek: (timeSec: number) => void
     /** The playhead moved during playback. */
@@ -232,10 +263,10 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
 
     const report = () => options.onStats?.({ ...stats, lines: { ...stats.lines }, errors: stats.errors.slice() })
 
-    const read = async (start: number, length: number) => {
+    const read = async (start: number, length: number, reader: RangeReader = options.reader) => {
         stats.requests++
         stats.lastReadBytes = length
-        const bytes = await options.reader.read(start, length)
+        const bytes = await reader.read(start, length)
         stats.bytes += bytes.length
         return bytes
     }
@@ -457,8 +488,8 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
     }
 
     /** Reads a cluster's header to learn its length, when guessing it was not safe. */
-    const probeCluster = async (clusterPosition: number) => {
-        const window: ByteWindow = { offset: clusterPosition, bytes: await read(clusterPosition, CLUSTER_HEADER_MAX) }
+    const probeCluster = async (clusterPosition: number, reader?: RangeReader) => {
+        const window: ByteWindow = { offset: clusterPosition, bytes: await read(clusterPosition, CLUSTER_HEADER_MAX, reader) }
         const cluster = readElementHeader(window, clusterPosition)
         if (cluster && cluster.id === ID.Cluster) {
             clusterHeaderLength.set(clusterPosition, { length: cluster.dataStart - cluster.start, sure: true })
@@ -495,15 +526,15 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         return { ...coalesceAround(pending, pending.indexOf(seed), mergeGap, maxRead), background: true }
     }
 
-    const readCueSpan = async (span: { start: number; end: number; items: CueBlock[] }) => {
-        const window: ByteWindow = { offset: span.start, bytes: await read(span.start, span.end - span.start) }
+    const readCueSpan = async (span: { start: number; end: number; items: CueBlock[] }, reader?: RangeReader) => {
+        const window: ByteWindow = { offset: span.start, bytes: await read(span.start, span.end - span.start, reader) }
         const lines: MpvStreamedSubtitleLine[] = []
         const done = new Set<CueBlock>()
         for (const item of span.items) {
             let header = locateBlock(window, item.cue)
             if (header === "probe") {
                 // Guessing where the cluster's data starts was not safe: read its header (one small read).
-                header = await probeCluster(item.cue.clusterPosition) ? locateBlock(window, item.cue) : null
+                header = await probeCluster(item.cue.clusterPosition, reader) ? locateBlock(window, item.cue) : null
                 if (header === "probe") header = null
             }
             if (!header) {
@@ -551,8 +582,13 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         stats.readAhead = Number.isFinite(next) ? Math.max(0, next - playhead) : Infinity
     }
 
+    /** The first window's reads (readWindow): the usual reads are planned once they are done. */
+    let windowRead: Promise<unknown> | null = null
+
     const runCues = async () => {
         while (!stopped) {
+            if (windowRead) await windowRead
+            if (stopped) break
             const span = planCueRead()
             if (!span) break
             if (span.background) await pause(backgroundGapMs)
@@ -724,6 +760,85 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
 
     ///////////////////////////////////////////////////////////////////////////
 
+    const readWindow = async (fromSec: number, toSec: number, opts: WindowReadOptions): Promise<WindowReadResult> => {
+        const result: WindowReadResult = { lines: 0, requests: 0, missed: 0 }
+        if (stopped || strategy !== "cues") return result
+        startedAt ??= now()
+        const wanted = opts.tracks ? new Set(opts.tracks) : null
+        const gap = opts.mergeGapBytes ?? 256 * 1024
+        const maxReads = opts.maxReads ?? 8
+        const concurrency = Math.max(1, opts.concurrency ?? 3)
+        const requestsBefore = stats.requests
+        const linesBefore = Object.values(stats.lines).reduce((sum, n) => sum + n, 0)
+        // A line that started before the window counts while it is still on screen: its CueDuration says how long.
+        const inWindow = (block: CueBlock) => {
+            if (wanted && !wanted.has(block.cue.track)) return false
+            const start = timeOf(block)
+            const end = block.cue.duration !== undefined ? start + block.cue.duration * scale : start + BEHIND_SEC
+            return start <= toSec && end >= fromSec
+        }
+        let readsLeft = maxReads
+        const run = async () => {
+            // Twice at most: a block longer than its guess is read exactly the second time.
+            for (let round = 0; round < 2 && !stopped && readsLeft > 0; round++) {
+                const blocks = pending.filter(inWindow)
+                if (blocks.length === 0) break
+                // Other tracks' blocks that start inside a read come with it (the read grows to hold them),
+                // so the usual reads don't read those bytes again.
+                const grow = (span: { start: number; end: number; items: CueBlock[] }) => {
+                    for (;;) {
+                        span.items = pending.filter(block => block.minStart >= span.start && block.minStart < span.end)
+                        const end = Math.max(span.end, ...span.items.map(block => block.maxEnd))
+                        if (end === span.end) return
+                        span.end = end
+                    }
+                }
+                const reads: Array<{ start: number; end: number; items: CueBlock[] }> = []
+                for (const span of coalesceRanges(blocks, gap, maxRead).slice(0, readsLeft)) {
+                    const last = reads[reads.length - 1]
+                    if (last && span.start < last.end) {
+                        last.end = Math.max(last.end, span.end)
+                        grow(last)
+                    } else {
+                        grow(span)
+                        reads.push(span)
+                    }
+                }
+                let next = 0
+                const worker = async () => {
+                    while (!stopped && next < reads.length) {
+                        const span = reads[next++]
+                        try {
+                            await readCueSpan(span, opts.reader)
+                        } catch (error) {
+                            if (isFatal(error)) throw error
+                            noteError(error)
+                        }
+                    }
+                }
+                readsLeft -= reads.length
+                await Promise.all(Array.from({ length: Math.min(concurrency, reads.length) }, worker))
+                report()
+            }
+        }
+        const work = run()
+        windowRead = work.catch(() => undefined)
+        try {
+            await work
+        } catch (error) {
+            // A fatal error (CORS, expired link) stops the usual reads too.
+            fail(error)
+        } finally {
+            windowRead = null
+            updateReadAhead()
+            report()
+        }
+        result.requests = stats.requests - requestsBefore
+        result.lines = Object.values(stats.lines).reduce((sum, n) => sum + n, 0) - linesBefore
+        result.missed = pending.filter(inWindow).length
+        return result
+    }
+
     const kick = () => {
         if (stopped || strategy === "none") return
         wake?.()
@@ -741,6 +856,7 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
     report()
 
     return {
+        readWindow,
         seek: (timeSec) => {
             if (stopped || strategy === "none") return
             startedAt ??= now()

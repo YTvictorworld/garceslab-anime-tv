@@ -178,6 +178,7 @@ export function useMpvPlayer() {
         if (playbackPlan.subtitleFontData) videoSource.subtitleFontData = playbackPlan.subtitleFontData
         if (playbackPlan.audioTracks?.length) videoSource.audioTracks = playbackPlan.audioTracks
         if (playbackPlan.onAudioTrackFallback) videoSource.onAudioTrackFallback = playbackPlan.onAudioTrackFallback
+        if (playbackPlan.startHold) videoSource.startHold = playbackPlan.startHold
         if (!prefs.assRendering) videoSource.assRendering = false
         return videoSource
     }, [playbackPlan, source])
