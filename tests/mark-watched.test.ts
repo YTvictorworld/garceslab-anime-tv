@@ -5,7 +5,9 @@ import {
     autoCompletionDue,
     type CompletionMark,
     cardOkAction,
+    completionLogReason,
     completionPoint,
+    completionReason,
     ENDING_MIN_RATIO,
     episodeListAction,
     hasReachedCompletion,
@@ -56,7 +58,7 @@ function playback(overrides: Partial<PlaybackMarkState> = {}): PlaybackMarkState
     }
 }
 
-test("thresholds: the credits when known (last 30 % only), else 85 %", () => {
+test("thresholds: the credits (last 30 % only) or 85 %, whichever comes first", () => {
     assert.equal(AUTO_COMPLETION_RATIO, 0.85)
     assert.equal(ENDING_MIN_RATIO, 0.70)
 })
@@ -84,36 +86,49 @@ test("marking saves N, unmarking saves N - 1 (never below 0)", () => {
 
 // One Piece 1130 on the owner's TV: 1415.8 s, left at 1118 s (79 %), credits a few minutes later.
 const OP_DURATION = 1415.8
-const OP_CREDITS = 1300
+const OP_CREDITS = 1300 // after 85 % (1203.4 s)
+const EARLY_CREDITS = 1100 // a long ending: 78 %, before 85 %
+const OP_85 = OP_DURATION * 0.85
 
-test("completion point: the credits start when trusted, else 85 %", () => {
+test("completion point: the credits start or 85 %, whichever comes first", () => {
     const table: [number, number | null | undefined, number, string][] = [
         [DURATION, null, DURATION * 0.85, "no skip data: 85 %"],
         [DURATION, undefined, DURATION * 0.85, "no skip data: 85 %"],
         [DURATION, NaN, DURATION * 0.85, "bad value"],
-        [DURATION, 1290, 1290, "ED near the end: there"],
-        [DURATION, at(0.75), at(0.75), "ED at 75 % (a long ending): there, before 85 %"],
+        [DURATION, 1290, DURATION * 0.85, "ED at 90 %: 85 % comes first"],
+        [DURATION, at(0.75), at(0.75), "ED at 75 % (a long ending): the credits come first"],
         [DURATION, at(0.70), at(0.70), "exactly 70 %: trusted"],
         [DURATION, at(0.69), DURATION * 0.85, "a mid-episode 'ending' (recap, eyecatch, wrong AniSkip cut): ignored"],
         [DURATION, 300, DURATION * 0.85, "an ED in the first half: ignored"],
         [DURATION, DURATION, DURATION * 0.85, "at the very end: not an ending"],
         [DURATION, DURATION + 30, DURATION * 0.85, "past the end (times for a longer cut): ignored"],
-        [OP_DURATION, OP_CREDITS, OP_CREDITS, "One Piece: the credits, not the file end (a preview follows them)"],
+        [OP_DURATION, OP_CREDITS, OP_85, "One Piece, credits at 92 %: 85 % first"],
+        [OP_DURATION, EARLY_CREDITS, EARLY_CREDITS, "credits at 78 %: the credits first"],
     ]
     for (const [duration, ending, point, why] of table) assert.equal(completionPoint(duration, ending), point, why)
     assert.equal(trustedEndingStart(0, 10), null, "no duration")
 })
 
-test("reaching the credits marks; before them it doesn't, at any percentage", () => {
+test("the debug line says which point fired", () => {
+    assert.equal(completionLogReason(1100, OP_DURATION, EARLY_CREDITS), "credits reached at 1100 s (78%)")
+    assert.equal(completionLogReason(1204, OP_DURATION, OP_CREDITS), "85% reached at 1204 s")
+    assert.equal(completionLogReason(1204, OP_DURATION, null), "85% reached at 1204 s")
+    assert.deepEqual(completionReason(OP_DURATION, EARLY_CREDITS), { kind: "credits", at: EARLY_CREDITS })
+    assert.deepEqual(completionReason(OP_DURATION, 600), { kind: "85%", at: OP_85 }, "wrong mid-episode ending")
+})
+
+test("watched at the credits or 85 %, whichever comes first; before both, never", () => {
     const table: [number, number | null, boolean, string][] = [
-        [1118, OP_CREDITS, false, "79 %, credits known later: not watched"],
-        [1250, OP_CREDITS, false, "88 %, still before the credits: not watched"],
-        [OP_CREDITS, OP_CREDITS, true, "the credits start: watched"],
-        [1380, OP_CREDITS, true, "in the preview after the credits: watched"],
-        [1118, null, false, "79 %, ending unknown: not yet"],
-        [OP_DURATION * 0.85, null, true, "ending unknown: 85 %"],
+        [1118, OP_CREDITS, false, "79 %, before 85 % and the credits: not watched"],
+        [1203, OP_CREDITS, false, "just below 85 %"],
+        [1204, OP_CREDITS, true, "85 % before the credits: watched"],
+        [OP_CREDITS - 30, OP_CREDITS, true, "30 s before the credits but past 85 %: already watched"],
+        [1050, EARLY_CREDITS, false, "before credits that start at 78 %"],
+        [EARLY_CREDITS, EARLY_CREDITS, true, "credits before 85 %: watched at the credits"],
+        [1118, null, false, "79 %, ending unknown"],
+        [1204, null, true, "ending unknown: 85 %"],
         [1118, 900, false, "a wrong 'ending' at 64 % is ignored: 79 % stays unwatched"],
-        [1210, 900, true, "... and 85 % applies instead"],
+        [1204, 900, true, "... and 85 % applies"],
     ]
     for (const [time, ending, reached, why] of table) assert.equal(hasReachedCompletion(time, OP_DURATION, ending), reached, why)
     assert.equal(hasReachedCompletion(100, 0, null), false, "no duration")
@@ -134,15 +149,16 @@ test("already marked: the 85 % save is pending or done, or the list has it", () 
     }
 })
 
-test("next episode before the credits offers 'Mark as watched and continue' only when unmarked", () => {
+test("next episode offers 'Mark as watched and continue' only before both the credits and 85 %, and unmarked", () => {
     const table: [Partial<PlaybackMarkState>, boolean, string][] = [
         [{ currentTime: at(0.5) }, true, "half way"],
-        [{ currentTime: at(0.84) }, true, "just below 85 %, ending unknown"],
-        [{ currentTime: at(0.85) }, false, "85 % saves by itself when the ending is unknown"],
+        [{ currentTime: at(0.84) }, true, "just below 85 %"],
+        [{ currentTime: at(0.85) }, false, "85 % saves by itself"],
         [{ currentTime: at(0.9) }, false, "past 85 %"],
-        [{ currentTime: at(0.88), endingStart: 1350 }, true, "88 % but before the known credits"],
-        [{ currentTime: 1350, endingStart: 1350 }, false, "the credits started: saved by itself"],
+        [{ currentTime: at(0.88), endingStart: 1350 }, false, "88 %, before the credits: already saved at 85 %"],
+        [{ currentTime: at(0.8), endingStart: 1350 }, true, "80 %, before both"],
         [{ currentTime: at(0.8), endingStart: at(0.75) }, false, "a long ending already started"],
+        [{ currentTime: at(0.72), endingStart: at(0.75) }, true, "before a long ending"],
         [{ currentTime: at(0.8), endingStart: at(0.4) }, true, "a mid-episode 'ending' doesn't count"],
         [{ completion: "pending" }, false, "save in flight"],
         [{ completion: "saved" }, false, "saved"],
@@ -163,6 +179,8 @@ test("the automatic save: once, at the completion point, never after the user's 
     const due = (currentTime: number, endingStart: number | null, choice: UserWatchedChoice = "none", alreadyRequested = false) =>
         autoCompletionDue({ currentTime, duration: OP_DURATION, endingStart, alreadyRequested, choice })
     assert.equal(due(1118, OP_CREDITS), false, "79 % before a known ending")
+    assert.equal(due(1204, OP_CREDITS), true, "85 % before the credits")
+    assert.equal(due(EARLY_CREDITS, EARLY_CREDITS), true, "credits before 85 %")
     assert.equal(due(OP_CREDITS, OP_CREDITS), true, "the credits")
     assert.equal(due(OP_CREDITS, OP_CREDITS, "none", true), false, "only once")
     assert.equal(due(OP_CREDITS, OP_CREDITS, "unmarked"), false, "unmarked with the eye: respected")
@@ -189,29 +207,48 @@ async function playThenLeave(options: { until: number; endingStart: number | nul
         clearTimer: () => {},
     })
     let requested = false
+    let savedAt: number | null = null
     for (let time = 0; time <= options.until; time += options.step ?? 1) {
         if (autoCompletionDue({ currentTime: time, duration: OP_DURATION, endingStart: options.endingStart, alreadyRequested: requested, choice: options.choice ?? "none" })) {
             requested = true
+            savedAt = time
             queue.save({ serverUrl: "http://192.0.2.10:43211", profileId: 1, mediaId: 21, episodeNumber: 1130, totalEpisodes: 0 })
         }
     }
     await queue.flush("left the episode")
     for (let i = 0; i < 10; i++) await Promise.resolve()
-    return sent
+    return Object.assign(sent, { savedAt })
 }
 
-test("regression (One Piece 1130): leaving at 79 %, a few minutes before a known ending, sends no update-progress", async () => {
-    assert.deepEqual(await playThenLeave({ until: 1118, endingStart: OP_CREDITS }), [])
-    assert.deepEqual(await playThenLeave({ until: 1118, endingStart: null }), [], "ending unknown: 79 % is below 85 %")
-    assert.deepEqual(await playThenLeave({ until: OP_CREDITS - 180, endingStart: OP_CREDITS }), [], "3 min before the credits")
+test("regression (One Piece 1130): leaving at 79 %, before the credits and before 85 %, sends no update-progress", async () => {
+    assert.deepEqual([...await playThenLeave({ until: 1118, endingStart: OP_CREDITS })], [])
+    assert.deepEqual([...await playThenLeave({ until: 1118, endingStart: null })], [], "ending unknown")
+    assert.deepEqual([...await playThenLeave({ until: 1118, endingStart: 600 })], [], "a wrong mid-episode ending is ignored")
+    assert.deepEqual([...await playThenLeave({ until: EARLY_CREDITS - 30, endingStart: EARLY_CREDITS })], [], "30 s before early credits, below 85 %")
 })
 
-test("reaching the credits sends exactly one update-progress; an unmark before them keeps it from coming", async () => {
-    const sent = await playThenLeave({ until: 1400, endingStart: OP_CREDITS })
+test("credits before 85 % mark at the credits; 85 % before the credits marks at 85 %; one request each", async () => {
+    const early = await playThenLeave({ until: 1400, endingStart: EARLY_CREDITS })
+    assert.equal(early.length, 1)
+    assert.equal(early.savedAt, EARLY_CREDITS)
+    assert.equal(early[0].episodeNumber, 1130)
+    const late = await playThenLeave({ until: 1400, endingStart: OP_CREDITS })
+    assert.equal(late.length, 1)
+    assert.equal(late.savedAt, Math.ceil(OP_85))
+    const unknown = await playThenLeave({ until: 1400, endingStart: null })
+    assert.equal(unknown.savedAt, Math.ceil(OP_85))
+})
+
+test("passing 85 % then leaving 30 s before the credits: already marked", async () => {
+    const sent = await playThenLeave({ until: OP_CREDITS - 30, endingStart: OP_CREDITS })
     assert.equal(sent.length, 1)
-    assert.equal(sent[0].episodeNumber, 1130)
-    assert.deepEqual(await playThenLeave({ until: 1400, endingStart: OP_CREDITS, choice: "unmarked" }), [])
-    assert.deepEqual(await playThenLeave({ until: 1400, endingStart: OP_CREDITS, choice: "marked" }), [], "the eye already saved it")
+})
+
+test("a manual unmark blocks the automatic save at either point; a manual mark means no second save", async () => {
+    for (const endingStart of [EARLY_CREDITS, OP_CREDITS, null]) {
+        assert.deepEqual([...await playThenLeave({ until: 1400, endingStart, choice: "unmarked" })], [], `unmarked, ending ${endingStart}`)
+        assert.deepEqual([...await playThenLeave({ until: 1400, endingStart, choice: "marked" })], [], `marked, ending ${endingStart}`)
+    }
 })
 
 const eyeAt = (overrides: Partial<PlayerEyeState> = {}): PlayerEyeState => ({
@@ -261,9 +298,11 @@ test("player eye: toggle on marks N (with the range toast), toggle off saves N -
     assert.equal(offLater.toggle.toast, "Episode 5 and later marked unwatched (progress 4)")
 })
 
-test("player eye: manual unmark, then the credits: the automatic save doesn't mark it again", () => {
+test("player eye: manual unmark, then the credits or 85 %: the automatic save doesn't mark it again", () => {
     const off = playerEyeToggle(eyeAt({ progress: 5 }), "idle")
     assert.equal(autoCompletionDue({ currentTime: OP_CREDITS, duration: OP_DURATION, endingStart: OP_CREDITS, alreadyRequested: false, choice: off.next.choice }), false)
+    assert.equal(autoCompletionDue({ currentTime: 1204, duration: OP_DURATION, endingStart: null, alreadyRequested: false, choice: off.next.choice }), false, "85 %")
+    assert.equal(autoCompletionDue({ currentTime: EARLY_CREDITS, duration: OP_DURATION, endingStart: EARLY_CREDITS, alreadyRequested: false, choice: off.next.choice }), false, "early credits")
     // Unmarked after the credits save: that save is dropped and not requested again.
     const late = playerEyeToggle(eyeAt({ progress: 4 }), "pending")
     assert.equal(late.cancelCompletion, true)

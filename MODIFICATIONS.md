@@ -234,12 +234,12 @@ All for the LG webOS build:
 
 - **Watched at the credits** (`src/lib/player/mark-watched.ts`, `use-continuity-sync.ts`): the
   automatic save happens when playback reaches the ending credits (ED from chapters or AniSkip,
-  trusted only in the last 30 % of the runtime), 85 % without them, instead of always at 85 %;
+  trusted only in the last 30 % of the runtime) or 85 %, whichever comes first;
   leaving earlier never marks the episode.
 - **"Mark as watched" choices** (`src/lib/player/mark-watched.ts`,
   `src/components/features/player/hooks/use-mark-watched-prompt.ts`,
   `src/components/tv/tv-mark-watched-card.tsx`, a few lines in `app/(app)/(media)/player.tsx`,
-  `markCompleted` in `use-continuity-sync.ts`): "Next episode" before the credits offers "Mark
+  `markCompleted` in `use-continuity-sync.ts`): "Next episode" before the credits and 85 % offers "Mark
   as watched and continue" / "Continue without marking" (focused by default).
 - **Watched eye in the player** (`src/components/features/player/hooks/use-player-watched-eye.ts`,
   a button and `checked` / `tint` props on `TVRoundControl` in `tv-player-controls.tsx`,

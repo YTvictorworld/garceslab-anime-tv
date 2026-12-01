@@ -39,7 +39,7 @@ export type PlayerWatchedEye = {
  * and toggles it with the same save as the anime page's eye (progress N or
  * N - 1, toast for a range, the server's error and a rollback on failure).
  * A mark or an unmark here is the user's choice for this playback: the
- * automatic save at the credits doesn't run after it. No polling: it starts
+ * automatic save (credits or 85 %) doesn't run after it. No polling: it starts
  * from the list data the player already has and follows its own saves.
  */
 export function usePlayerWatchedEye({ source, completionState, markCompleted, setUserWatchedChoice, cancelCompletion }: Options) {

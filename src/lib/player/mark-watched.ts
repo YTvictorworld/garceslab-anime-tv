@@ -1,18 +1,18 @@
 /**
  * Garceslab Anime: when an episode counts as watched, and the explicit "mark
  * as watched" actions (docs/episode-progress.md). The automatic rule: an
- * episode is watched once playback reaches its ending credits (85 % when the
- * ending isn't known); leaving earlier never marks it. These also decide when
+ * episode is watched once playback reaches the start of its ending credits or
+ * 85 %, whichever comes first; leaving earlier never marks it. These also decide when
  * the player offers to mark it anyway, and what marking an episode watched or
  * unwatched does to the list progress. Pure, so tests load it.
  */
 
-/** Without a known ending, playback past this counts as watched by itself (use-continuity-sync.ts). */
+/** Playback past this counts as watched by itself, unless the credits started earlier (use-continuity-sync.ts). */
 export const AUTO_COMPLETION_RATIO = 0.85
 /**
  * An "ending" (ED from AniSkip or the chapters) that starts before this share
  * of the runtime is not trusted as the credits: a recap or eyecatch chapter,
- * or AniSkip times for another cut of the episode. Then 85 % applies.
+ * or AniSkip times for another cut of the episode. Then 85 % alone applies.
  */
 export const ENDING_MIN_RATIO = 0.70
 
@@ -40,11 +40,26 @@ export function trustedEndingStart(duration: number, endingStart: number | null 
 
 /**
  * Where an episode counts as watched by itself, in seconds: the start of its
- * ending credits when known (not the file's end: One Piece has a preview after
- * them), else 85 % of the runtime.
+ * ending credits (not the file's end: One Piece has a preview after them) or
+ * 85 % of the runtime, whichever comes first.
  */
 export function completionPoint(duration: number, endingStart: number | null | undefined): number {
-    return trustedEndingStart(duration, endingStart) ?? duration * AUTO_COMPLETION_RATIO
+    return completionReason(duration, endingStart).at
+}
+
+/** Which point marks the episode watched, and where: the credits when they start before 85 %. */
+export function completionReason(duration: number, endingStart: number | null | undefined): { kind: "credits" | "85%"; at: number } {
+    const fallback = duration * AUTO_COMPLETION_RATIO
+    const credits = trustedEndingStart(duration, endingStart)
+    return credits != null && credits < fallback ? { kind: "credits", at: credits } : { kind: "85%", at: fallback }
+}
+
+/** The debug line for the automatic save: which point fired. */
+export function completionLogReason(currentTime: number, duration: number, endingStart: number | null | undefined): string {
+    const reason = completionReason(duration, endingStart)
+    return reason.kind === "credits"
+        ? `credits reached at ${Math.round(currentTime)} s (${Math.round(currentTime / duration * 100)}%)`
+        : `85% reached at ${Math.round(currentTime)} s`
 }
 
 /** Whether playback has reached the completion point (the automatic "watched" save). */
@@ -76,9 +91,9 @@ export function isAlreadyMarked(state: Pick<PlaybackMarkState, "completion" | "l
 
 /**
  * "Next episode" before the end: offer "Mark as watched and continue" next to
- * "Continue without marking" when the episode isn't watched yet and the
- * credits haven't started (below 85 % when the ending isn't known).
- * Leaving the player never asks: before the credits it just leaves.
+ * "Continue without marking" when the episode isn't watched yet: before
+ * both the credits and 85 %.
+ * Leaving the player never asks: before both points it just leaves.
  */
 export function offerMarkOnNextEpisode(state: PlaybackMarkState): boolean {
     if (!state.markable || !(state.duration > 0) || isAlreadyMarked(state)) return false
@@ -201,9 +216,9 @@ export type UserWatchedChoice = "none" | "marked" | "unmarked"
 
 /**
  * Whether the automatic "watched" save goes now: once per episode, when
- * playback reaches the completion point (the credits, else 85 %), and never
+ * playback reaches the completion point (the credits or 85 %, first), and never
  * after the user marked or unmarked the episode during this playback. Leaving
- * the player is not a reason to save: before the credits nothing is marked.
+ * the player is not a reason to save: before both points nothing is marked.
  */
 export function autoCompletionDue(options: {
     currentTime: number

@@ -379,8 +379,8 @@ function PlayerScreenInner() {
         playerSeekTo,
     })
 
-    // Garceslab Anime: an episode is watched from its ending credits (85 % when
-    // they aren't known); leaving earlier never marks it (docs/episode-progress.md).
+    // Garceslab Anime: an episode is watched from its ending credits or 85 %,
+    // whichever comes first; leaving earlier never marks it (docs/episode-progress.md).
     const endingStart = skipData.ed?.interval.startTime ?? null
     const {
         flushContinuity,
@@ -390,7 +390,7 @@ function PlayerScreenInner() {
         cancelCompletion,
     } = useContinuitySync(player.source, state, endingStart)
 
-    // The eye in the controls, and "Mark as watched and continue" before the credits.
+    // The eye in the controls, and "Mark as watched and continue" before the credits and 85 %.
     const watchedEye = usePlayerWatchedEye({
         source,
         completionState,
@@ -1589,7 +1589,7 @@ function PlayerScreenInner() {
             return
         }
         if (shouldConfirmEarlySkip) {
-            // Garceslab Anime: before the credits (85 % without them), offer to mark this episode watched first.
+            // Garceslab Anime: before the credits and 85 %, offer to mark this episode watched first.
             const markChoice = Platform.isTV ? markWatchedPrompt.nextEpisodeChoice(playNextEpisode, nextEpisodeText) : null
             setNextEpisodePrompt({
                 title: "Play next episode?",

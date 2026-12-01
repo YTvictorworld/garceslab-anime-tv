@@ -29,13 +29,13 @@ type Options = {
  * Garceslab Anime: the player's "Mark as watched and continue" choice
  * (docs/episode-progress.md). The rules are in mark-watched.ts; this reads the
  * player's state when a choice is needed, so it doesn't re-render the player.
- * Leaving the player never asks: before the credits it just leaves, unmarked.
+ * Leaving the player never asks: before the credits and 85 % it just leaves, unmarked.
  */
 export function useMarkWatchedPrompt(options: Options) {
     const latest = React.useRef(options)
     latest.current = options
 
-    /** "Next episode" before the credits: the two choices, or null to keep the plain confirmation. */
+    /** "Next episode" before the credits and 85 %: the two choices, or null to keep the plain confirmation. */
     const nextEpisodeChoice = React.useCallback((playNext: () => void, nextLabel: string): MarkWatchedChoice | null => {
         const { source, currentTime, duration, endingStart, completionState, listProgress } = latest.current
         const state: PlaybackMarkState = {

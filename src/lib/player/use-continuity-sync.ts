@@ -7,7 +7,7 @@ import { logger } from "@/lib/utils/logger"
 import React from "react"
 import { AppState, type AppStateStatus } from "react-native"
 import { flushCompletionSaves, getCompletionSaveQueue, saveEpisodeCompletion } from "./completion-save"
-import { autoCompletionDue, trustedEndingStart, type UserWatchedChoice } from "./mark-watched"
+import { autoCompletionDue, completionLogReason, type UserWatchedChoice } from "./mark-watched"
 import type { MobilePlaybackSource, PlayerState } from "./types"
 
 const log = logger("continuity-sync")
@@ -132,7 +132,7 @@ export function useContinuitySync(
         }
     }, [flushContinuity])
 
-    // Saves the episode as watched: at the credits (85 % without them), or when the user marks it (mark-watched.ts).
+    // Saves the episode as watched: at the credits or 85 % (first), or when the user marks it (mark-watched.ts).
     const requestCompletion = React.useCallback((reason: string, explicit = false) => {
         const activeSource = latestRef.current.source
         if (!activeSource || (!explicit && hasRequestedCompletion.current)) return
@@ -156,7 +156,7 @@ export function useContinuitySync(
         if (key) setCompletionState(getCompletionSaveQueue().isPending(key) ? "pending" : "saved")
     }, [])
 
-    // Detect completion: only while playing reaches the credits (or 85 %);
+    // Detect completion: only while playing reaches the credits or 85 % (first);
     // leaving the player earlier never saves anything.
     React.useEffect(() => {
         if (!source) return
@@ -168,10 +168,7 @@ export function useContinuitySync(
             alreadyRequested: hasRequestedCompletion.current,
             choice: userChoiceRef.current,
         })) return
-        const credits = trustedEndingStart(duration, endingStart)
-        requestCompletion(credits != null
-            ? `credits reached at ${Math.round(credits)} s, ${Math.round(currentTime / duration * 100)}%`
-            : `${Math.round(currentTime / duration * 100)}%, ending unknown`)
+        requestCompletion(completionLogReason(currentTime, duration, endingStart))
     }, [endingStart, requestCompletion, source, playerState.currentTime, playerState.duration])
 
     /** "Mark as watched and continue": the same retried save, even after an unmark. */
