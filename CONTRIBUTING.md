@@ -33,6 +33,8 @@ The server and web interface have their own repository and guide:
    Label it `needs-tv-test` and ask for a test ([Testing on a real TV](#testing-on-a-real-tv)).
 7. **The PR title is a Conventional Commit** (`type(scope): description`). PRs are
    **squash-merged**, and the title becomes the commit on `main` ([Merging](#merging-squash-only)).
+   Its description says, in everyday words, what people using the app notice
+   ([Titles people understand](#titles-people-understand)).
 
 ## When a PR is ready
 
@@ -42,7 +44,9 @@ it and tick it.
 
 - [ ] **Linked issue:** `Closes #N` in the description.
 - [ ] **PR title** is a Conventional Commit (`type(scope): description`); it becomes the
-      squash commit on `main` (see [Merging](#merging-squash-only)).
+      squash commit on `main` (see [Merging](#merging-squash-only)). The description says
+      what people using the app notice, in everyday words, with no code names or jargon
+      ([Titles people understand](#titles-people-understand)).
 - [ ] **Tests:** added or updated, with a regression test for a bug fix and tests that lock the
       behaviour of a feature.
 - [ ] `npm test` passes.
@@ -200,6 +204,33 @@ still missing while the title starts with `(WIP)`.
 Because only the title reaches `main`, the commits inside the PR can be small or messy. To bring
 in changes from `main` or to fix a conflict, **merging `main` into your branch is fine**: there
 is no need to rebase or force-push.
+
+### Titles people understand
+
+The title is also what people read to know what changed: the nightly builds `changes.json`
+from the PR titles ([Releasing](docs/releasing.md)), and that list is shown to users in the
+TV's "new version" banner and in the release notes.
+So the description says **what the person using the app notices**, not how it is
+implemented:
+
+- Use everyday words. It must make sense without reading the code or the issue.
+- No function, file or module names, and no internal jargon ("completion saves", "cluster
+  header", "paced reads", "lane", "RTD3", ...).
+- `ci`, `test`, `build`, `refactor` and `docs` PRs use plain words too (the nightly marks
+  them `internal`, so they aren't in the list users see).
+- The PR description can be as technical as needed; the title is the short summary.
+
+Examples (hard to understand → clear):
+
+- `fix(player): retry failed episode completion saves until the server confirms them`
+  → `fix(player): finished episodes are always marked as watched, even if saving fails the first time`
+- `perf(player): start direct play without waiting on paced header, subtitle and font reads`
+  → `perf(player): episodes start playing faster`
+- `fix(autoselect): rank preferred subtitle languages and count only text tracks`
+  → `fix(autoselect): prefer releases that really have subtitles in your language`
+
+The *PR ready* check only checks the format; whether the title is clear is up to you and the
+reviewer.
 
 ## License and notices
 
