@@ -70,7 +70,7 @@ function WatchedEyeButton({ eye, cardRef }: { eye: WatchedEye; cardRef: React.Re
     return (
         <Pressable
             onPress={() => {
-                saveEpisodeProgress(eye.mediaId, eye.totalEpisodes, toggle.nextProgress, toggle.toast)
+                void saveEpisodeProgress(eye.mediaId, eye.totalEpisodes, toggle.nextProgress, toggle.toast)
             }}
             onFocus={() => {
                 focus.focus()

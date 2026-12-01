@@ -16,7 +16,7 @@ progress. Torrent streams, library files and online streams play as before. The 
    and Carl). Try again when someone stops watching."*
 3. The link goes straight into the TV's `<video>`.
 4. Progress is saved per profile (watching status, continuity every 15 s, the episode marked
-   watched at 85 %). Leaving the player frees the slot.
+   watched at its credits, or 85 % without them). Leaving the player frees the slot.
 
 ## Subtitles, fonts and audio
 

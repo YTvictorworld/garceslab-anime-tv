@@ -50,11 +50,6 @@ export type PlayerPreferences = {
      * over filler and recap episodes, when the anime's episode tags are known.
      */
     skipFillerEpisodes: boolean
-    /**
-     * Garceslab Anime: leaving the player between 70 % and 85 % of an episode,
-     * or once its ending has started, asks whether to mark it watched.
-     */
-    askMarkWatchedOnLeave: boolean
     /** Whether tapping the center of the screen toggles play/pause. */
     centerTapPlayPause: boolean
     /** Whether side vertical swipes adjust brightness and volume. */
@@ -96,7 +91,6 @@ const DEFAULTS: PlayerPreferences = {
     longPressFastForwardSpeed: 2.0,
     autoNextEpisode: true,
     skipFillerEpisodes: false,
-    askMarkWatchedOnLeave: true,
     centerTapPlayPause: true,
     sideSwipeBrightnessVolume: true,
     // playbackBrightness: null,

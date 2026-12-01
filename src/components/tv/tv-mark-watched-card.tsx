@@ -3,6 +3,7 @@ import { TVButton } from "@/components/tv/tv-focus"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { tvSize } from "@/components/tv/tv-scale"
 import { EPISODE_TAG_SPOKEN, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
+import { MARK_PROMPT_DEFAULT_FOCUS } from "@/lib/player/mark-watched"
 import { Image } from "expo-image"
 import * as React from "react"
 import { Pressable, Text, TVFocusGuideView, View } from "react-native"
@@ -25,12 +26,12 @@ const CARD_WIDTH = 580
 const THUMB_WIDTH = 176
 
 /**
- * Garceslab Anime: the player's "mark as watched" questions (docs/episode-progress.md),
- * in the same bottom-right corner as the Up next card, with the video still
- * visible: "Mark as watched and continue" before the next episode, and
- * "Mark episode N as watched?" when leaving near the end. Three full-width
- * buttons stacked, so long labels fit and Up / Down move between them; Back
- * is the last one (stay).
+ * Garceslab Anime: the player's "Mark as watched and continue" question before
+ * the credits (docs/episode-progress.md), in the same bottom-right corner as
+ * the Up next card, with the video still visible. Three full-width buttons
+ * stacked, so long labels fit and Up / Down move between them; Back is the
+ * last one (stay). It opens on "Continue without marking": a quick OK (even
+ * the end of the press that opened it) never marks the episode by accident.
  */
 export function TVMarkWatchedCard({
     kicker,
@@ -46,12 +47,15 @@ export function TVMarkWatchedCard({
     onCancel,
 }: Props) {
     const confirmRef = React.useRef<React.ElementRef<typeof Pressable>>(null)
+    const secondaryRef = React.useRef<React.ElementRef<typeof Pressable>>(null)
+    const cancelRef = React.useRef<React.ElementRef<typeof Pressable>>(null)
 
     React.useEffect(() => {
         let innerFrame = 0
         const outerFrame = requestAnimationFrame(() => {
             innerFrame = requestAnimationFrame(() => {
-                requestTVFocus(confirmRef.current)
+                const target = MARK_PROMPT_DEFAULT_FOCUS === "confirm" ? confirmRef : MARK_PROMPT_DEFAULT_FOCUS === "cancel" ? cancelRef : secondaryRef
+                requestTVFocus(target.current)
             })
         })
         return () => {
@@ -117,10 +121,10 @@ export function TVMarkWatchedCard({
             <TVFocusGuideView trapFocusLeft trapFocusRight trapFocusUp trapFocusDown style={{ marginTop: tvSize(18) }}>
                 <TVButton ref={confirmRef} label={confirmLabel} variant="primary" onPress={onConfirm} />
                 <View style={{ marginTop: tvSize(10) }}>
-                    <TVButton label={secondaryLabel} variant="secondary" onPress={onSecondary} />
+                    <TVButton ref={secondaryRef} label={secondaryLabel} variant="secondary" onPress={onSecondary} />
                 </View>
                 <View style={{ marginTop: tvSize(10) }}>
-                    <TVButton label={cancelLabel} variant="secondary" size="compact" onPress={onCancel} />
+                    <TVButton ref={cancelRef} label={cancelLabel} variant="secondary" size="compact" onPress={onCancel} />
                 </View>
             </TVFocusGuideView>
         </View>

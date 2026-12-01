@@ -12,7 +12,7 @@ controls, and lists glide to the focused card.
 | Yellow | Skip the intro or outro when offered, otherwise show the controls | On a Continue watching card: Mark as watched ([episode progress](episode-progress.md#on-a-continue-watching-card)) |
 | Blue | Settings | |
 | Info | Show or hide playback stats | |
-| Stop | Leave the player and end the stream (Back keeps it running); between 70 % and 85 % or in the ending it first asks whether to mark the episode watched | |
+| Stop | Leave the player and end the stream (Back keeps it running); leaving before the credits never marks the episode watched | |
 | CH+ / CH- | Next / previous episode | Page up / down through a list or grid |
 | 0 to 9 | Jump to 0 %, 10 % … 90 % of the episode | Type into a text field or PIN keypad |
 | Play, Pause, ⏩, ⏪ | Play, pause, move the seek target | |
@@ -28,7 +28,9 @@ controls, and lists glide to the focused card.
 Back on the first screen shows the system's exit popup.
 
 On the anime page, **Right** from an episode moves to its watched eye (OK toggles it, Left or
-Back returns). On a Continue watching card, **hold OK** and let go to mark it watched; see
+Back returns). In the player's controls, the same eye sits right after **Audio & subtitles**
+(Left / Right to it, OK toggles the playing episode; see
+[episode progress](episode-progress.md#the-eye-in-the-players-controls)). On a Continue watching card, **hold OK** and let go to mark it watched; see
 [episode progress](episode-progress.md#the-eye-on-the-anime-pages-episodes).
 
 ## On-screen keyboard and search

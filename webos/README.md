@@ -787,7 +787,7 @@ build.
   `<video>`'s `audioTracks`.
 - **Progress:** reported per profile as the native apps do it (manual tracking, which
   marks the anime as watching, continuity every 15 s, the episode marked watched at
-  85 %). Leaving the player frees the TV's viewing slot.
+  its ending credits, or 85 % without them). Leaving the player frees the TV's viewing slot.
 - **Failures retry direct play first:** if the TV can't play the link, or can't read the
   file's header, it asks the server for a fresh link to the same release and file (no
   auto-select again; links expire and CDN nodes fail) and plays it directly again, up to

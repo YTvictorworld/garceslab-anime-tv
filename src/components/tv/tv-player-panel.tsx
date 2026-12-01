@@ -20,7 +20,6 @@ import Activity from "lucide-react-native/icons/activity"
 import Captions from "lucide-react-native/icons/captions"
 import Check from "lucide-react-native/icons/check"
 import ChevronLeft from "lucide-react-native/icons/chevron-left"
-import CircleCheck from "lucide-react-native/icons/circle-check"
 import Clapperboard from "lucide-react-native/icons/clapperboard"
 import Cpu from "lucide-react-native/icons/cpu"
 import FastForward from "lucide-react-native/icons/fast-forward"
@@ -246,14 +245,6 @@ function Main(props: Props & { preferred: boolean }) {
             detail: props.prefs.skipFillerEpisodes ? "On" : "Off",
             icon: <FastForward size={ICON} color="#ffffff" />,
             press: () => props.updatePrefs({ skipFillerEpisodes: !props.prefs.skipFillerEpisodes }),
-        },
-        {
-            // Garceslab Anime: leaving between 70 % and 85 %, or in the ending,
-            // asks "Mark episode N as watched?" (follows the profile).
-            label: "Ask to mark as watched",
-            detail: props.prefs.askMarkWatchedOnLeave ? "On" : "Off",
-            icon: <CircleCheck size={ICON} color="#ffffff" />,
-            press: () => props.updatePrefs({ askMarkWatchedOnLeave: !props.prefs.askMarkWatchedOnLeave }),
         },
         {
             label: "Auto skip OP / ED",

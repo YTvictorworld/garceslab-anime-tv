@@ -1,9 +1,22 @@
 # Episode progress: when an episode counts as watched
 
 An episode is marked as watched (the profile's list progress becomes its number) when playback
-crosses **85 %** of it (`COMPLETION_THRESHOLD` in `src/lib/player/use-continuity-sync.ts`). Below
-that, leaving the player only saves the position to resume from ("Continue watching"); that is
-by design.
+**reaches its ending credits**: the start of the ED, from the file's chapters (Ending, ED,
+Outro, Credits, ...) or AniSkip, the same times the Up next card and "Skip outro" use. One Piece
+has a preview after its credits, so the credits start is the point, not the end of the file.
+
+- An "ending" that starts before **70 %** of the runtime is not trusted (a recap or eyecatch
+  chapter, or AniSkip times for another cut of the episode), and neither is one at or past the
+  file's end.
+- Without a trusted ending, **85 %** is the fallback, as before.
+- **Leaving earlier never marks the episode**, at any percentage: Back, Stop, the controls'
+  exit button, Home or closing the app only save the position to resume from ("Continue
+  watching"). No question is asked. To mark an episode before its credits, use the eye (in the
+  player's controls or on the anime page) or "Mark as watched and continue".
+
+Rules: `completionPoint`, `hasReachedCompletion` and `autoCompletionDue` in
+`src/lib/player/mark-watched.ts`; the save: `src/lib/player/use-continuity-sync.ts`. If the
+ending only becomes known late (AniSkip answers slowly) and 85 % comes first, 85 % applies.
 
 ## The "watched" save is retried until the server confirms it
 
@@ -30,7 +43,7 @@ sent as the profile that is watching. It goes through a small persisted queue
   it, the retry sends the same progress again, which changes nothing.)
 - **Given up:** when the server refuses the request itself (400, 404, 409, 422), after 30
   attempts in total, or after 7 days.
-- **Offline** (no network, server unreachable or offline mode when the episode reaches 85 %):
+- **Offline** (no network, server unreachable or offline mode when the episode reaches the credits):
   unchanged, the save goes to the app's offline mutation queue as before.
 
 Tests: `tests/completion-save-queue.test.ts` (fake clock and fake server: backoff, failure then
@@ -38,39 +51,63 @@ success, exit-time and app-start sends, profile scope, offline, no duplicate req
 
 ## Marking an episode watched yourself
 
-The 85 % rule stays the automatic one. These are explicit choices on the TV (webOS); nothing
-is marked without one.
+The credits rule above is the automatic one. These are explicit choices on the TV (webOS);
+nothing is marked without one.
 
-### "Next episode" before the end
+### The eye in the player's controls
+
+The player's controls have an **eye** in the row of round buttons, right after **Audio &
+subtitles**, for episodes the list tracks. It shows the playing episode's state like the eye on
+the anime page: an **open eye** on a purple fill = watched (the list progress is at or past the
+episode), a **slashed eye** = not watched. It changes at once after a press, and when the
+episode reaches its credits and saves itself.
+
+<img src="images/mark-watched-player-eye.webp" alt="Player controls on a made-up episode: Episodes, Audio & subtitles, the focused eye labelled Mark as watched, Rewind, Play, Forward, Next episode and Settings" width="800"/>
+
+<img src="images/mark-watched-player-eye-watched-unfocused.webp" alt="The same controls after OK on the eye: the eye is open on a purple fill (watched) and focus has moved to Audio and subtitles" width="800"/>
+
+- **Left / Right** reach it like the other buttons (same white focus ring and name under it:
+  "Mark as watched" / "Mark as unwatched"). **OK** toggles it and focus stays on it; the
+  controls hide on their usual timer. With the Magic Remote pointer: hover and click.
+  Audio Guidance reads "Episode 7 is not watched. Mark as watched".
+- **Mark as watched** saves progress = N, **mark as unwatched** saves N − 1, with the same
+  toasts as on the anime page ("Marked 5–8 as watched", "Episode 7 and later marked unwatched
+  (progress 6)"). The same save as the anime page's eye: if it fails, the server's error shows
+  and the eye goes back.
+- **The automatic save respects the eye.** Marked with the eye: reaching the credits doesn't
+  save a second time. Unmarked with the eye (before or after the credits): the credits don't
+  mark it again during this playback. Unmarking while the credits save is still being sent or
+  retried drops it from the queue first, so the lower progress reaches the server last.
+- **Hidden** for specials and NCs (not counted in progress), sources without an AniList id or
+  episode number, offline playback without the list, and when the server enforces profiles and
+  none is selected: the same episodes the anime page's eye covers.
+- Only on webOS / Tizen (the YouTube TV-style controls). No polling: it starts from the list
+  progress the player already has and follows its own saves; within one anime, the next
+  episode starts from what the player saved.
+
+### "Next episode" before the credits
 
 Pressing **Next episode** (the button or CH+) while more than 90 s and 8 % of the episode are
-left already asks first. When the episode is **not** marked yet (below 85 %, no save pending,
-not in the list), the card in the bottom-right corner now offers:
+left already asks first. When the episode is **not** marked yet (before its credits, or below
+85 % when they aren't known; no save pending; not watched in the list, also not with the
+player's eye), the card in the bottom-right corner offers:
 
 - **Mark as watched and continue**: saves this episode as watched (the same retried save as at
-  85 %), then plays the next one;
-- **Continue without marking**: plays the next one, as before;
+  the credits), then plays the next one;
+- **Continue without marking**: plays the next one, as before. **The card opens on this
+  button**, so a quick OK (or the end of the press that opened the card) never marks anything
+  by accident;
 - **Cancel** (or Back): stays.
 
-From 85 % on, or for an episode already marked, the plain "Play next" question is unchanged.
+From the credits on, or for an episode already marked, the plain "Play next" question is
+unchanged.
 
-### Leaving near the end
+### No question when leaving
 
-Leaving the player with **Back**, **Stop** or the controls' exit button asks **"Mark episode N
-as watched?"** in the same corner card when the episode is:
-
-- between **70 % and 85 %**, or
-- in its **ending**: the ED from AniSkip or the file's chapters (the times the Up next card
-  uses) has started, when that ED is in the second half and at most 3 minutes before the end.
-
-**Yes, mark as watched** saves it and leaves; **No** leaves without marking; **Keep watching**
-(or Back) closes the question. It never shows for an episode already marked (save pending or
-done, or the list progress already there), and not when a viewer session is ended by the server.
-
-It is a profile setting: player settings (blue key) → **Ask to mark as watched**, on by
-default. It follows the profile like the other player preferences (`tv.askMarkWatchedOnLeave`
-in `GET/PATCH /api/v1/profiles/me/player-prefs`; the server keeps it from
-garceslab-anime-server's matching change on).
+Earlier builds of this change asked "Mark episode N as watched?" when leaving between 70 % and
+85 %, behind an "Ask to mark as watched" player setting. Both are gone: leaving before the
+credits just leaves, unmarked. (The server's `askMarkWatchedOnLeave` player preference is no
+longer read or written by the TV.)
 
 ### The eye on the anime page's episodes
 
@@ -114,9 +151,14 @@ released: a tap plays the episode as before, a hold (the key repeated) opens the
 plays nothing. The drawer opens on release, so the release can't press its first button.
 
 Rules and texts: `src/lib/player/mark-watched.ts`; player wiring:
-`src/components/features/player/hooks/use-mark-watched-prompt.ts` and
-`src/components/tv/tv-mark-watched-card.tsx`; the eye: `src/components/tv/tv-watched-eye.tsx`;
-the Continue watching drawer and the shared save: `src/components/tv/tv-episode-actions.tsx`.
-Tests: `tests/mark-watched.test.ts` (thresholds, ending detection, already marked, the eye's
-state, progress and toast text, D-pad moves between episodes and eyes with the focus engine's
-ranking, OK tap vs hold, the synced setting).
+`src/components/features/player/hooks/use-player-watched-eye.ts` (the player's eye),
+`use-mark-watched-prompt.ts` and `src/components/tv/tv-mark-watched-card.tsx` (the next-episode
+card), the eye button in `src/components/tv/tv-player-controls.tsx`; the anime page's eye:
+`src/components/tv/tv-watched-eye.tsx`; the Continue watching drawer and the shared save:
+`src/components/tv/tv-episode-actions.tsx`.
+Tests: `tests/mark-watched.test.ts` (the credits point and its safeguards, leaving at 79 %
+before a known ending sends no `update-progress`, reaching the credits sends one, already
+marked, the card's default focus, the player eye's state, toggles, rollback, hidden cases and
+its interplay with the automatic save and the card, the anime page eye's state, progress and
+toast text, D-pad moves between episodes and eyes with the focus engine's ranking, OK tap vs
+hold) and `tests/completion-save-queue.test.ts` (dropping a queued or in-flight save on unmark).

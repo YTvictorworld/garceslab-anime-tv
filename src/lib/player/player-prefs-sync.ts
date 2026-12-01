@@ -20,7 +20,6 @@ export const SYNCED_PLAYER_PREF_TYPES = {
     autoPlay: "boolean",
     autoNextEpisode: "boolean",
     skipFillerEpisodes: "boolean",
-    askMarkWatchedOnLeave: "boolean",
     autoSkipOpEd: "boolean",
     skipDurationSec: "number",
     buttonSeekSec: "number",

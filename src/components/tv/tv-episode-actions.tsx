@@ -59,16 +59,18 @@ let focusedElement: Element | null = null
 /** Set by the mounted host: opens the focused card's actions. */
 let openFocusedActions: (() => void) | null = null
 /** Set by the mounted host: saves a list progress (see saveEpisodeProgress). */
-let saveProgress: ((mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null) => void) | null = null
+let saveProgress: ((mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null) => Promise<boolean>) | null = null
 
 /**
  * Saves the anime's list progress for the current profile. The anime page
  * shows it at once (the eyes and Completed badges read the entry), and the
  * server's answer refetches it. `note` is a toast for a change that covers
- * more than one episode.
+ * more than one episode. Resolves false when the save failed (the server's
+ * error is already shown as a toast and the entry refetched), so the player's
+ * eye can roll back.
  */
-export function saveEpisodeProgress(mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null) {
-    saveProgress?.(mediaId, totalEpisodes, progress, note)
+export function saveEpisodeProgress(mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null): Promise<boolean> {
+    return saveProgress?.(mediaId, totalEpisodes, progress, note) ?? Promise.resolve(false)
 }
 
 /** For TVEpisodeCard: remembers the focused card (OK and the yellow key act on it). */
@@ -97,23 +99,29 @@ export function TVEpisodeActionsHost() {
     // Kept after the drawer closes: the save's refetch of the anime needs its id.
     const [lastTarget, setLastTarget] = React.useState<TVEpisodeActionTarget | null>(null)
     const returnFocusRef = React.useRef<Element | null>(null)
-    const { mutate: updateProgress, isPending } = useUpdateAnimeEntryProgress(lastTarget?.mediaId, lastTarget?.episodeNumber ?? 0, false)
+    const { mutateAsync: updateProgress, isPending } = useUpdateAnimeEntryProgress(lastTarget?.mediaId, lastTarget?.episodeNumber ?? 0, false)
     const queryClient = useQueryClient()
 
-    const save = React.useCallback((mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null) => {
+    const save = React.useCallback(async (mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null) => {
         const entryKey = [API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, String(mediaId)]
         // Shown at once; the mutation's own optimistic update only raises progress.
         queryClient.setQueryData<Anime_Entry | undefined>(entryKey, current => current
             ? { ...current, listData: { ...(current.listData ?? {}), progress } as Anime_Entry["listData"] }
             : current)
-        updateProgress({ mediaId, episodeNumber: progress, totalEpisodes: totalEpisodes ?? 0 }, {
-            onSuccess: () => {
-                if (note) toast.info(note)
-            },
-            onSettled: () => {
-                void queryClient.invalidateQueries({ queryKey: entryKey })
-            },
-        })
+        // mutateAsync: one answer per call, even when presses overlap (mutate's
+        // own callbacks only run for the latest call).
+        try {
+            await updateProgress({ mediaId, episodeNumber: progress, totalEpisodes: totalEpisodes ?? 0 })
+            if (note) toast.info(note)
+            return true
+        }
+        catch {
+            // buildSeaQuery already showed the server's error.
+            return false
+        }
+        finally {
+            void queryClient.invalidateQueries({ queryKey: entryKey })
+        }
     }, [queryClient, updateProgress])
 
     React.useEffect(() => {
@@ -232,7 +240,7 @@ export function TVEpisodeActionsHost() {
                             disabled={isPending}
                             accessibilityLabel={`${action.label}. ${action.detail}`}
                             onPress={() => {
-                                save(target.mediaId, target.totalEpisodes, action.progress, null)
+                                void save(target.mediaId, target.totalEpisodes, action.progress, null)
                                 close()
                             }}
                         />

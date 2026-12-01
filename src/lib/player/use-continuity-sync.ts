@@ -7,12 +7,12 @@ import { logger } from "@/lib/utils/logger"
 import React from "react"
 import { AppState, type AppStateStatus } from "react-native"
 import { flushCompletionSaves, getCompletionSaveQueue, saveEpisodeCompletion } from "./completion-save"
+import { autoCompletionDue, trustedEndingStart, type UserWatchedChoice } from "./mark-watched"
 import type { MobilePlaybackSource, PlayerState } from "./types"
 
 const log = logger("continuity-sync")
 
 const CONTINUITY_UPDATE_INTERVAL_MS = 15_000 // every 15s
-const COMPLETION_THRESHOLD = 0.85 // 85% watched = completed
 
 /**
  * Garceslab Anime: the "watched" save of the episode playing. "saved" only
@@ -24,6 +24,8 @@ export type EpisodeCompletionState = "idle" | "pending" | "saved" | "failed"
 export function useContinuitySync(
     source: MobilePlaybackSource | null,
     playerState: PlayerState,
+    /** Garceslab Anime: the ED start (AniSkip or chapters); the episode is watched from there (mark-watched.ts). */
+    endingStart?: number | null,
 ) {
     const isConnected = useIsServerConnected()
     const { mutate: updateContinuity } = useUpdateContinuityWatchHistoryItem()
@@ -34,7 +36,11 @@ export function useContinuitySync(
     // Requested once per episode; the queue retries it until the server confirms it.
     const hasRequestedCompletion = React.useRef(false)
     const completionKeyRef = React.useRef<string | null>(null)
-    const [completionState, setCompletionState] = React.useState<EpisodeCompletionState>("idle")
+    // Kept with its episode, so the next episode never shows the last one's state for a render.
+    const [completion, setCompletion] = React.useState<{ sourceId: string | null; state: EpisodeCompletionState }>({ sourceId: null, state: "idle" })
+    const completionState: EpisodeCompletionState = completion.sourceId === (source?.id ?? null) ? completion.state : "idle"
+    // What the user chose with the player's eye: the automatic save respects it.
+    const userChoiceRef = React.useRef<UserWatchedChoice>("none")
     const latestRef = React.useRef({
         isConnected,
         source,
@@ -51,6 +57,9 @@ export function useContinuitySync(
         updateContinuity,
         updateAnimeProgress,
     }
+    const setCompletionState = React.useCallback((state: EpisodeCompletionState) => {
+        setCompletion({ sourceId: latestRef.current.source?.id ?? null, state })
+    }, [])
 
     React.useEffect(() => {
         if (!isConnected || !source || source.serverStreamType || source.mediaId <= 0 || source.episodeNumber <= 0) return
@@ -123,10 +132,10 @@ export function useContinuitySync(
         }
     }, [flushContinuity])
 
-    // Saves the episode as watched: at 85 %, or when the user marks it (mark-watched.ts).
-    const requestCompletion = React.useCallback((reason: string) => {
+    // Saves the episode as watched: at the credits (85 % without them), or when the user marks it (mark-watched.ts).
+    const requestCompletion = React.useCallback((reason: string, explicit = false) => {
         const activeSource = latestRef.current.source
-        if (!activeSource || hasRequestedCompletion.current) return
+        if (!activeSource || (!explicit && hasRequestedCompletion.current)) return
         hasRequestedCompletion.current = true
         log.info(`Episode completed (${reason}), syncing progress`)
 
@@ -147,19 +156,45 @@ export function useContinuitySync(
         if (key) setCompletionState(getCompletionSaveQueue().isPending(key) ? "pending" : "saved")
     }, [])
 
-    // Detect completion
+    // Detect completion: only while playing reaches the credits (or 85 %);
+    // leaving the player earlier never saves anything.
     React.useEffect(() => {
-        if (!source || playerState.duration <= 0 || hasRequestedCompletion.current) return
+        if (!source) return
+        const { currentTime, duration } = playerState
+        if (!autoCompletionDue({
+            currentTime,
+            duration,
+            endingStart,
+            alreadyRequested: hasRequestedCompletion.current,
+            choice: userChoiceRef.current,
+        })) return
+        const credits = trustedEndingStart(duration, endingStart)
+        requestCompletion(credits != null
+            ? `credits reached at ${Math.round(credits)} s, ${Math.round(currentTime / duration * 100)}%`
+            : `${Math.round(currentTime / duration * 100)}%, ending unknown`)
+    }, [endingStart, requestCompletion, source, playerState.currentTime, playerState.duration])
 
-        const ratio = playerState.currentTime / playerState.duration
+    /** "Mark as watched and continue": the same retried save, even after an unmark. */
+    const markCompleted = React.useCallback(() => {
+        userChoiceRef.current = "marked"
+        requestCompletion("marked by the user", true)
+    }, [requestCompletion])
 
-        if (ratio >= COMPLETION_THRESHOLD) {
-            requestCompletion(`${Math.round(ratio * 100)}%`)
-        }
-    }, [requestCompletion, source, playerState.currentTime, playerState.duration])
+    /** The player's eye: after a mark or an unmark, no automatic save for this episode. */
+    const setUserWatchedChoice = React.useCallback((choice: UserWatchedChoice) => {
+        userChoiceRef.current = choice
+    }, [])
 
-    /** "Mark as watched" from a prompt: the same save as at 85 %. */
-    const markCompleted = React.useCallback(() => requestCompletion("marked by the user"), [requestCompletion])
+    /**
+     * The player's eye unmarked the episode: drop its automatic save (queued,
+     * retrying or done). Resolves once no request for it is still out.
+     */
+    const cancelCompletion = React.useCallback(async () => {
+        const key = completionKeyRef.current
+        completionKeyRef.current = null
+        setCompletionState("idle")
+        if (key) await getCompletionSaveQueue().cancel(key)
+    }, [])
 
     // "saved" only once the server confirmed it.
     React.useEffect(() => getCompletionSaveQueue().subscribe((save, outcome) => {
@@ -172,6 +207,7 @@ export function useContinuitySync(
     React.useEffect(() => {
         hasRequestedCompletion.current = false
         completionKeyRef.current = null
+        userChoiceRef.current = "none"
         setCompletionState("idle")
         return () => {
             flushCompletionSaves("left the episode")
@@ -182,5 +218,7 @@ export function useContinuitySync(
         flushContinuity,
         completionState,
         markCompleted,
+        setUserWatchedChoice,
+        cancelCompletion,
     }
 }
