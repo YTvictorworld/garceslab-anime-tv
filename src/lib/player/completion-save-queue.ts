@@ -119,6 +119,12 @@ export type CompletionSaveQueue = {
     /** Sends every queued save that can be sent now (leaving the player, app start, reconnect). */
     flush: (reason: string) => Promise<void>
     isPending: (key: string) => boolean
+    /**
+     * Drops a queued save (the user marked the episode unwatched). Resolves once
+     * no request for it is in flight, so a later save of a lower progress
+     * reaches the server after it; a request already sent isn't retried.
+     */
+    cancel: (key: string) => Promise<void>
     pending: () => PendingCompletionSave[]
     subscribe: (listener: (save: PendingCompletionSave, outcome: CompletionSaveOutcome) => void) => () => void
 }
@@ -184,20 +190,29 @@ export function createCompletionSaveQueue(deps: CompletionSaveDeps): CompletionS
         timers.set(entry.key, handle)
     }
 
+    /** Cancelled while its request was out: nothing more to do or report for it. */
+    function cancelled(entry: PendingCompletionSave) {
+        return entries.get(entry.key) !== entry
+    }
+
     async function run(entry: PendingCompletionSave) {
         entry.attempts += 1
         persist()
         try {
             if (restored.has(entry.key) && deps.alreadyWatched && await deps.alreadyWatched(entry)) {
+                if (cancelled(entry)) return
                 log("info", `Episode ${entry.episodeNumber} of ${entry.mediaId} is already watched, dropped the queued save`)
                 finish(entry, "already-watched")
                 return
             }
+            if (cancelled(entry)) return
             await deps.send(entry)
+            if (cancelled(entry)) return
             log("info", `Saved episode ${entry.episodeNumber} of ${entry.mediaId} as watched (attempt ${entry.attempts})`)
             finish(entry, "saved")
         }
         catch (error) {
+            if (cancelled(entry)) return
             const { status, message } = errorOf(error)
             if (isPermanentCompletionFailure(status) || entry.attempts >= COMPLETION_MAX_ATTEMPTS) {
                 log("warning", `Gave up the save of episode ${entry.episodeNumber} of ${entry.mediaId}: ${message}`)
@@ -253,6 +268,18 @@ export function createCompletionSaveQueue(deps: CompletionSaveDeps): CompletionS
         isPending(key) {
             ensureLoaded()
             return entries.has(key)
+        },
+        async cancel(key) {
+            ensureLoaded()
+            const running = inFlight.get(key)
+            if (entries.delete(key)) {
+                clearTimerFor(key)
+                restored.delete(key)
+                failuresThisRun.delete(key)
+                persist()
+                log("info", `Dropped the queued save ${key.split("|").slice(-2).join(" / ")} (marked unwatched)`)
+            }
+            if (running) await running
         },
         pending() {
             ensureLoaded()

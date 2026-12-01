@@ -29,6 +29,9 @@ import { useLandscapeOrientationLock } from "@/components/features/player/hooks/
 import { usePlayerGestures } from "@/components/features/player/hooks/use-player-gestures"
 import { useSideAdjust } from "@/components/features/player/hooks/use-side-adjust"
 import { useSkipData } from "@/components/features/player/hooks/use-skip-data"
+import { useMarkWatchedPrompt } from "@/components/features/player/hooks/use-mark-watched-prompt"
+import { usePlayerWatchedEye } from "@/components/features/player/hooks/use-player-watched-eye"
+import { TVMarkWatchedCard } from "@/components/tv/tv-mark-watched-card"
 import { useSwipeSeek } from "@/components/features/player/hooks/use-swipe-seek"
 import { useTVLongSeek } from "@/components/features/player/hooks/use-tv-long-seek"
 import { AutoNextCard, NextEpisodeConfirmCard } from "@/components/features/player/player-auto-next"
@@ -126,6 +129,9 @@ type NextEpisodePrompt = {
     kicker?: string
     episodeName?: string
     image?: string
+    /** Garceslab Anime: a second choice ("Continue without marking"); shown with TVMarkWatchedCard. */
+    secondary?: { label: string; onPress: () => void }
+    cancelLabel?: string
 }
 
 const log = logger("player")
@@ -288,8 +294,6 @@ function PlayerScreenInner() {
         }
     }, [windowWidth, windowHeight, state.isPiPActive])
 
-    const { flushContinuity } = useContinuitySync(player.source, state)
-
     React.useEffect(() => {
         if (!prefs.showStats || state.isPiPActive) {
             setStats(null)
@@ -373,6 +377,35 @@ function PlayerScreenInner() {
         status: state.status,
         autoSkipOpEd: prefs.autoSkipOpEd,
         playerSeekTo,
+    })
+
+    // Garceslab Anime: an episode is watched from its ending credits or 85 %,
+    // whichever comes first; leaving earlier never marks it (docs/episode-progress.md).
+    const endingStart = skipData.ed?.interval.startTime ?? null
+    const {
+        flushContinuity,
+        completionState,
+        markCompleted,
+        setUserWatchedChoice,
+        cancelCompletion,
+    } = useContinuitySync(player.source, state, endingStart)
+
+    // The eye in the controls, and "Mark as watched and continue" before the credits and 85 %.
+    const watchedEye = usePlayerWatchedEye({
+        source,
+        completionState,
+        markCompleted,
+        setUserWatchedChoice,
+        cancelCompletion,
+    })
+    const markWatchedPrompt = useMarkWatchedPrompt({
+        source,
+        currentTime: state.currentTime,
+        duration: state.duration,
+        endingStart,
+        completionState,
+        listProgress: watchedEye.listProgress,
+        markCompleted: watchedEye.markWatched,
     })
 
     /** Skips the opening or ending being played; false when neither is. */
@@ -1479,6 +1512,12 @@ function PlayerScreenInner() {
         controls.scheduleHide()
     }, [controls, state.paused])
 
+    const secondaryNextEpisodePrompt = React.useCallback(() => {
+        const secondary = nextEpisodePrompt?.secondary
+        setNextEpisodePrompt(null)
+        secondary?.onPress()
+    }, [nextEpisodePrompt])
+
     const confirmNextEpisodePrompt = React.useCallback(() => {
         const confirm = nextEpisodePrompt?.onConfirm ?? playNextEpisode
         setNextEpisodePrompt(null)
@@ -1550,10 +1589,16 @@ function PlayerScreenInner() {
             return
         }
         if (shouldConfirmEarlySkip) {
+            // Garceslab Anime: before the credits and 85 %, offer to mark this episode watched first.
+            const markChoice = Platform.isTV ? markWatchedPrompt.nextEpisodeChoice(playNextEpisode, nextEpisodeText) : null
             setNextEpisodePrompt({
                 title: "Play next episode?",
-                description: `${formatTime(remainingTime)} is still left in this episode. Start ${nextEpisodeText} now?`,
-                confirmLabel: "Play next",
+                description: markChoice?.description
+                    ?? `${formatTime(remainingTime)} is still left in this episode. Start ${nextEpisodeText} now?`,
+                confirmLabel: markChoice?.confirmLabel ?? "Play next",
+                onConfirm: markChoice?.onConfirm,
+                secondary: markChoice ? { label: markChoice.secondaryLabel, onPress: markChoice.onSecondary } : undefined,
+                cancelLabel: markChoice?.cancelLabel,
                 tag: nextEpisodeTag,
                 kicker: "Next episode",
                 episodeName: nextEpisodeCard.name,
@@ -1978,6 +2023,7 @@ function PlayerScreenInner() {
                                 controls.clearHideTimer()
                                 setPanel("audio-subtitles")
                             }}
+                            watchedEye={watchedEye.control}
                             onOpenSettings={() => {
                                 controls.clearHideTimer()
                                 setPanel("main")
@@ -2070,7 +2116,21 @@ function PlayerScreenInner() {
                 ) : null}
 
                 {nextEpisodePrompt && !isPiPActive && (
-                    Platform.isTV ? (
+                    Platform.isTV && nextEpisodePrompt.secondary ? (
+                        <TVMarkWatchedCard
+                            kicker={nextEpisodePrompt.kicker ?? nextEpisodePrompt.title}
+                            title={nextEpisodePrompt.episodeName ?? nextEpisodePrompt.title}
+                            tag={nextEpisodePrompt.tag}
+                            note={nextEpisodePrompt.description}
+                            image={nextEpisodePrompt.image}
+                            confirmLabel={nextEpisodePrompt.confirmLabel}
+                            secondaryLabel={nextEpisodePrompt.secondary.label}
+                            cancelLabel={nextEpisodePrompt.cancelLabel ?? "Cancel"}
+                            onConfirm={confirmNextEpisodePrompt}
+                            onSecondary={secondaryNextEpisodePrompt}
+                            onCancel={dismissNextEpisodePrompt}
+                        />
+                    ) : Platform.isTV ? (
                         <TVUpNextCard
                             kicker={nextEpisodePrompt.kicker ?? nextEpisodePrompt.title}
                             title={nextEpisodePrompt.episodeName ?? nextEpisodePrompt.title}
