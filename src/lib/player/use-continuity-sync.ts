@@ -6,12 +6,20 @@ import { useIsServerConnected } from "@/lib/offline"
 import { logger } from "@/lib/utils/logger"
 import React from "react"
 import { AppState, type AppStateStatus } from "react-native"
+import { flushCompletionSaves, getCompletionSaveQueue, saveEpisodeCompletion } from "./completion-save"
 import type { MobilePlaybackSource, PlayerState } from "./types"
 
 const log = logger("continuity-sync")
 
 const CONTINUITY_UPDATE_INTERVAL_MS = 15_000 // every 15s
 const COMPLETION_THRESHOLD = 0.85 // 85% watched = completed
+
+/**
+ * Garceslab Anime: the "watched" save of the episode playing. "saved" only
+ * after the server confirmed it (or the offline queue took it); "pending"
+ * while completion-save.ts retries it; "failed" when it was given up.
+ */
+export type EpisodeCompletionState = "idle" | "pending" | "saved" | "failed"
 
 export function useContinuitySync(
     source: MobilePlaybackSource | null,
@@ -23,7 +31,10 @@ export function useContinuitySync(
     const { mutate: startManualTracking } = usePlaybackStartManualTracking()
     const { mutate: cancelManualTracking } = usePlaybackCancelManualTracking({})
 
-    const hasSyncedCompletion = React.useRef(false)
+    // Requested once per episode; the queue retries it until the server confirms it.
+    const hasRequestedCompletion = React.useRef(false)
+    const completionKeyRef = React.useRef<string | null>(null)
+    const [completionState, setCompletionState] = React.useState<EpisodeCompletionState>("idle")
     const latestRef = React.useRef({
         isConnected,
         source,
@@ -95,6 +106,7 @@ export function useContinuitySync(
         const handleAppState = (nextState: AppStateStatus) => {
             if (nextState === "background" || nextState === "inactive") {
                 flushContinuity()
+                flushCompletionSaves("app background")
             }
         }
 
@@ -111,29 +123,51 @@ export function useContinuitySync(
 
     // Detect completion
     React.useEffect(() => {
-        if (!source || playerState.duration <= 0 || hasSyncedCompletion.current) return
+        if (!source || playerState.duration <= 0 || hasRequestedCompletion.current) return
 
         const ratio = playerState.currentTime / playerState.duration
 
         if (ratio >= COMPLETION_THRESHOLD) {
-            hasSyncedCompletion.current = true
+            hasRequestedCompletion.current = true
             log.info(`Episode completed (${Math.round(ratio * 100)}%), syncing progress`)
 
-            updateAnimeProgress({
+            const variables = {
                 mediaId: source.mediaId,
                 malId: source.media?.idMal,
                 episodeNumber: source.episodeNumber,
                 totalEpisodes: source.media?.episodes || 0,
-            })
+            }
+            if (!isConnected || source.mediaId <= 0 || source.episodeNumber <= 0) {
+                // Offline: the offline mutation queue takes it, as before.
+                updateAnimeProgress(variables)
+                setCompletionState("saved")
+                return
+            }
+            const key = saveEpisodeCompletion(variables)
+            completionKeyRef.current = key
+            if (key) setCompletionState(getCompletionSaveQueue().isPending(key) ? "pending" : "saved")
         }
-    }, [source, playerState.currentTime, playerState.duration, updateAnimeProgress])
+    }, [isConnected, source, playerState.currentTime, playerState.duration, updateAnimeProgress])
 
-    // Reset completion flag when source changes
+    // "saved" only once the server confirmed it.
+    React.useEffect(() => getCompletionSaveQueue().subscribe((save, outcome) => {
+        if (save.key !== completionKeyRef.current) return
+        setCompletionState(outcome === "dropped" ? "failed" : "saved")
+    }), [])
+
+    // New episode: a new completion. Leaving the episode (next episode, Back,
+    // Stop, unmount) sends a save still waiting for its retry right away.
     React.useEffect(() => {
-        hasSyncedCompletion.current = false
+        hasRequestedCompletion.current = false
+        completionKeyRef.current = null
+        setCompletionState("idle")
+        return () => {
+            flushCompletionSaves("left the episode")
+        }
     }, [source?.id])
 
     return {
         flushContinuity,
+        completionState,
     }
 }

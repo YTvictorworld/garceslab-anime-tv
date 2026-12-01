@@ -221,6 +221,15 @@ All for the LG webOS build:
   row; the tab bar no longer takes focus on such a page.
 - Tests in `tests/anime-seasons.test.ts`; doc in `docs/seasons.md`.
 
+## 2026-11 (episode progress: retried "watched" saves)
+
+- **Completion save queue** (`src/lib/player/completion-save-queue.ts`, `completion-save.ts`,
+  `src/lib/player/use-continuity-sync.ts`, mounted in `app/(app)/_layout.tsx`): the 85 %
+  "watched" save counts as done only after the server confirms it. A failed save is retried
+  with backoff, again when the player is left or the app goes to the background, and on the
+  next start from a queue persisted per server and profile; one request at a time per episode.
+- Tests in `tests/completion-save-queue.test.ts`; doc in `docs/episode-progress.md`.
+
 ## 2026-11 (direct play: faster start)
 
 - **Header read** (`src/lib/player/mkv/mkv-demux.ts`): the first read is 256 KiB, the Cues are
