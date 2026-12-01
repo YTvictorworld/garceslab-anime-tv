@@ -49,7 +49,10 @@ which goes back to "Who's watching?". Settings also has **Switch profile**.
 - The list, progress, Continue watching and watch history (kept on the server).
 - **Player preferences** (`GET/PATCH /api/v1/profiles/me/player-prefs`, section `tv`): audio
   and subtitle languages, ignored subtitle labels, subtitles on/off and size, ASS rendering,
-  autoplay, auto next episode, auto skip, seek steps, speed and *Skip filler and recaps*.
+  autoplay, auto next episode, auto skip, seek steps, speed, *Skip filler and recaps* and the
+  **time zone** (`timeZone`: an IANA name, or `""` for Automatic;
+  [home-and-schedule.md](home-and-schedule.md#time-zone)). The time zone is saved in a request
+  of its own, so a server too old to know it still saves the rest.
   Entering a profile replaces the TV's values; changes are saved about 1.5 s after the last
   one, only to the profile in use. Device settings (video output, external player, per-file
   delays, stats) stay on the TV. A profile seen for the first time takes this TV's current

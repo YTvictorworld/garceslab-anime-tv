@@ -5870,6 +5870,8 @@ export type ProfileSettings = {
  *  Every field is optional: nil = the app's default (or its local value).
  *  SkipFillerEpisodes: "next episode" jumps over filler and recap episodes
  *  when the anime's episode tags are known (Garceslab Anime).
+ *  TimeZone: the IANA time zone the TV shows airing times and Schedule days in
+ *  ("America/Santo_Domingo"); "" = automatic, the TV's own zone (Garceslab Anime).
  */
 export type TVPlayerPrefs = {
     preferredAudioLanguages?: string
@@ -5887,6 +5889,7 @@ export type TVPlayerPrefs = {
     doubleTapSeekSec?: number
     speed?: number
     longPressFastForwardSpeed?: number
+    timeZone?: string
 }
 
 /**

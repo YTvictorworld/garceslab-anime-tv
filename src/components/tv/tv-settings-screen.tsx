@@ -33,9 +33,11 @@ import { buildDescription, lastResultLabel, pendingSummary, settingsUpdateRows, 
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
 import { useDeviceSummary } from "@/lib/webos/use-device-summary"
+import { timeZoneSettingLabel } from "@/lib/time-zone"
+import { useResolvedTimeZone } from "@/lib/use-app-time-zone"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import { Image } from "expo-image"
-import { router, useIsFocused } from "expo-router"
+import { router, useFocusEffect, useIsFocused } from "expo-router"
 import { useAtomValue } from "jotai"
 import * as React from "react"
 import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, Text, View } from "react-native"
@@ -550,6 +552,44 @@ function UpdatesSection() {
     )
 }
 
+/**
+ * Garceslab Anime: Settings → General → Time zone (docs/home-and-schedule.md#time-zone).
+ * Shows the zone in use, so a TV set to the wrong one is easy to spot.
+ */
+function GeneralSection() {
+    const resolved = useResolvedTimeZone()
+    const rowRef = React.useRef<RowRef>(null)
+    const opened = React.useRef(false)
+    const label = timeZoneSettingLabel(resolved, Date.now())
+    const detail = resolved.ignoredSetting
+        ? `${label} · ${resolved.ignoredSetting} isn't known to this TV`
+        : label
+    // Back from the list (or after picking a zone): focus returns to this row.
+    useFocusEffect(React.useCallback(() => {
+        if (!opened.current) return
+        const timer = setTimeout(() => {
+            opened.current = false
+            rowRef.current?.focus()
+        }, 120)
+        return () => clearTimeout(timer)
+    }, []))
+
+    return (
+        <SectionCard title="General">
+            <SettingsRow
+                ref={rowRef}
+                label="Time zone"
+                detail={detail}
+                icon="globe-outline"
+                onPress={() => {
+                    opened.current = true
+                    router.push("/(app)/tv-time-zone" as never)
+                }}
+            />
+        </SectionCard>
+    )
+}
+
 export function TVSettingsScreen() {
     const serverUrl = useServerUrl()
     const viewer = useCurrentUser()?.viewer
@@ -715,6 +755,8 @@ export function TVSettingsScreen() {
                             />
                         </SectionCard>
                     ) : null}
+
+                    <GeneralSection />
 
                     <SectionCard title="App">
                         <SettingsRow

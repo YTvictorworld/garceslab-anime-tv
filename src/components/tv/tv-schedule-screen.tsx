@@ -10,6 +10,7 @@ import { TVPageSkeleton } from "@/components/tv/tv-skeleton"
 import { Ionicons } from "@/lib/icons/Ionicons"
 import { useIsServerConnected } from "@/lib/offline"
 import { TV_VISUAL } from "@/lib/tv/visual-flags"
+import { useAppTimeZone, useResolvedTimeZone } from "@/lib/use-app-time-zone"
 import {
     buildScheduleWeek,
     formatAiringClock,
@@ -25,8 +26,6 @@ import { router, useFocusEffect, useIsFocused } from "expo-router"
 import * as React from "react"
 import { Platform, Pressable, ScrollView, Text, TVFocusGuideView, View } from "react-native"
 
-/** Same zone as the upcoming cards on Home (see tv-continue-card.tsx). */
-const AIRING_TIME_ZONE = process.env.EXPO_PUBLIC_TV_TIME_ZONE || undefined
 /** How far the week buttons go, in weeks from this one (AniList's schedule reaches about this far). */
 const MAX_WEEK_OFFSET = 4
 const COLUMN_GAP = tvSize(12)
@@ -66,20 +65,11 @@ function useMinuteClock(active: boolean) {
     return now
 }
 
-function timeZoneName() {
-    if (AIRING_TIME_ZONE) return AIRING_TIME_ZONE
-    try {
-        return Intl.DateTimeFormat().resolvedOptions().timeZone || null
-    } catch {
-        return null
-    }
-}
-
 /**
  * Garceslab Anime: the TV Schedule tab, the web's release calendar as a week
  * grid. One column per day, Monday to Sunday, today highlighted, each day
  * listing the episodes of the current profile's list anime that air on it,
- * in the TV's time zone. Buttons move to the previous and next weeks. Focus
+ * in the profile's time zone (Settings → Time zone, else the TV's). Buttons move to the previous and next weeks. Focus
  * starts on the next episode to air; OK opens the anime and Back returns to
  * the same episode.
  */
@@ -90,6 +80,9 @@ export function TVScheduleScreen() {
     const collection = useGetRawAnimeCollection()
     const now = useMinuteClock(isFocused)
     const [weekOffset, setWeekOffset] = React.useState(0)
+    // Garceslab Anime: the days and times follow Settings → Time zone (src/lib/time-zone.ts).
+    const resolvedZone = useResolvedTimeZone()
+    const timeZone = resolvedZone.zone
     const [initialCard, setInitialCard] = React.useState<FocusNode | null>(null)
     const [preferInitial, setPreferInitial] = React.useState(true)
 
@@ -123,13 +116,13 @@ export function TVScheduleScreen() {
     const week = React.useMemo(() => buildScheduleWeek(items, {
         now,
         weekOffset,
-        timeZone: AIRING_TIME_ZONE,
+        timeZone,
         progressOf: id => progressById.get(id),
-    }), [items, now, progressById, weekOffset])
+    }), [items, now, progressById, timeZone, weekOffset])
     // Focus starts on this week's next episode to air (only in the current week).
     const focusTarget = React.useMemo(() => week.isCurrent ? initialScheduleFocus(week.days) : null, [week])
     const total = week.days.reduce((count, day) => count + day.items.length, 0)
-    const zone = React.useMemo(timeZoneName, [])
+    const zone = resolvedZone.name
 
     const focusedInitial = React.useCallback(() => setPreferInitial(false), [])
 
@@ -440,7 +433,8 @@ const TVScheduleItem = React.memo(function TVScheduleItem({
         registerRef(node)
         initialRef?.(node)
     }, [initialRef, registerRef])
-    const time = formatAiringClock(airingAt, AIRING_TIME_ZONE)
+    const timeZone = useAppTimeZone()
+    const time = formatAiringClock(airingAt, timeZone)
     const episodeLabel = item.isMovie ? "Movie" : `Ep ${item.episodeNumber}`
     const state = watched ? "Watched" : aired ? "Aired" : item.isSeasonFinale ? "Finale" : null
     const spokenState = watched ? "watched" : aired ? "aired" : "upcoming"
