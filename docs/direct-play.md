@@ -14,14 +14,16 @@ progress. Torrent streams, library files and online streams play as before. The 
    auto-select) and sends it, and the stream's status, to this TV only.
 2. When all slots are taken, the episode card says *"All 3 viewing slots are in use (Ana, Bob
    and Carl). Try again when someone stops watching."*
-3. The link goes straight into the TV's `<video>`.
+3. The TV reads the file's header (tracks, Cues, chapters) and the link goes straight into
+   the TV's `<video>`. Subtitles and fonts are read after the first frame (see below).
 4. Progress is saved per profile (watching status, continuity every 15 s, the episode marked
    watched at its credits or 85 %, whichever comes first). Leaving the player frees the slot.
 
 ## Subtitles, fonts and audio
 
 - **Subtitles** are read on the TV from the MKV with HTTP Range requests (`src/lib/player/mkv/`):
-  the header (Tracks, Cues) first, then only the subtitle blocks. TorBox's CDN answers 429 to
+  the header (Tracks, Cues) first, then only the subtitle blocks. The subtitle reads (not the
+  header's, see *How fast a stream starts*) are paced: TorBox's CDN answers 429 to
   clients that send many requests while a video streams, so reads are few and large (blocks
   merged when less than 2 MiB apart, at most 6 MiB a read), one at a time and at least 1 s
   apart. The lines near the playhead come first; the rest follows in the background. 429/503
@@ -46,11 +48,51 @@ progress. Torrent streams, library files and online streams play as before. The 
   made a whole cluster's other lines disappear, one line on every track (issue #44).
   Blocks given up on are counted (`dropped`, "N blocks LOST" in Playback stats) and should
   stay 0.
+- **Fonts** (the Attachments element, often 10–20 MiB on a WEB-DL) are read in 6 MiB reads on the
+  same paced queue, right after the playhead's subtitle read, and handed to libass as they
+  arrive; lines drawn before them use libass's default font.
 - **ASS** is drawn with JASSUB/libass and the file's own fonts; SRT as text. Image subtitles
   (PGS) are not read in direct play.
 - **CORS:** reads use `fetch`; if the CDN doesn't allow the app's origin, they go through the
   app's JS service.
 - **Audio** tracks are listed from the header and switched with the `<video>`'s `audioTracks`.
+
+## How fast a stream starts
+
+From the link to the first frame, only two things are on the way: reading the file's header,
+and the `<video>` loading the link (issue #53).
+
+- **The header** is read without pacing, before the `<video>` streams anything: the first
+  256 KiB (EBML header, SeekHead, Info, Tracks), then **in parallel** the Cues (where the
+  SeekHead says, 512 KiB, which holds most Cues whole) and 64 KiB after the attachments
+  (chapters and the first cluster). Each byte is read once. On a CR WEB-DL muxed by mkvmerge
+  (16 ASS tracks, 13 MiB of fonts, Cues at the end) that is **3 requests in 2 round trips**,
+  ~0.3 s over a 120 ms link. Each header read still waits and retries on 429/503.
+- **Subtitles and fonts wait for the first frame** (the `<video>`'s `playing`; or `canplay`
+  when it stays paused; at most 8 s after the `<video>` got the link). Their reads would share
+  the connection with the `<video>`'s first seconds. They then go out on the paced queue: the
+  playhead's lines first, the fonts right after, so the first lines come about one read
+  (~1 s) after the first frame.
+- **Before:** the header went through the subtitle reader's queue, one small read at a time,
+  1 s apart: 7 requests (the header and the Cues each read twice) and ~6 s over the same link
+  before the `<video>` got the link, and two 6 MiB subtitle reads then competed with its first
+  seconds.
+
+**Timings.** Playback stats (Info key) show the start in three lines, and the log has one
+`Direct play startup` line per start (milliseconds, never the link):
+
+```
+startup: link → first frame 3.00 s (link → player 0.40 s, header 0.36 s (3 reads, 352 KiB), → <video> 0.04 s, <video> load → first frame 2.20 s); CDN requests before it: 3
+startup steps (from link): player +0.40 s, EBML +0.60 s, SeekHead +0.60 s, Tracks +0.60 s, Cues +0.75 s, header done +0.76 s, source to <video> +0.80 s, loadstart +0.85 s, loadedmetadata +1.90 s, canplay +2.80 s, first frame +3.00 s, t>0 +3.25 s
+after the first frame (from link): subtitle reads +3.00 s, first subtitle lines +3.90 s, fonts read +6.10 s, fonts to libass +6.10 s
+```
+
+*link* is when the server's link reached the app; *player* when the player started the
+session (the player screen opening); *source to `<video>`* when the `<video>` got the link;
+*first frame* the `<video>`'s `playing` event; *t>0* the first `timeupdate` past 0. *CDN
+requests before it* counts the app's own range reads (not the `<video>`'s). No server request
+is on the way: the resume position, preferences and episode data are fetched by the player
+without holding the `<video>` back.
 
 ## When direct play fails
 
@@ -78,12 +120,15 @@ contains the link.
 | Variable (build time) | Effect |
 |---|---|
 | `EXPO_PUBLIC_DIRECT_PLAY=0` | every debrid stream goes through the server (one viewer at a time) |
-| `EXPO_PUBLIC_DIRECT_PLAY_MIN_GAP_MS` | minimum gap between subtitle reads (default 1000) |
+| `EXPO_PUBLIC_DIRECT_PLAY_MIN_GAP_MS` | minimum gap between subtitle and font reads (default 1000; the header isn't paced) |
 | `EXPO_PUBLIC_DIRECT_PLAY_TEST=1` (or an app id containing `directtest`) | test build with a loud failure dialog |
 
 ## Code and tests
 
-`src/lib/player/direct-play-*.ts`, `src/lib/player/mkv/`. Tests: `tests/direct-play-*.test.ts`,
+`src/lib/player/direct-play-*.ts` (`direct-play-readers.ts`: the header and subtitle readers;
+`direct-play-startup.ts`: the startup timings), `src/lib/player/mkv/`. Tests:
+`tests/direct-play-*.test.ts` (`direct-play-startup.test.ts`: the startup plan, with a CDN of
+fixed latency; `direct-play-startup-timing.test.ts`: the timing lines),
 `tests/mkv-subtitles.test.ts` (fixtures from `tests/fixtures/mkv/make-fixtures.sh`),
 `tests/mkv-subtitle-cluster-header.test.ts` and `tests/mkv-subtitle-backfill.test.ts` (Matroska
 files built in the test),

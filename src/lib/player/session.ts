@@ -846,6 +846,7 @@ export function usePlayerEventListener() {
                 // externalPlayerLink torrent stream URL
                 if (message.type === "external-player-open-url") {
                     const payload = message.payload as ExternalPlayerOpenURLPayload
+                    const linkReceivedAt = Date.now()
                     if (!payload?.url) {
                         log.warning("external-player-open-url payload is missing URL")
                         return
@@ -890,8 +891,8 @@ export function usePlayerEventListener() {
                         const retry = takeDirectRetry(payload.mediaId, payload.episodeNumber)
                         if (retry) log.info("Direct play: fresh link for a retry", { attempt: retry.attempt, resumeAtSec: Math.round(retry.resumeAtSec) })
                         extra = retry
-                            ? { directPlay, directRetryAttempt: retry.attempt, resumePositionSec: retry.resumeAtSec > 0 ? retry.resumeAtSec : undefined }
-                            : { directPlay }
+                            ? { directPlay, linkReceivedAt, directRetryAttempt: retry.attempt, resumePositionSec: retry.resumeAtSec > 0 ? retry.resumeAtSec : undefined }
+                            : { directPlay, linkReceivedAt }
                     }
                     openStreamInPlayer(resolvedUrl, { ...payload, mediaId: payload.mediaId, episodeNumber: payload.episodeNumber }, extra)
                     return
