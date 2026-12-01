@@ -141,7 +141,7 @@ before the library lists:
   these streams it can be a few seconds early, and a position under ~4 s restarts at 0:00.
 - **Next episodes.** A show in *Currently watching* that is still airing and whose
   AniList progress is its last aired episode gets an *Upcoming* card at the end of
-  *Continue watching*: "Next: Episode 8", when it airs in the TV's time zone and a
+  *Continue watching*: "Next: Episode 8", when it airs in your time zone and a
   countdown ("Mon, Nov 30, 9:30 AM (in 6 days)"), soonest first. OK opens the show.
   When the airing time passes, the card turns into a *New episode* card that plays the
   episode like the cards before it, and the library is reloaded so the server's own
@@ -150,9 +150,11 @@ before the library lists:
   the show's page says the episode isn't available to stream yet, or auto-select finds
   nothing. The times come from AniList's `nextAiringEpisode`, which the library already
   has. (The phone schedule screen isn't part of the TV app, so the cards are here.)
-  The times use the TV's time zone (Settings › General › Time & Date). The app can't
-  read the TV's setting other than through the browser, so for a TV whose zone is set
-  wrong, build with `EXPO_PUBLIC_TV_TIME_ZONE=Europe/Madrid` (any IANA name).
+  The times use the app's **Settings → General → Time zone**: *Automatic* is the TV's
+  zone (Settings › General › Time & Date on the TV, which only offers its country's
+  zones), shown with its offset so a wrong one is visible; any zone can be picked
+  instead, per profile ([docs/home-and-schedule.md](../docs/home-and-schedule.md#time-zone)).
+  The build option `EXPO_PUBLIC_TV_TIME_ZONE` still sets what *Automatic* uses.
 
 Trending is the same AniList query as Discover's first row (fetched through the server),
 so the two screens share one result. If AniList fails, the start screen just leaves the
@@ -620,7 +622,7 @@ transcoding.
 - **Schedule.** The nav bar's *Schedule* tab is the web's release calendar as a week
   grid: seven day columns, Monday to Sunday like the web, today outlined in lilac, each
   day listing its episodes with a small cover (AniList's `medium` size), the airing time
-  in the TV's time zone (or `EXPO_PUBLIC_TV_TIME_ZONE`), the title, the episode and
+  in the app's time zone (Settings → Time zone), the title, the episode and
   whether it has aired or been watched. *Previous week*, *This week* and *Next week* move
   up to four weeks either way. (The web shows a month; at TV distance a month's cells
   would only fit a line of text per episode, so the TV shows a week that fills the

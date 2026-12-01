@@ -26,11 +26,32 @@ export const SYNCED_PLAYER_PREF_TYPES = {
     doubleTapSeekSec: "number",
     speed: "number",
     longPressFastForwardSpeed: "number",
+    timeZone: "string",
 } as const satisfies Record<keyof TVPlayerPrefs, "string" | "number" | "boolean">
 
 export type SyncedPlayerPrefKey = keyof typeof SYNCED_PLAYER_PREF_TYPES
 
 export const SYNCED_PLAYER_PREF_KEYS = Object.keys(SYNCED_PLAYER_PREF_TYPES) as SyncedPlayerPrefKey[]
+
+/**
+ * Garceslab Anime: keys that only newer servers know. The server refuses a
+ * "tv" patch with a field it doesn't know, so these go in a request of their
+ * own: with an older server only that request fails, the other preferences are
+ * still saved and the value stays on this TV.
+ */
+export const SEPARATELY_SAVED_PLAYER_PREF_KEYS: readonly SyncedPlayerPrefKey[] = ["timeZone"]
+
+/** The patch as the requests to send: the usual keys first, then each newer key alone. */
+export function splitPlayerPrefsPatch(patch: TVPlayerPrefs): TVPlayerPrefs[] {
+    const base: Record<string, unknown> = {}
+    const separate: TVPlayerPrefs[] = []
+    for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) continue
+        if (SEPARATELY_SAVED_PLAYER_PREF_KEYS.includes(key as SyncedPlayerPrefKey)) separate.push({ [key]: value } as TVPlayerPrefs)
+        else base[key] = value
+    }
+    return Object.keys(base).length > 0 ? [base as TVPlayerPrefs, ...separate] : separate
+}
 
 function validValue(key: SyncedPlayerPrefKey, value: unknown): boolean {
     const type = SYNCED_PLAYER_PREF_TYPES[key]
@@ -109,6 +130,15 @@ export function createPlayerPrefsSync(deps: PlayerPrefsSyncDeps) {
     let stopped = false
     let cancelPending: (() => void) | null = null
 
+    /** Sends the patch (split, see splitPlayerPrefsPatch); settles with its first request. */
+    function save(patch: TVPlayerPrefs): Promise<unknown> {
+        const [first, ...rest] = splitPlayerPrefsPatch(patch)
+        if (!first) return Promise.resolve()
+        const sent = deps.savePrefs(first)
+        for (const part of rest) void deps.savePrefs(part).catch(() => undefined)
+        return sent
+    }
+
     async function load() {
         let server: { tv?: TVPlayerPrefs } | null | undefined
         try {
@@ -137,7 +167,7 @@ export function createPlayerPrefsSync(deps: PlayerPrefsSyncDeps) {
             }
         } else {
             synced = pickSyncedPlayerPrefs(local)
-            void deps.savePrefs(synced).then(markChecked, () => undefined)
+            void save(synced).then(markChecked, () => undefined)
         }
         return true
     }
@@ -152,7 +182,7 @@ export function createPlayerPrefsSync(deps: PlayerPrefsSyncDeps) {
             const patch = changedSyncedPlayerPrefs(synced, next)
             if (!patch) return
             synced = next
-            void deps.savePrefs(patch).catch(() => undefined)
+            void save(patch).catch(() => undefined)
         }, delay)
     }
 

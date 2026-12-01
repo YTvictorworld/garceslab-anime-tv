@@ -4,6 +4,7 @@ import { serverStatusAtom } from "@/atoms/server.atoms"
 import type { ContinueWatchingItem } from "@/hooks/use-anime-library-collection"
 import { EPISODE_TAG_SPOKEN } from "@/lib/episode-tags/episode-tags"
 import { getContinueWatchingSpoilerActive, getEpisodeSpoilerState, getSpoilerSafeAnimeImage } from "@/lib/anime-spoilers"
+import { useAppTimeZone } from "@/lib/use-app-time-zone"
 import { atom, useAtomValue } from "jotai"
 import * as React from "react"
 import { episodeActionTarget } from "./tv-episode-actions"
@@ -23,12 +24,6 @@ const continueSpoilerAtom = atom(get => {
 const hideThumbnailAtom = atom(get => get(continueSpoilerAtom).hideThumbnail)
 const hideTitleAtom = atom(get => get(continueSpoilerAtom).hideTitle)
 
-/**
- * Upcoming episodes show their airing time in the TV's time zone. A build can
- * set another (an IANA name) for a TV whose own zone is set wrong, since the
- * app can't read or change the TV's setting.
- */
-const AIRING_TIME_ZONE = process.env.EXPO_PUBLIC_TV_TIME_ZONE || undefined
 
 type Props = {
     item: ContinueWatchingItem
@@ -113,6 +108,8 @@ type UpcomingProps = {
  */
 export const TVUpcomingCard = React.memo(function TVUpcomingCard({ item, onPressItem, onAired, preferred, status }: UpcomingProps) {
     const [now, setNow] = React.useState(() => Date.now())
+    // Garceslab Anime: Settings → Time zone (src/lib/time-zone.ts).
+    const timeZone = useAppTimeZone()
     const aired = hasAired(item.airingAt, now)
     const onAiredRef = React.useRef(onAired)
     onAiredRef.current = onAired
@@ -133,7 +130,7 @@ export const TVUpcomingCard = React.memo(function TVUpcomingCard({ item, onPress
         ?? media.title?.english
         ?? media.title?.romaji
         ?? "Untitled"
-    const when = formatAiringTime(item.airingAt, AIRING_TIME_ZONE)
+    const when = formatAiringTime(item.airingAt, timeZone)
     const episodeTag = useEpisodeTag(media.id, item.episodeNumber)
 
     return (

@@ -58,8 +58,8 @@ neither the card nor the *Next episode* button showed.
 
 **When the next episode hasn't aired** (issue #18), there is no card, no countdown and no *Next
 episode* button. Instead, at the moment the card would have come up, a small note sits in the
-same corner: "Episode 1128 airs Sun, Dec 7, 9:30 AM". It uses the Schedule's time zone (the
-build's `EXPO_PUBLIC_TV_TIME_ZONE`, else the TV's) and format, and says "Episode N hasn't aired
+same corner: "Episode 1128 airs Sun, Dec 7, 9:30 AM". It uses the Schedule's time zone
+(Settings → General → Time zone, see [home-and-schedule.md](home-and-schedule.md#time-zone)) and format, and says "Episode N hasn't aired
 yet" when the schedule doesn't give a time. The note can't be focused, doesn't move focus, and
 hides when the episode is paused. A finished show's last episode shows neither card nor note.
 

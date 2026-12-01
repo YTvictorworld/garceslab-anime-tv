@@ -63,6 +63,7 @@ export default function AppLayout() {
                 />
                 <Stack.Screen name="(media)" options={{ headerShown: false }} />
                 <Stack.Screen name="tv-update-changes" options={{ headerShown: false }} />
+                <Stack.Screen name="tv-time-zone" options={{ headerShown: false }} />
             </Stack>
             {/* Garceslab Anime: TV update status and install confirmation (webOS only, docs/tv-updates.md) */}
             {Platform.isTV && <TVUpdateHostMount />}

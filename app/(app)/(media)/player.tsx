@@ -77,6 +77,7 @@ import { endKeptStream } from "@/lib/player/kept-direct-stream"
 import { nextEpisodeOffer, upNextAiringNote } from "@/lib/player/next-episode-availability"
 import { upNextNoteShown } from "@/lib/player/up-next"
 import { usePlayerPreferences } from "@/lib/player/player-preferences"
+import { useAppTimeZone } from "@/lib/use-app-time-zone"
 import { logger } from "@/lib/utils/logger"
 import { episodeTagFor, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
 import { describeEpisodeSkip, nextEpisodeLine } from "@/lib/episode-tags/next-episode"
@@ -141,8 +142,6 @@ const SEEK_SNAP_DURATION_RATIO = 0.02
 const SEEK_SNAP_VERTICAL_DECAY = 15
 /** One wheel press may arrive as a click and as OK; the second within this is the same press. */
 const WHEEL_TOGGLE_DEBOUNCE_MS = 400
-/** The Schedule's time zone (a build-time IANA name; the TV's own zone can be wrong), for the airing note. */
-const AIRING_TIME_ZONE = process.env.EXPO_PUBLIC_TV_TIME_ZONE || undefined
 
 
 function isAssSubtitleCodec(codec?: string) {
@@ -266,6 +265,8 @@ function PlayerScreenInner() {
 
     // player + prefs
     const [prefs, updatePrefs] = usePlayerPreferences()
+    // Garceslab Anime: the Schedule's time zone (Settings → Time zone), for the "airs ..." note.
+    const airingTimeZone = useAppTimeZone()
     const player = useMpvPlayer()
     const { state } = player
     const [stats, setStats] = React.useState<TechnicalInfo | null>(null)
@@ -1559,7 +1560,7 @@ function PlayerScreenInner() {
         duration: state.duration,
         ...upNextTiming,
     })
-        ? upNextAiringNote(nextEpisodeAiring, AIRING_TIME_ZONE)
+        ? upNextAiringNote(nextEpisodeAiring, airingTimeZone)
         : null
     upNextRef.current = { visible: Platform.isTV && upNextVisible, cancel: autoNext.cancelAutoNext }
 

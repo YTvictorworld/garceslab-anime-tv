@@ -25,7 +25,8 @@ npm run build:webos     # -> dist/webos/app.seanime.tenji_<version>_all.ipk
 serves the built app on port 8090 for a desktop browser at 1920×1080; `npm run dev:webos` is the
 dev server on port 8083 (arrow keys, Enter and Escape act as the remote).
 
-Build-time options: `EXPO_PUBLIC_TV_TIME_ZONE`, `EXPO_PUBLIC_TV_VISUAL_OFF`,
+Build-time options: `EXPO_PUBLIC_TV_TIME_ZONE` (the time zone for "Automatic"; the
+profile's Settings → Time zone wins over it), `EXPO_PUBLIC_TV_VISUAL_OFF`,
 `EXPO_PUBLIC_DIRECT_PLAY=0` (see [home-and-schedule.md](home-and-schedule.md) and
 [direct-play.md](direct-play.md)).
 
