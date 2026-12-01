@@ -343,6 +343,9 @@ test("player eye: the next episode keeps the progress the player saved, a new an
     assert.equal(playerEyeStart({ state: eyeAt({ progress: 4, choice: "unmarked" }), completion: "idle" }, { id: "ep6", mediaId: 21, episodeNumber: 6, listProgress: 5 }).progress, 4, "an unmark counts")
     assert.equal(playerEyeStart({ state: marked, completion: "idle" }, { id: "x1", mediaId: 99, episodeNumber: 1, listProgress: 7 }).progress, 7)
     assert.equal(playerEyeStart(null, { id: "ep1", mediaId: 21, episodeNumber: 1, listProgress: null }).progress, 0)
+    // A direct-play retry: same episode, fresh link and source id. The unmark stands.
+    const retried = playerEyeStart({ state: eyeAt({ progress: 4, choice: "unmarked" }), completion: "idle" }, { id: "ep5-retry", mediaId: 21, episodeNumber: 5, listProgress: 5 })
+    assert.deepEqual(retried, eyeAt({ sourceId: "ep5-retry", progress: 4, choice: "unmarked" }))
 })
 
 test("player eye: only for list-tracked main episodes", () => {

@@ -269,10 +269,13 @@ export function playerEyeStart(
     previous: { state: PlayerEyeState; completion: CompletionMark } | null,
     source: { id: string; mediaId: number; episodeNumber: number; listProgress?: number | null },
 ): PlayerEyeState {
-    const progress = previous && previous.state.mediaId === source.mediaId
+    const sameAnime = !!previous && previous.state.mediaId === source.mediaId
+    const progress = sameAnime
         ? playerEyeProgress(previous.state, previous.completion)
         : Math.max(0, source.listProgress ?? 0)
-    return { sourceId: source.id, mediaId: source.mediaId, episodeNumber: source.episodeNumber, progress, choice: "none" }
+    // The same episode again (a direct-play retry with a fresh link): the user's choice stands.
+    const choice = sameAnime && previous.state.episodeNumber === source.episodeNumber ? previous.state.choice : "none"
+    return { sourceId: source.id, mediaId: source.mediaId, episodeNumber: source.episodeNumber, progress, choice }
 }
 
 /** The list progress the eye shows: the automatic save counts once it is under way, unless the user unmarked. */

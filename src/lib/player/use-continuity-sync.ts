@@ -41,6 +41,7 @@ export function useContinuitySync(
     const completionState: EpisodeCompletionState = completion.sourceId === (source?.id ?? null) ? completion.state : "idle"
     // What the user chose with the player's eye: the automatic save respects it.
     const userChoiceRef = React.useRef<UserWatchedChoice>("none")
+    const choiceEpisodeRef = React.useRef<string | null>(null)
     const latestRef = React.useRef({
         isConnected,
         source,
@@ -204,7 +205,10 @@ export function useContinuitySync(
     React.useEffect(() => {
         hasRequestedCompletion.current = false
         completionKeyRef.current = null
-        userChoiceRef.current = "none"
+        // A direct-play retry of the same episode (fresh link, new source id) keeps the user's eye choice.
+        const episodeKey = `${latestRef.current.source?.mediaId ?? ""}|${latestRef.current.source?.episodeNumber ?? ""}`
+        if (episodeKey !== choiceEpisodeRef.current) userChoiceRef.current = "none"
+        choiceEpisodeRef.current = episodeKey
         setCompletionState("idle")
         return () => {
             flushCompletionSaves("left the episode")
