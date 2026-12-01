@@ -80,7 +80,8 @@ episode reaches its credits or 85 % and saves itself.
   and the eye goes back.
 - **The automatic save respects the eye.** Marked with the eye: reaching the credits or 85 %
   doesn't save a second time. Unmarked with the eye (before or after those points): neither
-  marks it again during this playback. Unmarking while the automatic save is still being sent or
+  marks it again during this playback, also after a direct-play retry of the same episode
+  (a fresh link). Unmarking while the automatic save is still being sent or
   retried drops it from the queue first, so the lower progress reaches the server last.
 - **Hidden** for specials and NCs (not counted in progress), sources without an AniList id or
   episode number, offline playback without the list, and when the server enforces profiles and
