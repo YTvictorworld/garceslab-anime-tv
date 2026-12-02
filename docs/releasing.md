@@ -27,8 +27,7 @@ both are released together.
 - The app checks the **server's Seanime version** (`status.version`, 3.10.x), not its
   Garceslab version: it refuses servers below `MIN_SERVER_VERSION` (3.8.0). The server keeps
   reporting Seanime's version there and its own version in `garceslabVersion`.
-- `CHANGELOG.md` is Seanime Tenji's changelog up to 0.4.0; Garceslab Anime TV's release notes
-  are on [GitHub Releases](https://github.com/YTvictorworld/garceslab-anime-tv/releases).
+- `CHANGELOG.md` starts with Garceslab Anime TV's own sections (`## Garceslab Anime vX.Y.Z`), followed by Seanime Tenji's history up to 0.4.0 under "Before the fork". The same text is used for the GitHub Release notes.
 
 ## Release channels
 
