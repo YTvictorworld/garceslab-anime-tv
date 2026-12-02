@@ -91,6 +91,48 @@ The server also picks, among cached releases, one with **subtitles in the profil
 
 More: [docs/episode-tags.md](docs/episode-tags.md).
 
+### Mark episodes as watched
+
+<img src="docs/images/mark-watched-eye-toast.webp" alt="Episodes marked as watched from the eye button on the anime page" width="800"/>
+
+- An **eye button** under every episode on the anime page and in the player marks it as
+  watched (or unwatched). Like AniList progress, marking an episode counts the ones before it too.
+- Episodes are also marked **automatically** when the credits start or at 85 %, and the save
+  is retried until the server confirms it, so a finished episode never stays unwatched.
+
+More: [docs/episode-progress.md](docs/episode-progress.md).
+
+### Seasons row
+
+<img src="docs/images/tv-seasons-long-franchise.webp" alt="The seasons row of ONE PIECE with movies, OVAs and specials" width="800"/>
+
+The anime page shows the **whole franchise in one row**: seasons first, then movies, OVAs and
+specials, each with its year and your progress. Pick one to jump to its page.
+
+More: [docs/seasons.md](docs/seasons.md).
+
+### Your time zone
+
+<img src="docs/images/tv-time-zone.webp" alt="Choosing a time zone in Settings" width="800"/>
+
+**Settings → Time zone** sets the zone used by the Schedule, airing times and "the next episode
+airs…". It follows your profile to every TV; "Automatic" uses the TV's own zone.
+
+More: [docs/home-and-schedule.md](docs/home-and-schedule.md).
+
+### New versions, from the TV
+
+<p>
+<img src="docs/images/tv-update-banner.webp" alt="The new version banner with Install, See what's new and Later" width="49%"/>
+<img src="docs/images/tv-update-see-changes.webp" alt="What's new in the new version" width="49%"/>
+</p>
+
+When your server has a TV updater set up, a small banner says a **new version** is ready, shows
+**what's new** in plain words and installs it with one button. Settings shows the installed
+version and its channel (stable or nightly).
+
+More: [docs/tv-updates.md](docs/tv-updates.md).
+
 ### Home, anime page and Schedule
 
 - A **web-like look** in the lilac Garceslab Anime colours: tall banners, card gradients and the
