@@ -51,6 +51,8 @@ export type ExtractorStats = {
     /** cues: subtitle blocks indexed and read so far. scan: clusters read. */
     total: number
     done: number
+    /** cues: indexed subtitle blocks given up on (not found where the Cues say, or too big). Should stay 0. */
+    dropped: number
     /** Up to where (seconds) lines are known past the playhead; Infinity when all are. */
     readAhead: number
     /** The video buffers or seeks: only lines at the playhead are read. */
@@ -90,7 +92,38 @@ export type ExtractorOptions = {
     isFatal?: (error: unknown) => boolean
 }
 
+/** What `readWindow` read. */
+export type WindowReadResult = {
+    /** Lines found (any track). */
+    lines: number
+    /** Requests sent (cluster header probes included). */
+    requests: number
+    /** Blocks of the asked tracks in the window still unread (too many reads, or a read failed). */
+    missed: number
+}
+
+export type WindowReadOptions = {
+    /** The reader for these reads (direct play: the unpaced startup reader). */
+    reader: RangeReader
+    /** Only blocks of these tracks decide the reads (other tracks' blocks inside them are read too). */
+    tracks?: number[]
+    /** Merge two blocks into one read when less than this lies between them. */
+    mergeGapBytes?: number
+    /** At most this many reads; later lines are left to the usual reads. */
+    maxReads?: number
+    /** Reads in flight at once. */
+    concurrency?: number
+}
+
 export type SubtitleExtractor = {
+    /**
+     * Reads, right away and with `options.reader`, the lines on screen
+     * between `fromSec` and `toSec` (lines that started before `fromSec` and
+     * still show count), in small reads that hold little video. The usual
+     * reads wait for it, so nothing is read twice. Cues only; with the scan
+     * strategy it reads nothing.
+     */
+    readWindow: (fromSec: number, toSec: number, options: WindowReadOptions) => Promise<WindowReadResult>
     /** Starts (or moves) reading around `timeSec`. */
     seek: (timeSec: number) => void
     /** The playhead moved during playback. */
@@ -117,6 +150,8 @@ const CLUSTER_HEADER_MIN = 5
 const CLUSTER_HEADER_MAX = 12
 const MAX_BLOCK_BYTES = 1024 * 1024
 const MAX_CLUSTER_BYTES = 64 * 1024 * 1024
+/** What a BlockGroup may hold: Block, BlockVirtual, BlockAdditions, BlockDuration, ReferencePriority, ReferenceBlock, ReferenceVirtual, CodecState, DiscardPadding, Slices, Void. */
+const BLOCK_GROUP_CHILDREN = new Set<number>([ID.Block, 0xa2, 0x75a1, ID.BlockDuration, 0xfa, 0xfb, 0xfd, 0xa4, 0x75a2, 0x8e, ID.Void])
 /** How far back from the playhead a line is still read first. */
 const BEHIND_SEC = 10
 /** Lines this close to the playhead count as "lines for the current position". */
@@ -155,6 +190,34 @@ export function coalesceRanges<T extends { minStart: number; maxEnd: number }>(r
     return reads
 }
 
+/**
+ * The read around `ranges[seed]` (ranges sorted by start): the ranges before
+ * it join while the gap is under `mergeGap` and the read stays within
+ * `maxRead`, then the ones after it on the same terms. This is how the
+ * background reads the lines before the playhead, nearest first, in reads
+ * as large as the forward ones instead of one block each.
+ */
+export function coalesceAround<T extends { minStart: number; maxEnd: number }>(ranges: readonly T[], seed: number, mergeGap: number, maxRead: number): { start: number; end: number; items: T[] } {
+    let start = ranges[seed].minStart
+    let end = ranges[seed].maxEnd
+    let first = seed
+    let last = seed
+    while (first > 0) {
+        const range = ranges[first - 1]
+        if (start - range.maxEnd >= mergeGap || Math.max(end, range.maxEnd) - Math.min(start, range.minStart) > maxRead) break
+        start = Math.min(start, range.minStart)
+        end = Math.max(end, range.maxEnd)
+        first--
+    }
+    while (last < ranges.length - 1) {
+        const range = ranges[last + 1]
+        if (range.minStart - end >= mergeGap || Math.max(end, range.maxEnd) - start > maxRead) break
+        end = Math.max(end, range.maxEnd)
+        last++
+    }
+    return { start, end, items: ranges.slice(first, last + 1) }
+}
+
 export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtractor {
     const { index, onLines } = options
     const now = options.now ?? (() => Date.now())
@@ -181,6 +244,7 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         firstLineMs: null,
         total: 0,
         done: 0,
+        dropped: 0,
         readAhead: 0,
         backgroundPaused: false,
         consecutiveFailures: 0,
@@ -199,10 +263,10 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
 
     const report = () => options.onStats?.({ ...stats, lines: { ...stats.lines }, errors: stats.errors.slice() })
 
-    const read = async (start: number, length: number) => {
+    const read = async (start: number, length: number, reader: RangeReader = options.reader) => {
         stats.requests++
         stats.lastReadBytes = length
-        const bytes = await options.reader.read(start, length)
+        const bytes = await reader.read(start, length)
         stats.bytes += bytes.length
         return bytes
     }
@@ -309,8 +373,12 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
 
     /** Pending subtitle blocks, by file position. */
     let pending: CueBlock[] = []
-    /** Cluster start → length of its header (ID and size), once seen. */
-    const clusterHeaderLength = new Map<number, number>()
+    /**
+     * Cluster start → length of its header (ID and size). `sure` when it was
+     * read from the cluster itself; a guess is dropped as soon as a block of
+     * the cluster doesn't match it.
+     */
+    const clusterHeaderLength = new Map<number, { length: number; sure: boolean }>()
 
     if (strategy === "cues") {
         for (const cue of index.cues) {
@@ -334,62 +402,111 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         || !pending.some(block => Math.abs(timeOf(block) - playhead) <= COVER_SEC)
 
     /**
-     * Where a cue's block is: its cluster's header length is known once the
-     * cluster's start was read; otherwise every length is tried and the one
-     * that gives a block of the cue's track wins.
+     * Whether a SimpleBlock or BlockGroup of the cue's track starts at `at`:
+     * "yes", "no", or "unsure" when the window ends before that is known (a
+     * big block). A BlockGroup's children must be BlockGroup children and
+     * fill it exactly, so the tail of a video frame that happens to read as a
+     * BlockGroup header in front of the real one doesn't pass.
      */
-    const locateBlock = (window: ByteWindow, cue: MkvCue): ElementHeader | null => {
+    const checkBlockAt = (window: ByteWindow, at: number, cue: MkvCue): { result: "yes" | "no" | "unsure"; header?: ElementHeader } => {
         const windowEnd = window.offset + window.bytes.length
-        let lengths: number[]
-        const known = clusterHeaderLength.get(cue.clusterPosition)
-        if (known !== undefined) {
-            lengths = [known]
-        } else if (cue.clusterPosition >= window.offset && cue.clusterPosition + CLUSTER_HEADER_MAX <= windowEnd) {
-            const cluster = readElementHeader(window, cue.clusterPosition)
-            if (!cluster || cluster.id !== ID.Cluster) return null
-            lengths = [cluster.dataStart - cluster.start]
-        } else {
-            lengths = [12, 9, 8, 5, 6, 7, 10, 11]
+        if (at < window.offset || at >= windowEnd) return { result: "no" }
+        let header: ElementHeader | null
+        try {
+            header = readElementHeader(window, at)
+        } catch {
+            return { result: "no" }
         }
-        for (const length of lengths) {
-            const at = cue.clusterPosition + length + cue.relativePosition!
-            if (at < window.offset || at >= windowEnd) continue
-            let header: ElementHeader | null
+        if (!header) return { result: "unsure" }
+        if (header.size === null || header.size > MAX_BLOCK_BYTES) return { result: "no" }
+        if (header.id !== ID.SimpleBlock && header.id !== ID.BlockGroup) return { result: "no" }
+        const trackMatches = (dataStart: number): "yes" | "no" | "unsure" => {
+            if (dataStart >= windowEnd) return "unsure"
             try {
-                header = readElementHeader(window, at)
+                return readVint(window.bytes, dataStart - window.offset).value === cue.track ? "yes" : "no"
             } catch {
-                continue
+                return "no"
             }
-            if (!header || header.size === null || header.size > MAX_BLOCK_BYTES) continue
-            if (header.id !== ID.SimpleBlock && header.id !== ID.BlockGroup) continue
-            // The block's track number must be the cue's.
-            let trackAt = header.dataStart
-            if (header.id === ID.BlockGroup) {
-                const first = readElementHeader(window, header.dataStart)
-                if (!first || (first.id !== ID.Block && first.id !== ID.BlockDuration && first.id !== 0xfb && first.id !== 0x75a1)) continue
-                const block = children(window, header).find(child => child.id === ID.Block)
-                if (!block) {
-                    if (lengths.length === 1) return header
-                    continue
-                }
-                trackAt = block.dataStart
-            }
-            if (trackAt >= windowEnd) {
-                if (lengths.length === 1) return header
-                continue
-            }
-            try {
-                if (readVint(window.bytes, trackAt - window.offset).value !== cue.track) continue
-            } catch {
-                continue
-            }
-            clusterHeaderLength.set(cue.clusterPosition, length)
-            return header
         }
-        return null
+        if (header.id === ID.SimpleBlock) return { result: trackMatches(header.dataStart), header }
+        const groupEnd = header.dataStart + header.size
+        let child = header.dataStart
+        let track: "yes" | "no" | "unsure" | null = null
+        while (child < groupEnd) {
+            let item: ElementHeader | null
+            try {
+                item = readElementHeader(window, child)
+            } catch {
+                return { result: "no" }
+            }
+            if (!item) return { result: "unsure", header }
+            if (item.size === null || !BLOCK_GROUP_CHILDREN.has(item.id)) return { result: "no" }
+            const itemEnd = item.dataStart + item.size
+            if (itemEnd > groupEnd) return { result: "no" }
+            if (item.id === ID.Block) {
+                if (track !== null) return { result: "no" }
+                track = trackMatches(item.dataStart)
+                if (track === "no") return { result: "no" }
+            }
+            if (itemEnd > windowEnd) return { result: "unsure", header }
+            child = itemEnd
+        }
+        return { result: track ?? "no", header }
     }
 
-    /** The next read: the earliest unread line from the playhead on, merged with the blocks close to it. */
+    /**
+     * Where a cue's block is. Its cluster's header length is known once the
+     * cluster's start was read; otherwise every length is tried, and a guess
+     * is only taken when exactly one length gives a block of the cue's
+     * track. "probe" means the cluster's header must be read to tell.
+     */
+    const locateBlock = (window: ByteWindow, cue: MkvCue): ElementHeader | "probe" | null => {
+        const windowEnd = window.offset + window.bytes.length
+        const at = (length: number) => cue.clusterPosition + length + cue.relativePosition!
+        if (cue.clusterPosition >= window.offset && cue.clusterPosition + CLUSTER_HEADER_MAX <= windowEnd) {
+            const cluster = readElementHeader(window, cue.clusterPosition)
+            if (!cluster || cluster.id !== ID.Cluster) return null
+            clusterHeaderLength.set(cue.clusterPosition, { length: cluster.dataStart - cluster.start, sure: true })
+        }
+        const known = clusterHeaderLength.get(cue.clusterPosition)
+        if (known) {
+            const found = checkBlockAt(window, at(known.length), cue)
+            if (found.result !== "no") return found.header ?? null
+            if (known.sure) return null
+            // The guess was wrong: forget it for the whole cluster.
+            clusterHeaderLength.delete(cue.clusterPosition)
+        }
+        const candidates: Array<{ length: number; result: "yes" | "unsure"; header: ElementHeader }> = []
+        for (let length = CLUSTER_HEADER_MIN; length <= CLUSTER_HEADER_MAX; length++) {
+            const found = checkBlockAt(window, at(length), cue)
+            if (found.result !== "no" && found.header) candidates.push({ length, result: found.result, header: found.header })
+        }
+        if (candidates.length !== 1) return "probe"
+        const [only] = candidates
+        if (only.result === "yes") clusterHeaderLength.set(cue.clusterPosition, { length: only.length, sure: false })
+        return only.header
+    }
+
+    /** Reads a cluster's header to learn its length, when guessing it was not safe. */
+    const probeCluster = async (clusterPosition: number, reader?: RangeReader) => {
+        const window: ByteWindow = { offset: clusterPosition, bytes: await read(clusterPosition, CLUSTER_HEADER_MAX, reader) }
+        const cluster = readElementHeader(window, clusterPosition)
+        if (cluster && cluster.id === ID.Cluster) {
+            clusterHeaderLength.set(clusterPosition, { length: cluster.dataStart - cluster.start, sure: true })
+            return true
+        }
+        return false
+    }
+
+    /**
+     * The next read: the earliest unread line from the playhead on, merged
+     * with the blocks after it. Once everything ahead is read, the latest
+     * unread line before the playhead, merged with the blocks before it (and
+     * after it, when close), so a resume mid-file fills its earlier lines in
+     * as few reads as a start at 0 (issue #50). Reads other than the
+     * playhead's are background: paced, re-planned after their pause (a seek
+     * comes first) and skipped while the video buffers or seeks.
+     */
     const planCueRead = (): { start: number; end: number; items: CueBlock[]; background: boolean } | null => {
         if (pending.length === 0) return null
         const from = playhead - BEHIND_SEC
@@ -400,26 +517,39 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         }
         const foreground = !!seed && timeOf(seed) <= playhead + foregroundSec
         if (!foreground && stats.backgroundPaused) return null
+        if (seed) {
+            const reads = coalesceRanges(pending.slice(pending.indexOf(seed)), mergeGap, maxRead)
+            return { ...reads[0], background: !foreground }
+        }
         // Everything ahead is read: go back from the playhead.
-        if (!seed) seed = pending.reduce((latest, block) => timeOf(block) > timeOf(latest) ? block : latest)
-        const startIndex = pending.indexOf(seed)
-        const reads = coalesceRanges(pending.slice(startIndex), mergeGap, maxRead)
-        return { ...reads[0], background: !foreground }
+        seed = pending.reduce((latest, block) => timeOf(block) > timeOf(latest) ? block : latest)
+        return { ...coalesceAround(pending, pending.indexOf(seed), mergeGap, maxRead), background: true }
     }
 
-    const readCueSpan = async (span: { start: number; end: number; items: CueBlock[] }) => {
-        const window: ByteWindow = { offset: span.start, bytes: await read(span.start, span.end - span.start) }
+    const readCueSpan = async (span: { start: number; end: number; items: CueBlock[] }, reader?: RangeReader) => {
+        const window: ByteWindow = { offset: span.start, bytes: await read(span.start, span.end - span.start, reader) }
         const lines: MpvStreamedSubtitleLine[] = []
         const done = new Set<CueBlock>()
         for (const item of span.items) {
-            const header = locateBlock(window, item.cue)
+            let header = locateBlock(window, item.cue)
+            if (header === "probe") {
+                // Guessing where the cluster's data starts was not safe: read its header (one small read).
+                header = await probeCluster(item.cue.clusterPosition, reader) ? locateBlock(window, item.cue) : null
+                if (header === "probe") header = null
+            }
             if (!header) {
                 noteError(`No subtitle block for the cue at ${item.cue.clusterPosition}+${item.cue.relativePosition}`)
+                stats.dropped++
                 done.add(item)
                 continue
             }
             if (hasData(window, header)) {
                 lines.push(...linesOfBlock(window, header, null, item.cue))
+                done.add(item)
+            } else if (window.bytes.length < span.end - span.start) {
+                // The file ends inside the block: reading it again won't help.
+                noteError(`The subtitle block for the cue at ${item.cue.clusterPosition}+${item.cue.relativePosition} goes past the end of the file`)
+                stats.dropped++
                 done.add(item)
             } else {
                 // A big line (typesetting): read exactly this block next time.
@@ -429,7 +559,11 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         }
         // A block that would never fit is dropped rather than read forever.
         for (const item of span.items) {
-            if (!done.has(item) && item.maxEnd - item.minStart > MAX_BLOCK_BYTES + CLUSTER_HEADER_MAX) done.add(item)
+            if (!done.has(item) && item.maxEnd - item.minStart > MAX_BLOCK_BYTES + CLUSTER_HEADER_MAX) {
+                noteError(`The subtitle block for the cue at ${item.cue.clusterPosition}+${item.cue.relativePosition} is too big`)
+                stats.dropped++
+                done.add(item)
+            }
         }
         for (const item of done) readTimes.push(timeOf(item))
         pending = pending.filter(item => !done.has(item))
@@ -448,8 +582,13 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         stats.readAhead = Number.isFinite(next) ? Math.max(0, next - playhead) : Infinity
     }
 
+    /** The first window's reads (readWindow): the usual reads are planned once they are done. */
+    let windowRead: Promise<unknown> | null = null
+
     const runCues = async () => {
         while (!stopped) {
+            if (windowRead) await windowRead
+            if (stopped) break
             const span = planCueRead()
             if (!span) break
             if (span.background) await pause(backgroundGapMs)
@@ -621,6 +760,85 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
 
     ///////////////////////////////////////////////////////////////////////////
 
+    const readWindow = async (fromSec: number, toSec: number, opts: WindowReadOptions): Promise<WindowReadResult> => {
+        const result: WindowReadResult = { lines: 0, requests: 0, missed: 0 }
+        if (stopped || strategy !== "cues") return result
+        startedAt ??= now()
+        const wanted = opts.tracks ? new Set(opts.tracks) : null
+        const gap = opts.mergeGapBytes ?? 256 * 1024
+        const maxReads = opts.maxReads ?? 8
+        const concurrency = Math.max(1, opts.concurrency ?? 3)
+        const requestsBefore = stats.requests
+        const linesBefore = Object.values(stats.lines).reduce((sum, n) => sum + n, 0)
+        // A line that started before the window counts while it is still on screen: its CueDuration says how long.
+        const inWindow = (block: CueBlock) => {
+            if (wanted && !wanted.has(block.cue.track)) return false
+            const start = timeOf(block)
+            const end = block.cue.duration !== undefined ? start + block.cue.duration * scale : start + BEHIND_SEC
+            return start <= toSec && end >= fromSec
+        }
+        let readsLeft = maxReads
+        const run = async () => {
+            // Twice at most: a block longer than its guess is read exactly the second time.
+            for (let round = 0; round < 2 && !stopped && readsLeft > 0; round++) {
+                const blocks = pending.filter(inWindow)
+                if (blocks.length === 0) break
+                // Other tracks' blocks that start inside a read come with it (the read grows to hold them),
+                // so the usual reads don't read those bytes again.
+                const grow = (span: { start: number; end: number; items: CueBlock[] }) => {
+                    for (;;) {
+                        span.items = pending.filter(block => block.minStart >= span.start && block.minStart < span.end)
+                        const end = Math.max(span.end, ...span.items.map(block => block.maxEnd))
+                        if (end === span.end) return
+                        span.end = end
+                    }
+                }
+                const reads: Array<{ start: number; end: number; items: CueBlock[] }> = []
+                for (const span of coalesceRanges(blocks, gap, maxRead).slice(0, readsLeft)) {
+                    const last = reads[reads.length - 1]
+                    if (last && span.start < last.end) {
+                        last.end = Math.max(last.end, span.end)
+                        grow(last)
+                    } else {
+                        grow(span)
+                        reads.push(span)
+                    }
+                }
+                let next = 0
+                const worker = async () => {
+                    while (!stopped && next < reads.length) {
+                        const span = reads[next++]
+                        try {
+                            await readCueSpan(span, opts.reader)
+                        } catch (error) {
+                            if (isFatal(error)) throw error
+                            noteError(error)
+                        }
+                    }
+                }
+                readsLeft -= reads.length
+                await Promise.all(Array.from({ length: Math.min(concurrency, reads.length) }, worker))
+                report()
+            }
+        }
+        const work = run()
+        windowRead = work.catch(() => undefined)
+        try {
+            await work
+        } catch (error) {
+            // A fatal error (CORS, expired link) stops the usual reads too.
+            fail(error)
+        } finally {
+            windowRead = null
+            updateReadAhead()
+            report()
+        }
+        result.requests = stats.requests - requestsBefore
+        result.lines = Object.values(stats.lines).reduce((sum, n) => sum + n, 0) - linesBefore
+        result.missed = pending.filter(inWindow).length
+        return result
+    }
+
     const kick = () => {
         if (stopped || strategy === "none") return
         wake?.()
@@ -638,6 +856,7 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
     report()
 
     return {
+        readWindow,
         seek: (timeSec) => {
             if (stopped || strategy === "none") return
             startedAt ??= now()

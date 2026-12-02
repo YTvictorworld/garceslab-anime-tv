@@ -8,7 +8,7 @@
   is trending on AniList. **Continue watching** cards and the hero's *Play*/*Resume* start the
   episode without leaving the home screen.
 - **Upcoming** cards at the end of Continue watching for airing shows you're caught up on
-  ("Next: Episode 8", the airing time in the TV's time zone and a countdown). When it airs, the
+  ("Next: Episode 8", the airing time in your [time zone](#time-zone) and a countdown). When it airs, the
   card turns into a *New episode* card that plays it.
 - A **Trending now** row, and the library search as a round **search button** left of the nav
   bar.
@@ -20,6 +20,8 @@
 
 - A tall banner faded into the page, the **Releasing** badge on airing anime, the *Favourite*
   pill and the entry editor (*Add to list* / *Edit entry*).
+- The **seasons row**: the franchise's seasons, movies and OVAs with the profile's progress;
+  OK opens another one ([seasons.md](seasons.md)).
 - **Episode cards start in place:** OK on an episode in the Torrents tab shows the server's steps
   on that card ("Selecting best torrent…", "Loading…") with *Back to cancel*. While one starts,
   OK on another card says "Episode N is already starting. Press Back to cancel it first." A
@@ -31,7 +33,7 @@
 
 The nav bar's **Schedule** tab is the web's release calendar as a **week grid**: seven day
 columns (Monday to Sunday), today outlined in lilac, each day listing its episodes with a small
-cover, the airing time in the TV's time zone, the title, the episode and whether it has aired or
+cover, the airing time in your [time zone](#time-zone), the title, the episode and whether it has aired or
 been watched. *Previous week*, *This week* and *Next week* move up to four weeks either way.
 Arrows move up and down a day and across days (empty days are skipped); focus starts on the next
 episode to air; OK opens the anime and Back returns to the same episode. The list comes from the
@@ -39,8 +41,36 @@ server's schedule for the profile.
 
 <img src="images/tv-schedule.webp" alt="The Schedule week calendar" width="800"/>
 
-If the TV's time zone is wrong, build with `EXPO_PUBLIC_TV_TIME_ZONE=<IANA zone>` (a local
-option; release builds don't set it).
+## Time zone
+
+**Settings → General → Time zone** picks the time zone of every time the app shows: the
+Schedule's days ("Today", "Tomorrow", which column an episode is in) and times, the airing
+times on *Upcoming* cards, and the player's "Episode N airs ..." note
+([episode-tags.md](episode-tags.md)).
+
+- **Automatic** (the default) uses the TV's own time zone. The row says which one and its
+  offset, e.g. "Automatic (America/Adak, UTC-10)", so a TV set to the wrong zone is easy to
+  spot. The TV's menu only offers its country's zones: a US TV has nothing for someone in
+  Santo Domingo (UTC-4 all year; "New York" is an hour off in winter).
+- **A zone from the list:** *Suggested* first (Santo Domingo, Puerto Rico, the main US zones,
+  Mexico City, Bogotá, Caracas, Buenos Aires, Madrid, Tokyo, UTC), then every zone by region
+  (Americas, Atlantic, Europe, Africa, Asia, Australia & Pacific), each with its city, name and
+  current offset, sorted by offset. Up and Down move through the list, OK picks a zone and goes
+  back to Settings; the current choice has a check and starts focused. The list is the
+  platform's (`Intl.supportedValuesOf`, Chromium 99+) or, on older TVs such as webOS 23
+  (Chromium 94), a built-in list of about 100 zones; zones the TV doesn't know are left out.
+- **It follows the profile** with the player preferences ([profiles.md](profiles.md)), so it is
+  the same on every TV. It is saved in a request of its own: a server too old to know it
+  refuses only that one, and the choice then stays on this TV.
+
+<img src="images/tv-settings-time-zone.webp" alt="Settings with the Time zone row on Automatic" width="800"/>
+
+<img src="images/tv-time-zone.webp" alt="The Time zone list: Automatic, then suggested zones" width="800"/>
+
+Which zone wins: the profile's choice, then the build option `EXPO_PUBLIC_TV_TIME_ZONE`
+(a local option older hand-made builds used; CI builds don't set it; Automatic then says "set
+by this build"), then the TV's zone. A saved zone this TV doesn't know is ignored (the row
+says so) and the next one is used.
 
 ## Visual refresh
 
@@ -53,9 +83,11 @@ restores the earlier look). None of them uses blur or shadows on cards.
 ## Code and tests
 
 `src/components/tv/tv-hero-carousel.tsx`, `tv-continue-card.tsx`, `tv-episode-card.tsx`,
-`tv-schedule-screen.tsx`. Tests: `tests/tv-home-feed.test.ts`, `tests/tv-upcoming-episodes.test.ts`,
-`tests/tv-continue-start.test.ts`, `tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`,
-`tests/tv-visual-flags.test.ts`.
+`tv-schedule-screen.tsx`, `tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
+and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`,
+`tests/tv-upcoming-episodes.test.ts`, `tests/tv-continue-start.test.ts`,
+`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/tv-visual-flags.test.ts`,
+`tests/time-zone.test.ts`.
 
 `tests/card-start-race.test.ts` renders the old card-start pattern with react-dom's real
 scheduler. Its cases don't depend on timing: a check that "waits for a request" answers only

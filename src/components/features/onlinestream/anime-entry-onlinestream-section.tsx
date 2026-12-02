@@ -1,3 +1,4 @@
+import { TVEpisodeCardWithEye } from "@/components/tv/tv-watched-eye"
 import type { Anime_Entry, Anime_Episode, Onlinestream_Episode } from "@/api/generated/types"
 import { animeEntryPlaybackIntentAtom } from "@/atoms/anime-entry.atoms"
 import { useServerStatus } from "@/atoms/server.atoms"
@@ -20,7 +21,7 @@ import { ActivityIndicator, Pressable, Text, useWindowDimensions, View, Platform
 
 import { useEpisodeTags } from "@/api/hooks/episode-tags.hooks"
 import { episodeTagFor } from "@/lib/episode-tags/episode-tags"
-import { TVEpisodeCard, TVEpisodeGrid, TVEpisodePlayButton, TVPillButton, TV, tvSize, TVOnlinestreamManualMatchDrawer } from "@/components/tv"
+import { TVEpisodeGrid, TVEpisodePlayButton, TVPillButton, TV, tvSize, TVOnlinestreamManualMatchDrawer } from "@/components/tv"
 
 type AnimeEntryOnlinestreamSectionProps = {
     entry: Anime_Entry
@@ -187,7 +188,7 @@ function TVAnimeEntryOnlinestreamSection({
             watchedProgress: controller.progress,
         })
         return (
-            <TVEpisodeCard
+            <TVEpisodeCardWithEye
                 key={onlineEp.number}
                 image={onlineEp.metadata?.episodeMetadata?.image || onlineEp.image || entry.media?.bannerImage}
                 duration={onlineEp.metadata?.episodeMetadata?.length}
@@ -198,9 +199,10 @@ function TVAnimeEntryOnlinestreamSection({
                 onPress={() => handleEpisodePress(onlineEp)}
                 recyclingKey={`tv-online-ep-${onlineEp.number}-${idx}`}
                 episodeTag={episodeTagFor(episodeTags, onlineEp.number)}
+                eye={{ mediaId: entry.mediaId, episodeNumber: onlineEp.number, progress: controller.progress, totalEpisodes: entry.media?.episodes }}
             />
         )
-    }, [controller.progress, entry.media?.bannerImage, episodeTags, handleEpisodePress, serverStatus])
+    }, [controller.progress, entry.media?.bannerImage, entry.media?.episodes, entry.mediaId, episodeTags, handleEpisodePress, serverStatus])
 
     return (
         <View style={{ paddingBottom: tvSize(80), gap: tvSize(30) }}>

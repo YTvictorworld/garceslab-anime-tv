@@ -28,6 +28,12 @@ export type TVReturnFocus = {
 
 export const tvReturnFocusAtom = atom<TVReturnFocus | null>(null)
 
+/**
+ * Garceslab Anime: the anime page opened from its seasons row. That page
+ * focuses its own entry in the row (instead of the tab) and clears this.
+ */
+export const tvSeasonsFocusAtom = atom<number | null>(null)
+
 export function createAnimeEntryPlaybackIntent(intent: Omit<AnimeEntryPlaybackIntent, "id">): AnimeEntryPlaybackIntent {
     return {
         ...intent,

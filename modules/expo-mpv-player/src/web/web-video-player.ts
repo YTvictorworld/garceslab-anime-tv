@@ -22,6 +22,7 @@ import type {
 } from "../MpvPlayer.types"
 import { audioFallbackIndex, audioTrackTitle, type BrowserAudioTrackInfo, matchAudioTracks } from "./audio-tracks"
 import { LibassRenderer, preloadLibass, type AssChunk } from "./libass"
+import { createStartHold, type StartHoldController } from "./start-hold"
 import { levelsAboveHeight, loadFailure, mediaOptionType, shouldReload, type SourceProbe } from "./media-pipeline"
 import {
     activeCues,
@@ -268,6 +269,8 @@ export class WebVideoPlayer {
     private unsubscribeStreamedSubtitles: (() => void) | null = null
     private unsubscribeFontData: (() => void) | null = null
     private loadTimer: ReturnType<typeof setTimeout> | null = null
+    /** play() waits for the source's `startHold` (direct play: the first subtitle lines). */
+    private startHold: StartHoldController | null = null
     /** The audio tracks were checked for one the TV plays no sound for, this load. */
     private audioChecked = false
     private lastStatusAt = 0
@@ -291,7 +294,9 @@ export class WebVideoPlayer {
         on("canplay", () => {
             const firstReady = !this.readyToSeek
             this.readyToSeek = true
-            this.state({ isLoading: false, isReadyToSeek: true })
+            // A held start still shows as loading: the picture is about to move.
+            this.state({ isLoading: !!this.startHold?.isHolding(), isReadyToSeek: true })
+            this.startHold?.videoReady()
             if (firstReady) {
                 this.leaveSilentAudioTrack()
                 this.applyRestoredTracks()
@@ -485,6 +490,8 @@ export class WebVideoPlayer {
     }
 
     private reset() {
+        this.startHold?.cancel()
+        this.startHold = null
         this.stopCueTimer()
         this.clearLoadTimer()
         this.unsubscribeStreamedSubtitles?.()
@@ -542,10 +549,26 @@ export class WebVideoPlayer {
 
         // A load that finishes while the app is hidden stays paused.
         if (source.autoplay !== false && !isHidden()) {
-            void this.play()
+            if (source.startHold && !this.startHold) this.holdStart(source)
+            else if (!this.startHold?.isHolding()) void this.playVideo()
         } else {
             this.state({ isPaused: true })
         }
+    }
+
+    /**
+     * Holds play() until the source's `startHold` is ready, at most its cap
+     * after the video could start (start-hold.ts). The video keeps loading.
+     */
+    private holdStart(source: MpvVideoSource) {
+        const loadId = this.loadId
+        this.startHold = createStartHold(source.startHold!, () => {
+            if (loadId !== this.loadId || this.source !== source) return
+            // A hidden app stays paused, as with any load.
+            if (isHidden()) return
+            void this.playVideo()
+        })
+        if (this.video.readyState >= 3) this.startHold.videoReady()
     }
 
     ///////////////////////////////////////////////////////////////////////////
@@ -650,6 +673,12 @@ export class WebVideoPlayer {
     ///////////////////////////////////////////////////////////////////////////
 
     async play() {
+        // The viewer's own play starts at once.
+        this.startHold?.cancel()
+        return this.playVideo()
+    }
+
+    private async playVideo() {
         try {
             await this.video.play()
         } catch (error) {
@@ -663,6 +692,11 @@ export class WebVideoPlayer {
     }
 
     pause() {
+        if (this.startHold?.isHolding()) {
+            // Already paused, so no pause event will say so.
+            this.startHold.cancel()
+            this.state({ isLoading: this.video.readyState < 3, isPaused: true })
+        }
         this.video.pause()
     }
 

@@ -4,11 +4,17 @@
  * requests (mkv/), instead of the server's direct stream reading them while
  * it relays the video.
  *
- * Per episode this reads the file's header (tracks, Cues, fonts), hands the
+ * Per episode this reads the file's header (tracks, Cues), hands the
  * player streamed subtitle tracks that fill in as lines are read (the same
  * shape the server's direct stream gives, so JASSUB/libass draws ASS and
  * SRT shows as text), and records what worked and what didn't for the
- * diagnostics panel ("Playback stats") and the log. A failure is recorded
+ * diagnostics panel ("Playback stats") and the log, with the time each
+ * step of the start took (issue #53). Only the header is read before the
+ * <video> gets the link, without pacing. While the <video> loads, the lines
+ * of the first seconds of the shown track are read (and small font sets),
+ * and play() waits for them, capped (issue #58,
+ * direct-play-first-subtitles.ts); every other subtitle and font read waits
+ * for the first frame, paced, so it never holds it back. A failure is recorded
  * with its kind; the player then falls back to the server quietly, or opens
  * the diagnostics dialog in the test build (direct-play-policy.ts).
  */
@@ -19,10 +25,14 @@ import { canUseRelayRanges, createRelayRangeReader } from "@/lib/webos/luna-rang
 import React from "react"
 import { describeStreamCodecs, directStreamChapters } from "./direct-stream"
 import { describeRanges, directPlayDiagnostics, summarizeDiagnostics } from "./direct-play-diagnostics"
+import { createStartupTiming, type FirstSubtitlesTiming, markStartup, type StartupMark, startupLogLine, startupSettled } from "./direct-play-startup"
+import { attachmentsBytes, FIRST_SUBTITLES_CAP_MS, FIRST_WINDOW_SEC, planFirstSubtitles, readFirstSubtitles, windowCues } from "./direct-play-first-subtitles"
+import { getPlayerPreferences } from "./player-preferences"
 import { DIRECT_PLAY_LOUD } from "./direct-play-mode"
+import { createDirectPlayReaders } from "./direct-play-readers"
 import { type DirectPlayFailureKind, mediaErrorCause, readFailureCause } from "./direct-play-policy"
 import { isFontAttachment, isTextSubtitle, type MkvIndex, MkvError, readAttachedFiles, readMkvIndex, type RangeReader, toMkvMetadata } from "./mkv/mkv-demux"
-import { chunkedReader, createFetchRangeReader, createPacedReader, isFatalRangeError, RangeFetchError, type ReaderEvent } from "./mkv/range-reader"
+import { createFetchRangeReader, isFatalRangeError, RangeFetchError, type ReaderEvent } from "./mkv/range-reader"
 import { createSubtitleExtractor, type SubtitleExtractor } from "./mkv/subtitle-extractor"
 import type { MobilePlaybackSource, WebPlaybackPlan } from "./types"
 
@@ -32,8 +42,12 @@ const log = logger("direct-play")
 const HEADER_TIMEOUT_MS = 25_000
 /** Attachments bigger than this are not read (all fonts come in one go). */
 const MAX_ATTACHMENTS_BYTES = 40 * 1024 * 1024
-/** Fonts wait this long, so the first subtitle reads go out before them. */
-const FONTS_DELAY_MS = 4000
+/**
+ * Subtitle and font reads wait for the first frame (they would share the
+ * connection with the <video>'s first reads), or this long after the
+ * <video> got the link when no frame came.
+ */
+const FIRST_FRAME_WAIT_MS = 8000
 /**
  * Least time between two subtitle/header/font requests to the CDN, which
  * throttles a client whose <video> also streams from it. Build-time
@@ -46,7 +60,7 @@ const SUMMARY_INTERVAL_MS = 60_000
 const POLL_MS = 1000
 
 export type DirectPlayPlan = Pick<WebPlaybackPlan,
-    "externalSubtitles" | "streamedSubtitles" | "onMediaEvent" | "subtitleFontData" | "audioTracks" | "chapters" | "mediaInfoSummary">
+    "externalSubtitles" | "streamedSubtitles" | "onMediaEvent" | "subtitleFontData" | "audioTracks" | "chapters" | "mediaInfoSummary" | "startHold" | "startPosition">
 
 type Session = { id: string; plan: DirectPlayPlan; dispose: () => void }
 
@@ -141,47 +155,47 @@ function createFontStore(): MpvFontData & { add: (font: Uint8Array) => void; cle
 }
 
 /**
- * The session's one reader: paced (one request at a time, MIN_GAP_MS apart,
- * backing off on 429/503), on the page's fetch, or on the relay service
- * once CORS turned out to block fetch.
+ * The session's readers (direct-play-readers.ts), on the page's fetch, or
+ * on the relay service once CORS turned out to block fetch: `startup` for
+ * the header, `reader` for subtitles and fonts once `firstFrame` opens.
  */
 function createSessionReader(url: string) {
     let relay: RangeReader | null = null
     const fetchReader = createFetchRangeReader(url, { onRead: countingRead })
-    const paced = createPacedReader({
+    const readers = createDirectPlayReaders({
         read: (start, length) => (relay ?? fetchReader).read(start, length),
         size: () => (relay ?? fetchReader).size(),
     }, {
         minGapMs: MIN_GAP_MS,
+        // Over the relay, each call is at most 1 MiB.
+        maxCallBytes: () => relay ? RELAY_CALL_BYTES : null,
         onStats: network => directPlayDiagnostics.update({ network }),
     })
-    // Over the relay, each call is at most 1 MiB, and each one is paced.
-    const relayChunks = chunkedReader(paced, RELAY_CALL_BYTES)
-    const reader: RangeReader = {
-        read: (start, length) => (relay ? relayChunks : paced).read(start, length),
-        size: paced.size,
-    }
     return {
-        reader,
+        ...readers,
         useRelay: () => {
             relay = createRelayRangeReader(url, countingRead)
         },
     }
 }
 
+type SessionReader = ReturnType<typeof createSessionReader>
+
 /** Reads the header with the page's fetch, or through the relay service when CORS blocks that. */
-async function openFile(url: string): Promise<{ reader: RangeReader; index: MkvIndex; path: "fetch" | "relay" }> {
+async function openFile(url: string, mark: (step: StartupMark) => void): Promise<{ session: SessionReader; index: MkvIndex; path: "fetch" | "relay" }> {
     const began = Date.now()
     const session = createSessionReader(url)
+    // readMkvIndex's steps (ebml, seekhead, tracks, cues) are startup marks too.
+    const onStep = mark
     try {
-        const index = await withTimeout(readMkvIndex(session.reader), HEADER_TIMEOUT_MS, "Reading the file's header")
+        const index = await withTimeout(readMkvIndex(session.startup, { onStep }), HEADER_TIMEOUT_MS, "Reading the file's header")
         directPlayDiagnostics.update(d => ({
             headerMs: Date.now() - began,
             headerRequests: d.reads.count,
             headerBytes: d.reads.bytes,
             cors: [...d.cors, "fetch with Range from the app works (the CDN allows this origin)"],
         }))
-        return { reader: session.reader, index, path: "fetch" }
+        return { session, index, path: "fetch" }
     } catch (error) {
         if (!(error instanceof RangeFetchError && error.kind === "cors")) throw error
         directPlayDiagnostics.update(d => ({ cors: [...d.cors, "fetch with Range is blocked by CORS"] }))
@@ -190,26 +204,30 @@ async function openFile(url: string): Promise<{ reader: RangeReader; index: MkvI
         if (DIRECT_PLAY_LOUD) toast.warning("Direct play: CORS blocks reading subtitles from the CDN, so they go through the app's service (video still direct).", { visibilityTime: 6000 })
         const relayBegan = Date.now()
         session.useRelay()
-        const index = await withTimeout(readMkvIndex(session.reader), HEADER_TIMEOUT_MS * 2, "Reading the file's header through the service")
+        const index = await withTimeout(readMkvIndex(session.startup, { onStep }), HEADER_TIMEOUT_MS * 2, "Reading the file's header through the service")
         directPlayDiagnostics.update(d => ({
             headerMs: Date.now() - relayBegan,
             headerRequests: d.reads.count,
             headerBytes: d.reads.bytes,
             cors: [...d.cors, "the relay service reads the ranges fine"],
         }))
-        return { reader: session.reader, index, path: "relay" }
+        return { session, index, path: "relay" }
     }
 }
 
-/** Fonts the file carries: the Attachments element in a few large reads, handed to libass as they come. */
-async function loadFonts(reader: RangeReader, index: MkvIndex, store: ReturnType<typeof createFontStore>, cancelled: () => boolean) {
-    if (!index.attachmentsElement) return
+/**
+ * Fonts the file carries: the Attachments element in a few large reads,
+ * handed to libass as they come. True when they were handed over.
+ */
+async function loadFonts(reader: RangeReader, index: MkvIndex, store: ReturnType<typeof createFontStore>, cancelled: () => boolean, mark: (step: StartupMark) => void): Promise<boolean> {
+    if (!index.attachmentsElement) return true
     try {
         const files = await readAttachedFiles(reader, index, { maxBytes: MAX_ATTACHMENTS_BYTES, chunkBytes: 6 * 1024 * 1024 })
-        if (cancelled()) return
+        if (cancelled()) return false
+        mark("fontsRead")
         if (files === null) {
             directPlayDiagnostics.update(d => ({ fonts: { ...d.fonts, error: `attachments over ${MAX_ATTACHMENTS_BYTES / 1048576} MiB, not read` } }))
-            return
+            return false
         }
         const fonts = files.filter(isFontAttachment)
         directPlayDiagnostics.update(d => ({ fonts: { ...d.fonts, listed: fonts.length } }))
@@ -217,15 +235,25 @@ async function loadFonts(reader: RangeReader, index: MkvIndex, store: ReturnType
             store.add(font.data)
             directPlayDiagnostics.update(d => ({ fonts: { ...d.fonts, loaded: d.fonts.loaded + 1, bytes: d.fonts.bytes + font.data.length } }))
         }
+        // libass gets them now if it runs, or when it starts (after the first frame).
+        mark("fontsLoaded")
+        return true
     } catch (error) {
         directPlayDiagnostics.update(d => ({ fonts: { ...d.fonts, error: describeError(error) } }))
+        return false
     }
 }
 
 type BrowserAudioTrackList = { length: number; [index: number]: { enabled: boolean; label?: string; language?: string }; addEventListener?: (type: string, listener: () => void) => void; removeEventListener?: (type: string, listener: () => void) => void }
 
-/** Follows the page's <video> for the diagnostics: buffering, seeks, errors, audio tracks. */
-function watchVideo(cancelled: () => boolean, onBuffering: (buffering: boolean) => void): () => void {
+/** The <video> events a start is timed with. */
+export type StartupVideoEvent = "loadstart" | "loadedmetadata" | "canplay" | "playing" | "pause" | "timeupdate" | "error"
+
+/**
+ * Follows the page's <video> for the diagnostics: buffering, seeks, errors,
+ * audio tracks, and the events of the start (`onStartupEvent`).
+ */
+function watchVideo(cancelled: () => boolean, onBuffering: (buffering: boolean) => void, onStartupEvent: (type: StartupVideoEvent, video: HTMLVideoElement) => void): { attach: () => void; stop: () => void } {
     let video: HTMLVideoElement | null = null
     let seekStarted = 0
     let lastTime = 0
@@ -243,6 +271,9 @@ function watchVideo(cancelled: () => boolean, onBuffering: (buffering: boolean) 
         const on = (type: string, listener: () => void) => {
             element.addEventListener(type, listener)
             detach.push(() => element.removeEventListener(type, listener))
+        }
+        for (const type of ["loadstart", "loadedmetadata", "canplay", "playing", "pause", "timeupdate", "error"] as const) {
+            on(type, () => onStartupEvent(type, element))
         }
         // The background subtitle reads give the video the line while it buffers or seeks.
         on("waiting", () => onBuffering(true))
@@ -292,13 +323,20 @@ function watchVideo(cancelled: () => boolean, onBuffering: (buffering: boolean) 
         }
     }
 
+    /** Finds the <video> (again, when it was replaced). */
+    const find = () => {
+        if (cancelled() || (video && video.isConnected)) return !!video
+        const element = typeof document !== "undefined" ? document.querySelector("video") : null
+        if (!element) return false
+        for (const off of detach.splice(0)) off()
+        attach(element)
+        return true
+    }
+    find()
+
     const poll = setInterval(() => {
         if (cancelled()) return
-        if (!video || !video.isConnected) {
-            const element = typeof document !== "undefined" ? document.querySelector("video") : null
-            if (element) attach(element)
-            else return
-        }
+        if (!find()) return
         const element = video!
         const list = audioList()
         directPlayDiagnostics.update(d => ({
@@ -310,9 +348,15 @@ function watchVideo(cancelled: () => boolean, onBuffering: (buffering: boolean) 
         }))
     }, POLL_MS)
 
-    return () => {
-        clearInterval(poll)
-        for (const off of detach) off()
+    return {
+        // Called when the <video> gets the link, so none of its first events is missed.
+        attach: () => {
+            find()
+        },
+        stop: () => {
+            clearInterval(poll)
+            for (const off of detach) off()
+        },
     }
 }
 
@@ -325,15 +369,80 @@ function logSummary(reason: string) {
  * Starts the direct-play session for `source`: resolves the plan once the
  * header is read (or failed, then without the file's subtitles).
  */
-async function startSession(source: MobilePlaybackSource, isCurrent: () => boolean): Promise<Session> {
+async function startSession(source: MobilePlaybackSource, startSec: number, isCurrent: () => boolean): Promise<Session> {
     directPlayDiagnostics.reset(source.id)
     if (source.directRetryAttempt) directPlayDiagnostics.update({ directRetries: source.directRetryAttempt })
     log.info("Direct play: reading the file's header", { sourceId: source.id, mediaId: source.mediaId, episodeNumber: source.episodeNumber })
 
     let disposed = false
     const cancelled = () => disposed || !isCurrent()
+
+    // The start's timings (issue #53), logged once when it settled.
+    directPlayDiagnostics.update({ startup: createStartupTiming(Date.now(), source.linkReceivedAt) })
+    let startupLogged = false
+    let expectSubtitles = false
+    let expectFonts = false
+    const logStartup = (force = false) => {
+        const timing = directPlayDiagnostics.get().startup
+        if (startupLogged || !timing) return
+        if (!force && !startupSettled(timing, { subtitles: expectSubtitles, fonts: expectFonts && !directPlayDiagnostics.get().fonts.error }, Date.now())) return
+        startupLogged = true
+        log.info(startupLogLine(timing))
+    }
+    const mark = (step: StartupMark) => {
+        if (disposed) return
+        directPlayDiagnostics.update((d) => {
+            if (!d.startup || d.startup.marks[step] !== undefined) return {}
+            const startup = markStartup(d.startup, step, Date.now())
+            if (step === "playing") startup.requestsBeforeFirstFrame = d.reads.count
+            if (step === "header") {
+                startup.headerRequests = d.reads.count
+                startup.headerBytes = d.reads.bytes
+            }
+            return { startup }
+        })
+        logStartup()
+    }
+    mark("player")
+    // Logged by now at the latest, with what is missing shown as "-".
+    const startupLogTimer = setTimeout(() => logStartup(true), 30_000)
+
     let pauseBackground: (buffering: boolean) => void = () => {}
-    const stopWatching = watchVideo(cancelled, buffering => pauseBackground(buffering))
+    let openFirstFrame: (why: string) => void = () => {}
+    // play() waits for the first subtitle lines: a paused, ready <video> is not the first frame then.
+    let holdingStart = false
+    // Video events count for the start only after the <video> got this link (not a previous episode's).
+    let loading = false
+    const onStartupEvent = (type: StartupVideoEvent, video: HTMLVideoElement) => {
+        if (cancelled()) return
+        if (type === "loadstart") {
+            if (directPlayDiagnostics.get().startup?.marks.plan !== undefined) loading = true
+        }
+        if (!loading) return
+        switch (type) {
+            case "loadstart":
+            case "loadedmetadata":
+            case "canplay":
+                mark(type)
+                // Ready and left paused (no autoplay): no frame is coming by itself.
+                if (type === "canplay" && video.paused && !holdingStart) openFirstFrame("ready, paused")
+                break
+            case "playing":
+                mark("playing")
+                openFirstFrame("first frame")
+                break
+            case "pause":
+                if (video.readyState >= 2) openFirstFrame("paused with a picture")
+                break
+            case "timeupdate":
+                if (video.currentTime > 0 && !video.seeking) mark("timeupdate")
+                break
+            case "error":
+                openFirstFrame("video error")
+                break
+        }
+    }
+    const watcher = watchVideo(cancelled, buffering => pauseBackground(buffering), onStartupEvent)
     const summaryTimer = setInterval(() => logSummary("periodic"), SUMMARY_INTERVAL_MS)
     const fonts = createFontStore()
     let extractor: SubtitleExtractor | null = null
@@ -346,26 +455,33 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
         directPlayDiagnostics.update({ failure, failureKind: kind, failurePositionSec: currentVideoTime(), failureCause: readFailureCause(error) })
     }
 
+    let firstFrameTimer: ReturnType<typeof setTimeout> | null = null
     const dispose = () => {
         if (disposed) return
+        logStartup(true)
         logSummary("episode closed")
         disposed = true
         extractor?.stop()
         lineStore?.clear()
         fonts.clear()
-        stopWatching()
+        watcher.stop()
         clearInterval(summaryTimer)
+        if (firstFrameTimer !== null) clearTimeout(firstFrameTimer)
+        clearTimeout(startupLogTimer)
     }
 
     const plan: DirectPlayPlan = {
         externalSubtitles: [],
+        // The <video> starts where the player would seek to (a Continue watching resume), so the
+        // first subtitle lines are read for the right place.
+        startPosition: startSec > 0 ? startSec : undefined,
         subtitleFontData: fonts,
         mediaInfoSummary: { mode: "direct", reasons: ["direct play: debrid link on the TV"] },
     }
 
     let opened: Awaited<ReturnType<typeof openFile>>
     try {
-        opened = await openFile(source.url)
+        opened = await openFile(source.url, mark)
     } catch (error) {
         if (error instanceof MkvError) {
             // Not a Matroska file we can read (an MP4, say): it plays as it is, without the file's subtitles.
@@ -374,9 +490,13 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
         } else {
             fail("reading the file's header", error, "header")
         }
+        mark("plan")
+        watcher.attach()
         return { id: source.id, plan, dispose }
     }
-    const { reader, index, path } = opened
+    mark("header")
+    const { session: readers, index, path } = opened
+    const reader = readers.reader
     const metadata = toMkvMetadata(index)
     const codecs = describeStreamCodecs(metadata)
     const subtitleTracks = index.tracks.filter(track => track.kind === "subtitle")
@@ -429,19 +549,87 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
         reader,
         index,
         isFatal: isFatalRangeError,
-        onLines: lines => {
-            if (!cancelled()) store.push(lines)
+        onLines: (lines) => {
+            if (cancelled()) return
+            store.push(lines)
+            if (lines.length > 0) mark("firstLines")
         },
         onStats: stats => directPlayDiagnostics.update({ extractor: stats }),
         onFatal: error => fail("reading subtitles", error, "subtitles"),
     })
     const subtitleReader = extractor
-    subtitleReader.seek(source.resumePositionSec ?? 0)
+    expectSubtitles = readable.length > 0 && subtitleReader.stats().strategy !== "none"
+    expectFonts = !!index.attachmentsElement
+
+    // The shown track's first lines (and small font sets) are read now, while the <video> loads,
+    // and play() waits for them, at most FIRST_SUBTITLES_CAP_MS after the video could start (issue #58).
+    const prefs = getPlayerPreferences()
+    const firstPlan = planFirstSubtitles({
+        tracks: store.streamed.tracks,
+        prefs,
+        strategy: subtitleReader.stats().strategy,
+        attachmentsBytes: attachmentsBytes(index),
+    })
+    const setFirstSubtitles = (change: Partial<FirstSubtitlesTiming>) => {
+        if (disposed) return
+        directPlayDiagnostics.update(d => d.startup
+            ? { startup: { ...d.startup, firstSubtitles: { capMs: FIRST_SUBTITLES_CAP_MS, ...d.startup.firstSubtitles, ...change } } }
+            : {})
+        logStartup()
+    }
+    const fontsEarly = firstPlan.wait && firstPlan.fonts
+    if (!firstPlan.wait) {
+        setFirstSubtitles({ skipped: firstPlan.reason })
+    } else {
+        holdingStart = true
+        const cues = windowCues(index, firstPlan.track.number, startSec)
+        setFirstSubtitles({
+            track: firstPlan.track.number,
+            trackLang: firstPlan.track.lang,
+            fromSec: startSec,
+            windowSec: FIRST_WINDOW_SEC,
+            cuesInWindow: cues.inWindow,
+            nextLineSec: cues.nextLineSec,
+            fonts: firstPlan.fonts,
+        })
+        // Before the seek below, so the usual reads are planned after these (nothing is read twice).
+        const ready = readFirstSubtitles({
+            extractor: subtitleReader,
+            reader: readers.startup,
+            track: firstPlan.track.number,
+            startSec,
+            loadFonts: firstPlan.fonts ? () => loadFonts(readers.startup, index, fonts, cancelled, mark) : undefined,
+        }).then((result) => {
+            if (cancelled()) return
+            log.info("Direct play: first subtitle lines read", { track: firstPlan.track.number, lines: result.lines, requests: result.requests, missed: result.missed, fonts: result.fonts, error: result.error })
+            setFirstSubtitles({ readyAt: Date.now(), lines: result.lines, requests: result.requests, missed: result.missed, fontsReady: firstPlan.fonts && result.fonts, error: result.error })
+        })
+        plan.startHold = {
+            ready,
+            maxWaitMs: FIRST_SUBTITLES_CAP_MS,
+            onRelease: (release) => {
+                if (cancelled()) return
+                holdingStart = false
+                const recorded = directPlayDiagnostics.get().startup?.firstSubtitles?.release
+                if (recorded && recorded.reason !== "cancelled") return
+                log.info("Direct play: play starts", { reason: release.reason, waitedMs: release.waitedMs, capMs: FIRST_SUBTITLES_CAP_MS })
+                setFirstSubtitles({ release: { reason: release.reason, waitedMs: release.waitedMs, at: Date.now() } })
+            },
+        }
+    }
+
+    // Its first read waits for the first frame (the reader's gate).
+    subtitleReader.seek(startSec)
     pauseBackground = buffering => subtitleReader.setBackgroundPaused(buffering)
-    // After the first subtitle reads: they share one paced queue.
-    setTimeout(() => {
-        if (!cancelled()) void loadFonts(reader, index, fonts, cancelled)
-    }, FONTS_DELAY_MS)
+    openFirstFrame = (why) => {
+        if (readers.firstFrame.isOpen() || cancelled()) return
+        log.info("Direct play: subtitle and font reads start", { why })
+        mark("subtitleReads")
+        readers.firstFrame.open()
+        // Queued after the playhead's subtitle read, on the same paced queue (unless read with the first lines).
+        if (!fontsEarly) void loadFonts(reader, index, fonts, cancelled, mark)
+    }
+    firstFrameTimer = setTimeout(() => openFirstFrame(`no first frame after ${FIRST_FRAME_WAIT_MS / 1000} s`), FIRST_FRAME_WAIT_MS)
 
     plan.streamedSubtitles = store.streamed
     plan.audioTracks = codecs.audioTracks
@@ -461,6 +649,8 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
     if (subtitleTracks.length > readable.length) {
         directPlayDiagnostics.error(`${subtitleTracks.length - readable.length} subtitle track(s) are image-based or encoded and not read on the TV`)
     }
+    mark("plan")
+    watcher.attach()
     return { id: source.id, plan, dispose }
 }
 
@@ -468,10 +658,13 @@ async function startSession(source: MobilePlaybackSource, isCurrent: () => boole
  * The direct-play plan for a `directPlay` source, or null while its header
  * is read (and for other sources).
  */
-export function useDirectPlaySession(source: MobilePlaybackSource | null): Session | null {
+export function useDirectPlaySession(source: MobilePlaybackSource | null, startSec = 0): Session | null {
     const [session, setSession] = React.useState<Session | null>(null)
     const latest = React.useRef(source)
     latest.current = source
+    // Read when the session starts; a resume point known later is the player's seek, as before.
+    const latestStart = React.useRef(startSec)
+    latestStart.current = startSec
     const id = source?.directPlay ? source.id : null
 
     React.useEffect(() => {
@@ -482,7 +675,7 @@ export function useDirectPlaySession(source: MobilePlaybackSource | null): Sessi
         }
         let active = true
         let started: Session | null = null
-        void startSession(current, () => active).then((created) => {
+        void startSession(current, latestStart.current, () => active).then((created) => {
             if (!active) {
                 created.dispose()
                 return

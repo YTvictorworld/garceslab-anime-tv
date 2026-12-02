@@ -5,6 +5,7 @@ import {
     createPlayerPrefsSync,
     mergeServerPlayerPrefs,
     pickSyncedPlayerPrefs,
+    splitPlayerPrefsPatch,
     SYNCED_PLAYER_PREF_KEYS,
 } from "../src/lib/player/player-prefs-sync.ts"
 
@@ -137,4 +138,62 @@ test("after leaving the profile nothing is saved to it", async () => {
     assert.equal(f.timers.length, 0)
     assert.equal(f.saved.length, 0)
     assert.equal(sync.isLoaded(), false)
+})
+
+// Garceslab Anime: Settings → Time zone follows the profile with the other preferences.
+test("the time zone choice follows the profile: loaded from it, saved back, Automatic too", async () => {
+    const f = fakeDeps({ timeZone: "America/Santo_Domingo", speed: 1 })
+    const sync = createPlayerPrefsSync(f.deps)
+    await sync.load()
+    assert.equal(f.store().timeZone, "America/Santo_Domingo", "another TV's choice is applied here")
+
+    f.edit({ timeZone: "America/Adak" })
+    sync.localChanged()
+    f.timers.shift()?.()
+    assert.deepEqual(f.saved, [{ timeZone: "America/Adak" }])
+
+    // Back to Automatic ("") is a choice the profile keeps too.
+    f.edit({ timeZone: "" })
+    sync.localChanged()
+    f.timers.shift()?.()
+    assert.deepEqual(f.saved, [{ timeZone: "America/Adak" }, { timeZone: "" }])
+    assert.deepEqual(mergeServerPlayerPrefs({ timeZone: "America/Adak" }, { timeZone: "" }), { timeZone: "" })
+})
+
+test("the time zone is sent on its own, so an older server that refuses it still saves the rest", async () => {
+    assert.deepEqual(splitPlayerPrefsPatch({ speed: 1.5, timeZone: "America/Santo_Domingo" }), [
+        { speed: 1.5 },
+        { timeZone: "America/Santo_Domingo" },
+    ])
+    assert.deepEqual(splitPlayerPrefsPatch({ timeZone: "" }), [{ timeZone: "" }])
+    assert.deepEqual(splitPlayerPrefsPatch({ speed: 2 }), [{ speed: 2 }])
+
+    // An older server: any request with timeZone is refused (unknown field).
+    const f = fakeDeps({ speed: 1 })
+    const accepted: unknown[] = []
+    f.deps.savePrefs = async (tv: unknown) => {
+        f.saved.push(tv)
+        if (tv && typeof tv === "object" && "timeZone" in tv) throw new Error("400 unknown field timeZone")
+        accepted.push(tv)
+    }
+    const sync = createPlayerPrefsSync(f.deps)
+    await sync.load()
+    f.edit({ speed: 1.5, timeZone: "America/Santo_Domingo" })
+    sync.localChanged()
+    f.timers.shift()?.()
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(accepted, [{ speed: 1.5 }])
+    assert.equal(f.store().timeZone, "America/Santo_Domingo", "the choice stays on this TV")
+
+    // First copy of a profile with nothing saved: also split.
+    const g = fakeDeps(null)
+    g.edit({ timeZone: "America/Santo_Domingo" })
+    await createPlayerPrefsSync(g.deps).load()
+    assert.equal(g.saved.length, 2)
+    assert.equal("timeZone" in (g.saved[0] as Record<string, unknown>), false)
+    assert.deepEqual(g.saved[1], { timeZone: "America/Santo_Domingo" })
+})
+
+test("a time zone of the wrong type from the server is ignored", () => {
+    assert.deepEqual(mergeServerPlayerPrefs({ timeZone: "America/Adak" }, { timeZone: 4 as never }), { timeZone: "America/Adak" })
 })

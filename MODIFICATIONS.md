@@ -153,6 +153,169 @@ All for the LG webOS build:
 - Tests in `tests/track-matching.test.ts` and `tests/subtitle-defaults.test.ts`; doc in
   `docs/subtitles.md`.
 
+## 2026-11 (audio track at start)
+
+- **Audio track choice** (`src/lib/player/track-matching.ts`: `chooseAudioTrack`,
+  `createAudioAutoSelect`; `src/lib/player/use-mpv-player.ts`): the preferred audio language is
+  chosen whenever the audio tracks appear or change, when the profile's preferences arrive and
+  once playback is ready, instead of once on the first track list (which in direct play had no
+  audio track yet, so the file's default played). A track picked by hand is kept for the
+  episode; tracks the TV plays silently are skipped; forced and signs & songs rules no longer
+  apply to audio.
+- Tests in `tests/audio-auto-select.test.ts`; doc in `docs/audio-tracks.md`.
+
+## 2026-11 (Up next card and chapter names)
+
+- **Next episode of an airing show** (`app/(app)/(media)/player.tsx`,
+  `src/lib/player/next-episode-availability.ts`): Seanime Tenji found the next episode in the
+  source's episode list or up to AniList's episode count. A torrent or debrid stream has no list
+  and an airing show no count, so it never had a next episode: no Up next card and no *Next
+  episode* button. The airing schedule (`nextAiringEpisode`) now says whether the next episode
+  has aired, and one that hasn't is never offered, also from a list or with *Skip filler and
+  recaps*, which doesn't fall back to an aired filler episode (downloaded files still play
+  whatever the schedule says). The TV shows a non-focusable "Episode N airs ..." note instead
+  of the card (`TVUpNextAiringNote` in `src/components/tv/tv-up-next-card.tsx`, the Schedule's
+  time zone and format).
+- **Up next timing** (`src/lib/player/up-next.ts`, `use-auto-next-episode.ts`): the ED, else a
+  Preview chapter, else the last 90 seconds (was: the ED or the last 20 seconds); never during
+  the opening. The hook's "may the card run" rule is a pure function.
+- **Chapter names** (`src/lib/player/chapter-types.ts`, `use-skip-data.ts`): Seanime Tenji's two
+  regular expressions (`opening`/`op`, `ending`/`ed`/`credits`) are replaced by a table of
+  whole-word patterns (Intro, OP1, Outro, ED 2, Staff Credits, Preview, localised names) used by
+  the skip buttons and the card; content chapters (Part A/B, Avant, Recap, Prologue, Epilogue)
+  never count. A debug log says which source gave the skip times.
+- Tests in `tests/up-next.test.ts`, `tests/up-next-one-piece.test.ts`,
+  `tests/next-episode-availability.test.ts` and `tests/chapter-types.test.ts`; doc in
+  `docs/episode-tags.md`.
+
+## 2026-11 (direct play: lost subtitle lines)
+
+- **Locating subtitle blocks from the Cues** (`src/lib/player/mkv/subtitle-extractor.ts`): when
+  a read doesn't include a cluster's header, its length is no longer taken from the first byte
+  pattern that looks like a block of the right track. A candidate must be a complete SimpleBlock
+  or BlockGroup of the cue's track, a guess is kept only when it is the only one and is dropped
+  when another block of the cluster doesn't match it, and an unclear case reads the cluster's
+  header. A block that runs past the end of the file is given up on instead of being read again
+  forever. Blocks given up on are counted (`dropped`) and shown in the direct-play summary
+  (`src/lib/player/direct-play-diagnostics.ts`).
+- Tests in `tests/mkv-subtitle-cluster-header.test.ts` and an optional local check,
+  `tests/mkv-subtitles-local-file.test.ts`; doc in `docs/direct-play.md`.
+
+## 2026-11 (direct play: subtitle reads when resuming mid-file)
+
+- **Backward subtitle reads** (`src/lib/player/mkv/subtitle-extractor.ts`): after a resume or
+  seek mid-file, the lines before the playhead are read in merged reads (`coalesceAround`: back
+  from the latest unread line, same 2 MiB gap and 6 MiB read caps as the forward reads) instead
+  of about one subtitle block per request. Order, pacing and pausing are unchanged: the
+  playhead's lines first, background reads paced and stopped while the video buffers or seeks.
+- Tests in `tests/mkv-subtitle-backfill.test.ts`; doc in `docs/direct-play.md`.
+
+## 2026-11 (seasons row)
+
+- **Seasons row on the anime page** (`src/components/tv/tv-anime-entry-screen.tsx`, new
+  `tv-seasons-row.tsx`, `src/api/hooks/anime-franchise.hooks.ts`,
+  `src/lib/anime-seasons/franchise.ts`, `src/atoms/anime-entry.atoms.ts`): the franchise's
+  seasons (AniList PREQUEL/SEQUEL chain, walked lazily through the server's media details with
+  depth and request caps), movies, OVAs and specials, with the profile's list status and
+  progress. OK replaces the page with the chosen entry's, on the same tab, focused on it in the
+  row; the tab bar no longer takes focus on such a page.
+- Tests in `tests/anime-seasons.test.ts`; doc in `docs/seasons.md`.
+
+## 2026-11 (episode progress: retried "watched" saves)
+
+- **Completion save queue** (`src/lib/player/completion-save-queue.ts`, `completion-save.ts`,
+  `src/lib/player/use-continuity-sync.ts`, mounted in `app/(app)/_layout.tsx`): the 85 %
+  "watched" save counts as done only after the server confirms it. A failed save is retried
+  with backoff, again when the player is left or the app goes to the background, and on the
+  next start from a queue persisted per server and profile; one request at a time per episode.
+- Tests in `tests/completion-save-queue.test.ts`; doc in `docs/episode-progress.md`.
+
+## 2026-11 (direct play: faster start)
+
+- **Header read** (`src/lib/player/mkv/mkv-demux.ts`): the first read is 256 KiB, the Cues are
+  read (512 KiB) as soon as the SeekHead names them, in parallel with one 64 KiB read past the
+  attachments, and every read is kept so no range is read twice (3 requests in 2 round trips
+  instead of 7 sequential ones on a typical WEB-DL). `readMkvIndex` reports its steps.
+- **Readers** (`src/lib/player/direct-play-readers.ts`, `direct-play-session.ts`): the header
+  is read without the 1 s pacing; the subtitle and font reads (paced as before) wait for the
+  first frame, and the fonts no longer wait a fixed 4 s.
+- **Startup timings** (`src/lib/player/direct-play-startup.ts`, `direct-play-diagnostics.ts`,
+  `session.ts`, `types.ts`): when the link arrived, each header step, the `<video>`'s
+  loadstart/loadedmetadata/canplay/playing and first `timeupdate`, and the first subtitle
+  lines and fonts, in Playback stats and one log line per start.
+- Tests in `tests/direct-play-startup.test.ts` and `tests/direct-play-startup-timing.test.ts`;
+  doc in `docs/direct-play.md` and `webos/README.md`.
+
+## 2026-11 (episode progress: marking episodes watched)
+
+- **Watched at the credits** (`src/lib/player/mark-watched.ts`, `use-continuity-sync.ts`): the
+  automatic save happens when playback reaches the ending credits (ED from chapters or AniSkip,
+  trusted only in the last 30 % of the runtime) or 85 %, whichever comes first;
+  leaving earlier never marks the episode.
+- **"Mark as watched" choices** (`src/lib/player/mark-watched.ts`,
+  `src/components/features/player/hooks/use-mark-watched-prompt.ts`,
+  `src/components/tv/tv-mark-watched-card.tsx`, a few lines in `app/(app)/(media)/player.tsx`,
+  `markCompleted` in `use-continuity-sync.ts`): "Next episode" before the credits and 85 % offers "Mark
+  as watched and continue" / "Continue without marking" (focused by default).
+- **Watched eye in the player** (`src/components/features/player/hooks/use-player-watched-eye.ts`,
+  a button and `checked` / `tint` props on `TVRoundControl` in `tv-player-controls.tsx`,
+  `setUserWatchedChoice` / `cancelCompletion` in `use-continuity-sync.ts`, `cancel` in
+  `completion-save-queue.ts`, `saveEpisodeProgress` resolving with the result): marks or unmarks
+  the playing episode; the automatic save respects that choice.
+- **Watched eye** (`src/components/tv/tv-watched-eye.tsx`, `tv-watched-eye-layout.ts`, used by
+  the anime page and the torrent and online stream episode lists; a `trailingInset` prop on
+  `tv-episode-card.tsx`): an eye at the end of each episode's title line shows and toggles
+  watched / unwatched. `src/lib/webos/spatial-navigation.ts` gets "satellites"
+  (`registerFocusSatellite`, `satellitePlan`): the eye is reached with Down from its card, Up
+  returns, Left / Right move between eyes, and nothing else lands on it. `rankCandidates` is
+  exported for the test (and the module imports its helpers with `.ts` extensions so node can
+  load it).
+- **Continue watching actions** (`src/components/tv/tv-episode-actions.tsx`, an `actions` prop
+  on `tv-episode-card.tsx` set by `tv-continue-card.tsx`, mounted in `app/(app)/_layout.tsx`):
+  hold OK or the yellow key to mark the episode watched without playing it.
+- Tests in `tests/mark-watched.test.ts` and `tests/completion-save-queue.test.ts`; docs in
+  `docs/episode-progress.md`, `docs/remote-and-navigation.md`, `docs/direct-play.md` and
+  `webos/README.md`.
+
+## 2026-12 (direct play: subtitles from the first frame)
+
+- **First subtitle lines before play** (`src/lib/player/direct-play-first-subtitles.ts`,
+  `direct-play-session.ts`): right after the header, while the `<video>` loads, the shown
+  track's lines of the first 20 s from the start position (the beginning or the resume point)
+  are read with the header's unpaced reader, in at most 8 small reads, plus the fonts when the
+  set is 8 MiB or less. Only with subtitles on and a text track to show. A stream from Continue
+  watching starts at the watch history's resume point (`directPlayStartSec`, passed from
+  `web-playback-plan.web.ts`), so the lines are read there and the `<video>` starts there.
+- **Subtitle extractor** (`src/lib/player/mkv/subtitle-extractor.ts`): `readWindow` reads the
+  blocks of a time window with a given reader; the usual reads wait for it, so nothing is read
+  twice.
+- **Web player** (`modules/expo-mpv-player/src/web/start-hold.ts`, `web-video-player.ts`,
+  `MpvPlayer.types.ts`; `src/lib/player/types.ts`, `use-mpv-player.ts`): a source's
+  `startHold` holds play() until it is ready, at most 1.5 s after `canplay` (4 s when no
+  `canplay` comes); the viewer's own play or pause ends the hold. `modules/expo-mpv-player` is under the
+  MPL-2.0: the changed files and the new `start-hold.ts` stay MPL-2.0.
+- **Startup timings** (`src/lib/player/direct-play-startup.ts`): Playback stats and the log line
+  show `first subtitles ready X ms (waited Y ms / cap Z ms)`.
+- Tests in `tests/direct-play-first-subtitles.test.ts` and
+  `tests/direct-play-startup-timing.test.ts`; doc in `docs/direct-play.md` and `webos/README.md`.
+
+## 2026-12 (time zone setting)
+
+- **Settings → General → Time zone** (`src/components/tv/tv-settings-screen.tsx`, new
+  `tv-time-zone-screen.tsx` and route `app/(app)/tv-time-zone.tsx`): *Automatic* (the TV's
+  zone, shown with its offset) or a zone from a list (suggested zones, then by region).
+- **One time zone for every time** (new `src/lib/time-zone.ts` and `use-app-time-zone.ts`):
+  the profile's choice, then the build option `EXPO_PUBLIC_TV_TIME_ZONE`, then the TV's zone;
+  unknown zones are skipped. It replaces the build-option constants in `tv-continue-card.tsx`,
+  `tv-schedule-screen.tsx` and `app/(app)/(media)/player.tsx` (the Up next airing note).
+- **Player preferences** (`src/lib/player/player-preferences.ts`, `player-prefs-sync.ts`,
+  `src/api/generated/types.ts`): a synced `timeZone` preference, saved in a request of its own
+  for older servers; the player screen's preference hook saves only the keys it changes, so its
+  copy never undoes a change saved elsewhere.
+- Tests in `tests/time-zone.test.ts` and `tests/player-prefs-sync.test.ts`; docs in
+  `docs/home-and-schedule.md`, `docs/profiles.md`, `docs/episode-tags.md`,
+  `docs/building-webos.md` and `webos/README.md`.
+
 ## GPL-3.0 compliance checklist
 
 - [x] **Prominent modification notices with dates (§5a):** this file, `NOTICE`, the README's

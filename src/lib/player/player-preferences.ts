@@ -72,6 +72,12 @@ export type PlayerPreferences = {
      * positioning) rather than as plain text lines. mpv always uses libass.
      */
     assRendering: boolean
+    /**
+     * Garceslab Anime: the time zone of the Schedule and airing times, an IANA
+     * name, or "" for Automatic (the build's zone, else the TV's). See
+     * src/lib/time-zone.ts. Synced with the profile.
+     */
+    timeZone: string
 }
 
 const DEFAULTS: PlayerPreferences = {
@@ -100,6 +106,7 @@ const DEFAULTS: PlayerPreferences = {
     androidVideoOutput: "gpu-next",
     showStats: false,
     assRendering: true,
+    timeZone: "",
 }
 
 const STORAGE_KEY = "player-prefs"
@@ -178,7 +185,9 @@ export function usePlayerPreferences() {
     const updatePrefs = React.useCallback((update: Partial<PlayerPreferences>) => {
         setPrefsState((prev: PlayerPreferences) => {
             const next = { ...prev, ...update }
-            setPlayerPreferences(next)
+            // Garceslab Anime: only the changed keys, so this screen's older copy
+            // never undoes a change saved elsewhere (the profile sync, Settings → Time zone).
+            setPlayerPreferences(update)
             return next
         })
     }, [])

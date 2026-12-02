@@ -141,7 +141,7 @@ before the library lists:
   these streams it can be a few seconds early, and a position under ~4 s restarts at 0:00.
 - **Next episodes.** A show in *Currently watching* that is still airing and whose
   AniList progress is its last aired episode gets an *Upcoming* card at the end of
-  *Continue watching*: "Next: Episode 8", when it airs in the TV's time zone and a
+  *Continue watching*: "Next: Episode 8", when it airs in your time zone and a
   countdown ("Mon, Nov 30, 9:30 AM (in 6 days)"), soonest first. OK opens the show.
   When the airing time passes, the card turns into a *New episode* card that plays the
   episode like the cards before it, and the library is reloaded so the server's own
@@ -150,9 +150,11 @@ before the library lists:
   the show's page says the episode isn't available to stream yet, or auto-select finds
   nothing. The times come from AniList's `nextAiringEpisode`, which the library already
   has. (The phone schedule screen isn't part of the TV app, so the cards are here.)
-  The times use the TV's time zone (Settings › General › Time & Date). The app can't
-  read the TV's setting other than through the browser, so for a TV whose zone is set
-  wrong, build with `EXPO_PUBLIC_TV_TIME_ZONE=Europe/Madrid` (any IANA name).
+  The times use the app's **Settings → General → Time zone**: *Automatic* is the TV's
+  zone (Settings › General › Time & Date on the TV, which only offers its country's
+  zones), shown with its offset so a wrong one is visible; any zone can be picked
+  instead, per profile ([docs/home-and-schedule.md](../docs/home-and-schedule.md#time-zone)).
+  The build option `EXPO_PUBLIC_TV_TIME_ZONE` still sets what *Automatic* uses.
 
 Trending is the same AniList query as Discover's first row (fetched through the server),
 so the two screens share one result. If AniList fails, the start screen just leaves the
@@ -402,12 +404,19 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   position goes to the server's watch history before the player closes.
 - **Up next, Netflix-style.** With *Auto next episode* on, a small card comes up in the
   bottom-right corner while the episode keeps playing (nothing is dimmed): when the ending
-  starts (the ED from the file's chapters or AniSkip, if it starts in the last three minutes)
-  or in the last 20 seconds. It shows the next episode's art, name and tag, what *Skip filler
+  starts (the ED from the file's chapters or AniSkip, if it starts in the last three minutes),
+  else when a next-episode Preview chapter starts, else in the last 90 seconds (the credits);
+  never in the first half or during the opening, and only when the next episode has aired
+  (an airing show is checked against its airing schedule; otherwise a non-focusable note in
+  the same corner says when it airs, e.g. "Episode 1128 airs Sun, Dec 7, 9:30 AM", in the
+  Schedule's time zone). It shows the next episode's art, name and tag, what *Skip filler
   and recaps* skips, and a *Next episode* button that fills up over 15 seconds and then plays
   it. *Watch credits* (or Back) hides it until the episode ends, when it comes back with a
   10-second countdown; *Cancel* (or Back) there stops it for this episode. Pausing hides the
-  card. With *Auto skip OP / ED* on, only the last 20 seconds count. The early-skip prompts
+  card. With *Auto skip OP / ED* on, the ED doesn't count. Chapter names are matched
+  tolerantly (Intro/Opening/OP1, Outro/Ending/ED 2/Staff Credits, Preview, and Spanish,
+  French, German, Portuguese and Japanese names) for the Skip intro / Skip ending buttons
+  too; see [docs/episode-tags.md](../docs/episode-tags.md#chapter-names). The early-skip prompts
   ("Play next episode?", "Choose next episode source?" and the previous-episode ones) use the
   same corner card without a countdown.
 - **Next episode stays in the player.** For an auto-selected or previous-batch torrent or
@@ -457,6 +466,9 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   passing the position, the seek that follows and the fallback, not the speed-up.
 - **Audio tracks** can be switched when the TV exposes them, which webOS does (since
   webOS 3). A track the TV plays silently is left on its own (see FLAC audio).
+  The profile's preferred audio language is switched to as the tracks become known (the
+  TV lists them after the subtitles, sometimes one by one) and again once playback is
+  ready; see [docs/audio-tracks.md](../docs/audio-tracks.md). *Not verified on a TV yet.*
 - **Subtitles** are drawn by the app.
   - **ASS/SSA** are drawn by libass, as mpv does on the other builds: fonts (the ones the
     file carries, from the server), styling, signs, positioning and animation. libass runs
@@ -610,7 +622,7 @@ transcoding.
 - **Schedule.** The nav bar's *Schedule* tab is the web's release calendar as a week
   grid: seven day columns, Monday to Sunday like the web, today outlined in lilac, each
   day listing its episodes with a small cover (AniList's `medium` size), the airing time
-  in the TV's time zone (or `EXPO_PUBLIC_TV_TIME_ZONE`), the title, the episode and
+  in the app's time zone (Settings → Time zone), the title, the episode and
   whether it has aired or been watched. *Previous week*, *This week* and *Next week* move
   up to four weeks either way. (The web shows a month; at TV distance a month's cells
   would only fit a line of text per episode, so the TV shows a week that fills the
@@ -752,7 +764,12 @@ build.
   without starting its direct stream. When all slots are taken the episode card says
   *"All 3 viewing slots are in use (Ana, Bob and Carl). Try again when someone stops
   watching."*
-- **Video:** the link goes straight into the TV's `<video>`.
+- **Video:** the link goes straight into the TV's `<video>` once the file's header is read
+  (3 unpaced requests in 2 round trips). With subtitles on, the shown track's lines of the
+  first 20 s are read while the `<video>` loads and play waits for them, at most 1.5 s after
+  the video could start; the other subtitle and font reads come after the first frame.
+  Playback stats show how long each step of the start took (see *How fast a stream starts* in
+  [docs/direct-play.md](../docs/direct-play.md)).
 - **Subtitles:** read on the TV from the MKV with HTTP Range requests
   (`src/lib/player/mkv/`): the header (Tracks, Cues) first, then only the subtitle blocks.
   TorBox's CDN answers **429** to a client that sends many requests while its `<video>`
@@ -760,13 +777,16 @@ build.
   merged into one read when less than 2 MiB lies between them (at most 6 MiB a read), one
   request at a time and at least 1 s apart (`EXPO_PUBLIC_DIRECT_PLAY_MIN_GAP_MS` at build
   time changes the gap). The lines from the playhead up to 90 s ahead come first; the rest
-  of the file follows in the background (2 s between reads), which stops while the video
-  buffers or seeks. A 429 or 503 waits for Retry-After (when the CDN lets the page read
+  of the file follows in the background (2 s between reads), forward to the end and then
+  back from the playhead to the start, merged the same way, so a resume mid-file costs
+  about as many reads as a start at 0. The background stops while the video buffers or
+  seeks. A 429 or 503 waits for Retry-After (when the CDN lets the page read
   it) or 2 s, 4 s, … up to 60 s and tries again quietly; reading only gives up, with the
   dialog below, after several failures in a row **and** with no lines near the playhead.
   Without Cues for the subtitle blocks, the file is read in 4 MiB chunks a minute ahead of
-  playback (a second download, paced to playback). Fonts (the Attachments element) are
-  read in a few large reads after the first subtitle reads. ASS is drawn with
+  playback (a second download, paced to playback). Subtitle and font reads start at the first
+  frame; fonts (the Attachments element) are read in a few large reads right after the
+  playhead's subtitle read. ASS is drawn with
   JASSUB/libass with the file's fonts, SRT as text. Image subtitles (PGS) are not read.
 - **CORS:** the reads use `fetch` first. If the CDN doesn't allow the app's origin, the
   ranges go through the app's JS service (`range` method), never the video (the test
@@ -775,7 +795,7 @@ build.
   `<video>`'s `audioTracks`.
 - **Progress:** reported per profile as the native apps do it (manual tracking, which
   marks the anime as watching, continuity every 15 s, the episode marked watched at
-  85 %). Leaving the player frees the TV's viewing slot.
+  its ending credits or 85 %, whichever comes first). Leaving the player frees the TV's viewing slot.
 - **Failures retry direct play first:** if the TV can't play the link, or can't read the
   file's header, it asks the server for a fresh link to the same release and file (no
   auto-select again; links expire and CDN nodes fail) and plays it directly again, up to
