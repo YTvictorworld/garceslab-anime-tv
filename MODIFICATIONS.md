@@ -37,7 +37,6 @@ file (MPL-2.0, Exhibit A allows the notice in a LICENSE file of the directory). 
 a file of an MPL-2.0 module, add it to this table. To check the list:
 `git diff --stat 0df9c6d HEAD -- modules/expo-mpv-player modules/expo-download-manager`.
 
-## 2026-11 (base, phase 0)
 ## Changes
 
 Each change has its own file in [modifications/](modifications/README.md), in a folder per topic,
