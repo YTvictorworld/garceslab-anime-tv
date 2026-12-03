@@ -1,0 +1,5 @@
+// path: src/platform/webos/remote.ts
+// expect: layers/shared-imports
+import { usePlayback } from "@/features/player"
+
+export const onKey = () => usePlayback()

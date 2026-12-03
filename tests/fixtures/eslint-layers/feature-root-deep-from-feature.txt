@@ -1,0 +1,5 @@
+// path: src/features/home/presentation/home-screen.tsx
+// expect: layers/feature-root
+import type { Track } from "@/features/player/domain/tracks"
+
+export const firstTrack = (tracks: Track[]) => tracks[0]

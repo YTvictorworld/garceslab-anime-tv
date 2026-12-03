@@ -1,0 +1,5 @@
+// path: src/features/player/domain/resume.ts
+// expect: layers/domain-imports
+import type { Anime_Episode } from "@/api/generated/types"
+
+export const episodeNumber = (episode: Anime_Episode) => episode.episodeNumber

@@ -1,0 +1,3 @@
+// path: src/features/home/presentation/home-screen.tsx
+// expect: layers/relative-escape
+export const loadPlayer = () => import("../../player/presentation/player-screen")

@@ -1,0 +1,7 @@
+// path: src/lib/player/session.ts
+// expect: none
+import { isWebOS } from "../webos/runtime"
+import { buildSeaQuery } from "@/api/client/requests"
+import React from "react"
+
+export const useSession = () => React.useMemo(() => isWebOS() && buildSeaQuery, [])

@@ -1,0 +1,5 @@
+// path: src/shared/ui/card.tsx
+// expect: layers/shared-imports
+import { usePlayback } from "@/features/player"
+
+export const Card = () => usePlayback()

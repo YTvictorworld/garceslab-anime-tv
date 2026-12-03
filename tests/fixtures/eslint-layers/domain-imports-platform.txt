@@ -1,0 +1,5 @@
+// path: src/features/player/domain/resume.ts
+// expect: layers/domain-imports
+import { isWebOS } from "@/platform/webos/runtime"
+
+export const resumeOn = () => isWebOS()

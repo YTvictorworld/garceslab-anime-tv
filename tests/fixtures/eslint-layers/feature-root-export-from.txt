@@ -1,0 +1,3 @@
+// path: src/features/home/index.ts
+// expect: layers/feature-root
+export * from "@/features/player/contracts/playback"

@@ -1,0 +1,6 @@
+// path: src/features/player/domain/resume.ts
+// expect: layers/domain-imports
+// eslint-disable-next-line layers/domain-imports
+import React from "react"
+
+export const useResume = () => React.useState(0)
