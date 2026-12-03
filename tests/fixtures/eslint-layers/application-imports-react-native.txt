@@ -1,0 +1,5 @@
+// path: src/features/player/application/start-playback.ts
+// expect: layers/application-imports
+import { Platform } from "react-native"
+
+export const startPlayback = () => Platform.OS

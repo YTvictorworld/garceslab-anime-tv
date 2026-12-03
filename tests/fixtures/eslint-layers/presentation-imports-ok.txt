@@ -1,0 +1,8 @@
+// path: src/features/player/presentation/player-screen.tsx
+// expect: none
+import { usePlayback } from "../application/use-playback"
+import { onRemoteKey } from "@/platform/webos/remote"
+import { Card } from "@/shared/ui/card"
+import { View } from "react-native"
+
+export const PlayerScreen = () => <View>{usePlayback() && onRemoteKey && <Card />}</View>

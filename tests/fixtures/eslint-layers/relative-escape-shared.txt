@@ -1,0 +1,5 @@
+// path: src/shared/ui/card.tsx
+// expect: layers/relative-escape
+import { logger } from "../../lib/utils/logger"
+
+export const Card = () => logger

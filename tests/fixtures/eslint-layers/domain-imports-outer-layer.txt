@@ -1,0 +1,5 @@
+// path: src/features/player/domain/resume.ts
+// expect: layers/domain-imports
+import { progressStore } from "../infrastructure/progress-store"
+
+export const saved = () => progressStore.get()

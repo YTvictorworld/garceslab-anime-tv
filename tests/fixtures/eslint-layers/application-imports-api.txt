@@ -1,0 +1,5 @@
+// path: src/features/player/application/start-playback.ts
+// expect: layers/application-imports
+import { buildSeaQuery } from "@/api/client/requests"
+
+export const startPlayback = () => buildSeaQuery

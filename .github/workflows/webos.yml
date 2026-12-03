@@ -38,6 +38,18 @@ jobs:
       # When the GA Test workflow (ga-test.yml) builds the side-by-side test .ipk.
       - name: GA Test rules (ga-test-check_test.sh)
         run: bash .github/scripts/ga-test-check_test.sh
+      # The folder rules of the refactor (ESLint, docs/folder-rules.md). Their list of inherited
+      # exceptions can only shrink: on a pull request, no entry may be added compared with the
+      # base branch.
+      - name: Folder rules (npm run lint)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          npm run lint
+          if [ -n "$BASE_REF" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE_REF"
+            node tools/eslint-exceptions-check.mjs --base FETCH_HEAD
+          fi
       # EXPO_PUBLIC_TV_TIME_ZONE is a local build option and is not set here:
       # the app uses the TV's own time zone.
       - run: npm run build:webos

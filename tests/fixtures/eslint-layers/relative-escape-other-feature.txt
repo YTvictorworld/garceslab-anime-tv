@@ -1,0 +1,5 @@
+// path: src/features/home/presentation/home-screen.tsx
+// expect: layers/relative-escape
+import { usePlayback } from "../../player"
+
+export const HomeScreen = () => usePlayback()

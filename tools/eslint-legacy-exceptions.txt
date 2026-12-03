@@ -1,0 +1,15 @@
+# Inherited exceptions of the folder rules (docs/folder-rules.md, refactor plan §7.3).
+#
+# Code that already broke a rule when the rules were added (T-05). The list can only shrink:
+#   - when a listed file no longer breaks its rule (or is gone), `npm run lint` fails until the
+#     line is deleted (tools/eslint-exceptions-check.mjs);
+#   - CI fails a pull request that adds a line (tools/eslint-exceptions-check.mjs --base);
+#   - code that moves into src/features, src/shared, src/platform or src/composition keeps no
+#     exception: fix it while moving it.
+#
+# Format: <rule> <file>, one per line, sorted. Rules: feature-root, shared-imports,
+# domain-imports, application-imports, contracts-imports, presentation-imports,
+# infrastructure-imports, relative-escape.
+#
+# Empty when the rules were added: they apply to folders that don't exist yet, and no file
+# imports the inside of a feature (@/features/<name>/...).

@@ -37,6 +37,7 @@
     "modifications:check": "node ./tools/modifications-index.mjs --check",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/*.test.ts",
     "fix": "npx expo install --fix",
+    "lint": "eslint --quiet app src && node ./tools/eslint-exceptions-check.mjs",
     "ios": "EXPO_OFFLINE=1 expo start -c --ios",
     "clean": "rm -rf .expo node_modules"
   },
@@ -127,9 +128,11 @@
     "@types/lodash": "^4.17.26",
     "@types/node": "^26.6.5",
     "@types/react": "~19.3.0",
+    "@typescript-eslint/parser": "8.73.0",
     "core-js": "^3.50.0",
     "core-js-compat": "^3.50.0",
     "esbuild": "^0.28.2",
+    "eslint": "10.15.0",
     "lightningcss": "^1.33.0",
     "typescript": "~6.0.3",
     "ws": "^7.5.13"
