@@ -35,7 +35,7 @@ It is published only for self-hosting with LG webOS TVs: there is no hosted serv
 | [../tizen/README.md](../tizen/README.md) | Samsung Tizen build (untested on a TV) |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Issue first, the pull request checklist and the "(WIP)" rule, squash merges and Conventional Commit PR titles that users understand, running the checks |
 | [../AGENTS.md](../AGENTS.md) | Guide for AI coding agents: layout, commands, checks, screenshots, privacy |
-| [../MODIFICATIONS.md](../MODIFICATIONS.md) | Every change compared with Seanime Tenji 0.4.0, with dates (GPL-3.0 §5a) |
+| [../MODIFICATIONS.md](../MODIFICATIONS.md) | Every change compared with Seanime Tenji 0.4.0, with dates (GPL-3.0 §5a): an index of [../modifications/](../modifications/README.md), one file per change, which says how to add one |
 | [../LICENSES.md](../LICENSES.md) and [../NOTICE](../NOTICE) | Licences of the app and its modules, third-party data |
 
 Screenshots used by the docs are in [images/](images/). They come from test setups with made-up

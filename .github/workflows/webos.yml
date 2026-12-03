@@ -23,6 +23,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      # The index of MODIFICATIONS.md matches modifications/ (modifications/README.md).
+      # No dependencies, so it runs before npm ci and fails fast.
+      - name: MODIFICATIONS.md index (modifications:check)
+        run: npm run modifications:check
       - run: npm ci --no-fund
       - run: npm test
       # The rules of the release workflow (release.yml), see docs/releasing.md.

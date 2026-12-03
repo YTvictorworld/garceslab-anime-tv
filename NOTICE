@@ -16,7 +16,8 @@ The app and these modifications are distributed under the GNU General Public
 License, version 3 (see LICENSE). The native modules listed in LICENSES.md are
 under the Mozilla Public License 2.0 and keep that license. No additional
 restrictions apply. The modifications and their dates are listed in
-MODIFICATIONS.md (GPL-3.0, section 5a); the complete history is in the git log.
+MODIFICATIONS.md and, one file per change, in the modifications/ folder
+(GPL-3.0, section 5a); the complete history is in the git log.
 
 Episode tags (CANON, FILLER, RECAP on episode cards) show MyAnimeList
 (https://myanimelist.net) episode data that the Garceslab Anime server reads
