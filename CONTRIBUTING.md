@@ -63,7 +63,9 @@ it and tick it.
 - [ ] **Docs** updated in `./docs`.
 - [ ] **No secrets or private data** (IP addresses, server URLs, tokens, passwords, emails,
       real names) in code, commits or images.
-- [ ] `MODIFICATIONS.md` updated if the change modifies code that comes from Seanime Tenji.
+- [ ] **Modifications:** if the change modifies code that comes from Seanime Tenji, a file in
+      `modifications/<topic>/` describes it and the index in `MODIFICATIONS.md` is regenerated
+      (`npm run modifications:index`; see [modifications/README.md](modifications/README.md)).
 
 ### The "(WIP)" check
 
@@ -238,6 +240,7 @@ Garceslab Anime TV is derived from Seanime Tenji (© AlkindiX and contributors) 
 (© 5rahim and contributors) and is not our property. Keep every existing copyright and license
 notice; the native modules in [LICENSES.md](LICENSES.md) stay under the MPL-2.0. Code that comes
 from Seanime Tenji and is changed in a meaningful way gets an entry in
+[modifications/](modifications/README.md), one file per change, listed in the index of
 [MODIFICATIONS.md](MODIFICATIONS.md) (GPL-3.0 section 5a). By contributing you agree that your
 contribution is licensed under the GPL-3.0 (MPL-2.0 for those modules), like the rest of the
 project.

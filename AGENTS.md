@@ -3,7 +3,9 @@
 Garceslab Anime TV is the LG webOS app of Garceslab Anime, a self-hosted fork of Seanime. It is
 derived from **Seanime Tenji** (© AlkindiX and contributors, based on Seanime Tenji by 5rahim,
 GPL-3.0): the code is not our property, so keep every copyright and license notice and log
-meaningful changes in `MODIFICATIONS.md`. Its server is `garceslab-anime-server` (local profiles,
+meaningful changes as one file in `modifications/<topic>/` (template and rules in
+`modifications/README.md`; `MODIFICATIONS.md` keeps the notices and a generated index, refreshed
+with `npm run modifications:index`). Its server is `garceslab-anime-server` (local profiles,
 viewer sessions, episode tags, title index). Human guide: [CONTRIBUTING.md](CONTRIBUTING.md);
 feature docs: [docs/README.md](docs/README.md).
 
@@ -226,6 +228,7 @@ npm test                    # unit tests, incl. your regression test
 npx tsc --noEmit -p .       # only the known app/_layout.tsx TS2882 may remain
 npm run build:webos         # the .ipk must build
 bash .github/scripts/pr-ready_test.sh   # only if you changed the WIP rule
+npm run modifications:check   # if you added or changed a file in modifications/ (CI runs it too)
 bash .github/scripts/release-check_test.sh   # only if you changed release.yml or release-check.sh
 bash .github/scripts/ga-test-check_test.sh   # only if you changed ga-test.yml or ga-test-check.sh
 ```
