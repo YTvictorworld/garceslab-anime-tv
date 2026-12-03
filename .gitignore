@@ -102,6 +102,7 @@ scripts/
 tools/*
 !tools/update-anilist-tags.mjs
 !tools/debug-log-receiver.mjs
+!tools/modifications-index.mjs
 .*/
 !.github/
 .github/*

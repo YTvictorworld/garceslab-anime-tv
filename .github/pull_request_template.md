@@ -47,4 +47,4 @@ Commands you ran, and what you checked by hand (desktop Chromium at 1920×1080, 
   - [ ] Not tested on a real TV: `needs-tv-test` label added and `@YTvictorworld` mentioned in "Real-TV test" above to ask for a test.
 - [ ] Docs updated in `./docs` (and the index in `docs/README.md` for a new doc; `webos/README.md` if webOS behaviour changed).
 - [ ] No secrets or private data (IPs, server URLs, tokens, emails, real names) in code, commits or screenshots.
-- [ ] `MODIFICATIONS.md` updated if the change modifies code that comes from Seanime Tenji.
+- [ ] If the change modifies code that comes from Seanime Tenji: a file in `modifications/<topic>/` describes it and the `MODIFICATIONS.md` index is regenerated (`npm run modifications:index`, see `modifications/README.md`).

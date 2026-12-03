@@ -196,7 +196,8 @@ move to its own id.
 - [AGENTS.md](AGENTS.md): guide for AI coding agents.
 - [webos/README.md](webos/README.md): the full webOS reference (playback, formats, relay
   service, what is not yet verified on a TV).
-- [MODIFICATIONS.md](MODIFICATIONS.md): every change compared with Seanime Tenji, with dates.
+- [MODIFICATIONS.md](MODIFICATIONS.md): every change compared with Seanime Tenji, with dates; each
+  change is a file in [modifications/](modifications/README.md), which also says how to add one.
 
 ## Credits & License
 
