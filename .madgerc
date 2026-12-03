@@ -1,0 +1,4 @@
+{
+    "fileExtensions": ["ts", "tsx"],
+    "tsConfig": "tsconfig.json"
+}

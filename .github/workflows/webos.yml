@@ -29,6 +29,11 @@ jobs:
         run: npm run modifications:check
       - run: npm ci --no-fund
       - run: npm test
+      # No type errors and no import cycles between source files (docs/code-checks.md).
+      - name: Typecheck (tsc --noEmit)
+        run: npm run typecheck
+      - name: Import cycles (madge --circular)
+        run: npm run cycles:check
       # The rules of the release workflow (release.yml), see docs/releasing.md.
       - name: Release rules (release-check_test.sh)
         run: bash .github/scripts/release-check_test.sh

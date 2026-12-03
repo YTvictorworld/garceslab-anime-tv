@@ -35,6 +35,8 @@
     "debug:logs": "node ./tools/debug-log-receiver.mjs",
     "modifications:index": "node ./tools/modifications-index.mjs",
     "modifications:check": "node ./tools/modifications-index.mjs --check",
+    "typecheck": "tsc --noEmit -p .",
+    "cycles:check": "madge --circular app src modules",
     "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/*.test.ts",
     "fix": "npx expo install --fix",
     "ios": "EXPO_OFFLINE=1 expo start -c --ios",
@@ -131,6 +133,7 @@
     "core-js-compat": "^3.50.0",
     "esbuild": "^0.28.2",
     "lightningcss": "^1.33.0",
+    "madge": "8.0.0",
     "typescript": "~6.0.3",
     "ws": "^7.5.13"
   },
