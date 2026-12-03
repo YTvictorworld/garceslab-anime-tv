@@ -110,11 +110,12 @@ npm run serve:webos         # serves dist/webos/app on :8090 for a desktop brows
 npm run build:tizen         # -> dist/tizen/app/ and dist/tizen/SeanimeTenji_<v>.wgt (unsigned; same export steps)
 npm run serve:tizen         # serves dist/tizen/app on :8090
 npm run dev:webos           # dev server on :8083 (TV UI in Chrome at 1920x1080; arrows/Enter/Esc = remote)
+npm run lint                # ESLint, folder rules only (docs/folder-rules.md); CI runs it
 ```
 
 In a browser, set the viewport to 1920x1080 and point the app at a server (the saved
-URL is `localStorage["seanime-mobile\\sea-server-url"]`, JSON-encoded). There is no lint
-script; match the surrounding style.
+URL is `localStorage["seanime-mobile\\sea-server-url"]`, JSON-encoded). `npm run lint` checks
+only the folder rules, not style; match the surrounding style.
 
 ## Conventions
 
@@ -228,6 +229,7 @@ npm test                    # unit tests, incl. your regression test
 npx tsc --noEmit -p .       # only the known app/_layout.tsx TS2882 may remain
 npm run build:webos         # the .ipk must build
 bash .github/scripts/pr-ready_test.sh   # only if you changed the WIP rule
+npm run lint                # the folder rules; never add a line to tools/eslint-legacy-exceptions.txt
 npm run modifications:check   # if you added or changed a file in modifications/ (CI runs it too)
 bash .github/scripts/release-check_test.sh   # only if you changed release.yml or release-check.sh
 bash .github/scripts/ga-test-check_test.sh   # only if you changed ga-test.yml or ga-test-check.sh
