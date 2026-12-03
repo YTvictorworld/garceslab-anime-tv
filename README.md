@@ -232,8 +232,9 @@ full git history is kept, so every upstream commit keeps its author.
 
 The modifications made by the Garceslab Anime contributors are distributed under the same
 licenses: the [GNU General Public License v3.0](LICENSE) for the app, and the Mozilla Public
-License 2.0 for the native modules that use it (listed in [LICENSES.md](LICENSES.md); none has
-been modified so far), with no additional restrictions. The modifications and their dates are
+License 2.0 for the native modules that use it (listed in [LICENSES.md](LICENSES.md); the files
+changed in `modules/expo-mpv-player` are listed in [MODIFICATIONS.md](MODIFICATIONS.md#modified-mpl-20-files)
+and stay under the MPL-2.0), with no additional restrictions. The modifications and their dates are
 listed in [MODIFICATIONS.md](MODIFICATIONS.md); see also [NOTICE](NOTICE).
 
 "Seanime" and "Seanime Tenji", and their logos, belong to their respective owners and are used

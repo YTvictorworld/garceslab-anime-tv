@@ -238,7 +238,9 @@ reviewer.
 
 Garceslab Anime TV is derived from Seanime Tenji (© AlkindiX and contributors) and Seanime
 (© 5rahim and contributors) and is not our property. Keep every existing copyright and license
-notice; the native modules in [LICENSES.md](LICENSES.md) stay under the MPL-2.0. Code that comes
+notice; the native modules in [LICENSES.md](LICENSES.md) stay under the MPL-2.0, and a file you
+change in one of them is added to the "Modified MPL-2.0 files" table of
+[MODIFICATIONS.md](MODIFICATIONS.md#modified-mpl-20-files). Code that comes
 from Seanime Tenji and is changed in a meaningful way gets an entry in
 [modifications/](modifications/README.md), one file per change, listed in the index of
 [MODIFICATIONS.md](MODIFICATIONS.md) (GPL-3.0 section 5a). By contributing you agree that your
