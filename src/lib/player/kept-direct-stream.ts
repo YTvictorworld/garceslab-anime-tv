@@ -3,7 +3,7 @@ import type { NativePlayer_StreamType } from "@/api/generated/types"
 import { logger } from "@/lib/utils/logger"
 import React from "react"
 import { Platform } from "react-native"
-import type { DirectStreamSession } from "./direct-stream"
+import type { DirectStreamSession } from "./direct-stream-session"
 import { classifyKeptStreamProbe, createKeptStreamStore, type KeptStream, type KeptStreamEnd, type KeptStreamProbe } from "./kept-stream"
 import type { MobilePlaybackSource } from "./types"
 
