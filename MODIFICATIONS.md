@@ -78,10 +78,14 @@ with its date and the files it touched. This index is generated from those files
 
 - 2026-11 · [Direct play starts faster (#55)](modifications/player/2026-11-direct-play-faster-start.md)
 - 2026-11 · [Up next card for airing shows, and chapter names (#42)](modifications/player/2026-11-up-next-card-and-chapter-names.md)
+- 2026-11 · [Direct play of debrid streams: MKV subtitle reader and test build (direct play, phase 1.5)](modifications/player/2026-11-direct-play-phase-1-5-test-build.md)
 
 ### profiles
 
+- 2026-11 · [Favourite button on the anime page and favourites in My Lists (profiles, phase 3)](modifications/profiles/2026-11-profiles-phase-3-favourites.md)
 - 2026-11 · [Player preferences per profile, avatars and app texts (profiles, phase 4)](modifications/profiles/2026-11-profiles-phase-4-polish.md)
+- 2026-11 · [Profiles on the TV: "Who's watching?", PIN, creating, editing and switching profiles (profiles, phase 1)](modifications/profiles/2026-11-profiles-phase-1-whos-watching.md)
+- 2026-11 · [Up to three TVs watching at once: debrid streams play directly by default (profiles, phase 2)](modifications/profiles/2026-11-profiles-phase-2-direct-play-by-default.md)
 
 ### subtitles-and-audio
 
