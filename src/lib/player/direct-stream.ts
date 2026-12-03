@@ -4,14 +4,16 @@ import { sendWsMessage, subscribeWsMessage } from "@/api/components/websocket-hu
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { MKVParser_Metadata, NativePlayer_PlaybackInfo } from "@/api/generated/types"
 import { logger } from "@/lib/utils/logger"
-import type { MpvChapter, MpvMediaEvent, MpvStreamedSubtitleLine, MpvStreamedSubtitles } from "expo-mpv-player"
+import type { MpvChapter, MpvMediaEvent, MpvStreamedSubtitleLine } from "expo-mpv-player"
 import { Platform } from "react-native"
 import { takeDirectPlayForDebridStart } from "./direct-play-mode"
 import { eventsOf, newLines, streamedSubtitleTracks, toLines } from "./direct-stream-format"
+import type { DirectStreamSession } from "./direct-stream-session"
 import { probeStreamUrl } from "./kept-direct-stream"
 import type { MobilePlaybackSource } from "./types"
 
 export { describeStreamCodecs, type StreamCodecs } from "./direct-stream-format"
+export type { DirectStreamSession } from "./direct-stream-session"
 
 /**
  * Seanime's direct stream (the "nativeplayer" playback type), which the web
@@ -112,33 +114,6 @@ async function stopStreamOverHttp(source: MobilePlaybackSource, playbackType: st
         data: debrid ? {} : undefined,
         muteError: true,
     }).catch(error => log.warning("Could not stop the stream over HTTP", error))
-}
-
-export type DirectStreamSession = {
-    playbackId: string
-    streamedSubtitles: MpvStreamedSubtitles
-    onMediaEvent: (event: MpvMediaEvent) => void
-    /** Seconds into the episode at the player's last event. */
-    position: () => number
-    /** The player reached the end of the episode. */
-    ended: () => boolean
-    /**
-     * A player shows the stream again after one left it (webOS keeps it
-     * running, see kept-direct-stream.ts): tells the server, and has it read
-     * the subtitles again from where the new player starts.
-     */
-    reattach: () => void
-    /**
-     * The player closed but the stream keeps running (webOS): gives up the
-     * server's player slot. The server follows one player and ignores every
-     * other device while that one stays connected, so a phone or another TV
-     * would get no subtitles and no progress while this TV shows a menu.
-     */
-    release: () => void
-    /** Tells the server the player is gone, which ends the stream. */
-    terminate: () => void
-    /** Stops following the stream without telling the server, which already ended it. */
-    forget: () => void
 }
 
 /**
