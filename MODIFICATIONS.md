@@ -3,9 +3,39 @@
 Garceslab Anime TV is a modified version of Seanime Tenji (GPL-3.0), derived from
 [AlkindiX/seanime-tv](https://github.com/AlkindiX/seanime-tv) at version 0.4.0 (commit
 `0df9c6d`). This file is the prominent notice of modifications required by section 5a of the
-GPL-3.0. Every change is also in the git history. No MPL-2.0 module has been modified.
+GPL-3.0. Every change is also in the git history. Some files of the MPL-2.0 module
+`modules/expo-mpv-player` have been modified; they are listed below and stay under the MPL-2.0.
 
 Maintained independently since 2026-11 by YTvictorworld.
+
+## Modified MPL-2.0 files
+
+Two native modules are under the MPL-2.0 ([LICENSES.md](LICENSES.md)).
+`modules/expo-download-manager` is unchanged since the fork point (`0df9c6d`). In
+`modules/expo-mpv-player` these files differ from it, all in the web (LG webOS) player:
+
+| File | Dates | Changed by |
+| --- | --- | --- |
+| `modules/expo-mpv-player/src/MpvPlayer.types.ts` | 2026-11-24, 2026-11-27, 2026-12-01 | direct play, phase 1.5 (merge `ada3a05`, no PR); #35; #59 |
+| `modules/expo-mpv-player/src/index.ts` | 2026-11-24, 2026-12-01 | direct play, phase 1.5; #59 |
+| `modules/expo-mpv-player/src/web/libass.ts` | 2026-11-24 | direct play, phase 1.5 |
+| `modules/expo-mpv-player/src/web/web-video-player.ts` | 2026-11-24, 2026-11-27, 2026-12-01 | direct play, phase 1.5; #35; #59 |
+| `modules/expo-mpv-player/src/web/start-hold.ts` (new) | 2026-12-01 | #59 |
+
+- **Phase 1.5 (2026-11-24):** fonts read from the file on the TV reach libass while playing
+  (`MpvFontData`, `LibassRenderer.addFonts`), and the player's "no metadata" warning no longer
+  logs the stream URL (debrid links carry the account's token).
+- **#35 (2026-11-27):** the MKV's forced flag on subtitle tracks (`forced`).
+- **#59 (2026-12-01):** `startHold`, which holds the start of playback until the first subtitle
+  lines are ready (new `start-hold.ts`).
+
+These files stay under the MPL-2.0, and their source is available in this repository. Their
+notices are intact: no copyright or license line was removed or changed. `src/index.ts` keeps
+its MPL-2.0 header; the other files had no header of their own in Seanime Tenji either, and they
+and the new `start-hold.ts` are covered by the module's [LICENSE](modules/expo-mpv-player/LICENSE)
+file (MPL-2.0, Exhibit A allows the notice in a LICENSE file of the directory). When you change
+a file of an MPL-2.0 module, add it to this table. To check the list:
+`git diff --stat 0df9c6d HEAD -- modules/expo-mpv-player modules/expo-download-manager`.
 
 ## 2026-11 (base, phase 0)
 
@@ -321,8 +351,9 @@ All for the LG webOS build:
 - [x] **Prominent modification notices with dates (§5a):** this file, `NOTICE`, the README's
       "Credits & License", and the git history (every change is a dated commit).
 - [x] **License files untouched:** `LICENSE` (GPL-3.0) and `LICENSES.md` (MPL-2.0 modules) are
-      unchanged, and so are the copyright and license notices in the sources. No MPL-2.0 file
-      has been modified; if one is, it stays MPL-2.0 and its source stays available here.
+      unchanged, and so are the copyright and license notices in the sources. The modified
+      MPL-2.0 files (see "Modified MPL-2.0 files" above) stay MPL-2.0 and their source stays
+      available here.
 - [x] **Same license, no additional restrictions.**
 - [ ] **Source for every `.ipk` we distribute (§6):** releases are built only from a version
       tag by `.github/workflows/release.yml`, and each GitHub Release links that tag's source.
