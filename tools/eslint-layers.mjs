@@ -89,7 +89,8 @@ export const LAYER_RULES = [
 ]
 
 // Folders whose files may use relative imports only inside themselves (layers/relative-escape).
-const SELF_CONTAINED = /^src\/(features\/[^/]+|shared|platform|composition)\//
+// Matched on the absolute path, so the rule works whatever directory ESLint runs from.
+const SELF_CONTAINED = /^(.*?\/)src\/(features\/[^/]+|shared|platform|composition)\//
 
 const relativeEscape = {
     meta: {
@@ -101,15 +102,16 @@ const relativeEscape = {
         },
     },
     create(context) {
-        const file = path.relative(context.cwd, context.filename).split(path.sep).join("/")
+        const file = path.resolve(context.physicalFilename).split(path.sep).join("/")
         const match = SELF_CONTAINED.exec(file)
         if (!match) return {}
-        const root = `src/${match[1]}`
+        const name = `src/${match[2]}`
+        const root = `${match[1]}${name}`
         const check = (node, source) => {
             if (typeof source !== "string" || !source.startsWith(".")) return
             const target = path.posix.normalize(path.posix.join(path.posix.dirname(file), source))
             if (target !== root && !target.startsWith(`${root}/`)) {
-                context.report({ node, messageId: "escape", data: { source, root } })
+                context.report({ node, messageId: "escape", data: { source, root: name } })
             }
         }
         const fromSource = node => node.source && check(node.source, node.source.value)
