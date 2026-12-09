@@ -1,4 +1,4 @@
-# Docs grouped by topic, with a generated index and a link check
+# Docs grouped by topic, with a generated index and a link check (#87)
 
 Date: 2026-12
 Files: `docs/`, `tools/docs-index.mjs`, `tools/links-check.mjs`, `tests/docs-index.test.ts`, `tests/links-check.test.ts`, `package.json`, `.gitignore`, `.github/workflows/webos.yml`, `.github/pull_request_template.md`, `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `webos/README.md`, `modifications/README.md`

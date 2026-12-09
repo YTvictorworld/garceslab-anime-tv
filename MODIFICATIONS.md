@@ -60,7 +60,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### docs-and-contributing
 
-- 2026-12 · [Docs grouped by topic, with a generated index and a link check](modifications/docs-and-contributing/2026-12-docs-by-topic.md)
+- 2026-12 · [Docs grouped by topic, with a generated index and a link check (#87)](modifications/docs-and-contributing/2026-12-docs-by-topic.md)
 - 2026-11 · [Documentation folder and contribution rules](modifications/docs-and-contributing/2026-11-documentation-and-contribution-rules.md)
 
 ### episode-progress
