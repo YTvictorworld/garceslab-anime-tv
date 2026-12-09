@@ -1,4 +1,4 @@
-# The refactor's rules, self-review before pushing, and the platforms table
+# The refactor's rules, self-review before pushing, and the platforms table (#89)
 
 Date: 2026-12
 Files: `CONTRIBUTING.md`, `AGENTS.md`, `README.md`, `.github/pull_request_template.md`, `.github/scripts/pr-ready.sh`, `.github/scripts/pr-ready_test.sh`, `docs/architecture/overview.md`, `docs/README.md`
