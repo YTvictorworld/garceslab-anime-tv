@@ -1,4 +1,4 @@
-# The refactor's new code folders and their import paths (#PRNUM)
+# The refactor's new code folders and their import paths (#91)
 
 Date: 2026-12
 Files: `src/features/README.md`, `src/shared/README.md`, `src/platform/README.md`, `src/composition/README.md`, `tools/eslint-layers.mjs`, `tools/eslint-legacy-exceptions.txt`, `tests/folder-aliases.test.ts`, `tests/madge.d.ts`, `tests/fixtures/eslint-layers/`, `docs/architecture/overview.md`, `docs/architecture/folder-rules.md`, `docs/development/code-checks.md`
