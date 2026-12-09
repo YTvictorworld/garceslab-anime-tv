@@ -35,6 +35,11 @@ The server and web interface have their own repository and guide:
    **squash-merged**, and the title becomes the commit on `main` ([Merging](#merging-squash-only)).
    Its description says, in everyday words, what people using the app notice
    ([Titles people understand](#titles-people-understand)).
+8. **Review your own change before you push it.** Reproduce each problem you suspect before
+   fixing it, and write what you found, fixed and dismissed in the PR's "Self-review" section
+   ([Self-review before pushing](#self-review-before-pushing)).
+9. **Code goes where the refactor says, and a refactor PR changes no behaviour**
+   ([Where code goes](#where-code-goes) and [Refactor rules](#refactor-rules)).
 
 ## When a PR is ready
 
@@ -68,6 +73,9 @@ it and tick it.
 - [ ] **Modifications:** if the change modifies code that comes from Seanime Tenji, a file in
       `modifications/<topic>/` describes it and the index in `MODIFICATIONS.md` is regenerated
       (`npm run modifications:index`; see [modifications/README.md](modifications/README.md)).
+- [ ] **Self-review done:** you reviewed your own diff before pushing, and the PR's
+      "Self-review" section says what you found, what you reproduced and fixed, and what you
+      dismissed and why ([Self-review before pushing](#self-review-before-pushing)).
 
 ### The "(WIP)" check
 
@@ -78,7 +86,7 @@ with `(WIP)` and any of these is true, it fails and labels the PR `wip`:
 - no linked issue in the description (`Closes|Fixes|Resolves #N`);
 - the title is not a Conventional Commit (`type(scope): description`, see
   [Merging](#merging-squash-only)), or has `(WIP)` anywhere but at the start;
-- a checklist box is not ticked;
+- a checklist box is not ticked (*Self-review done* included);
 - a required CI job (*Tests and webOS .ipk*, *Secrets (gitleaks)*) failed or hasn't finished.
 
 While the PR has the **`needs-tv-test`** label the check also fails, with *"Waiting for a
@@ -90,6 +98,28 @@ With a `(WIP)` title it passes and lists what is still missing. When everything 
 remove `(WIP)` and mark the PR ready for review. The rule is in
 [`.github/scripts/pr-ready.sh`](.github/scripts/pr-ready.sh), with tests in `pr-ready_test.sh`
 (`bash .github/scripts/pr-ready_test.sh`).
+
+## Self-review before pushing
+
+Before you push to a pull request (the first push and every later one), read your own diff
+against the base branch (for example `git diff main...HEAD`) and look for bugs: wrong logic, missed cases,
+broken links, things the PR says it does but doesn't. Then:
+
+1. **Check that each suspected bug is real by reproducing it**: best with a test that fails;
+   if that isn't possible, with a concrete command or run that shows it.
+2. **Fix the real ones**, each with its regression test (the one that failed before and passes
+   after).
+3. **Dismiss the ones you couldn't reproduce**, and say so briefly in the PR description.
+4. **Don't push** until the review is done and the checks pass. Look at each command's real
+   exit code (`echo $?`), not at a summary or a cut-off output.
+
+The PR description has a **"Self-review"** section with three parts: what you found, what you
+reproduced and fixed, and what you dismissed and why. "Nothing found" is a valid answer; say
+what you looked at. Tick the *Self-review done* box only after doing it.
+
+Why: a review finds suspicions, and not all of them are real. Asking for a reproduction avoids
+"fixes" for bugs that don't exist, and writing down what was dismissed shows the reviewer what
+was looked at. This applies to everyone, and in particular to AI coding agents.
 
 ## Testing on a real TV
 
@@ -186,6 +216,56 @@ build. Don't change the other platforms' behaviour unless the issue asks for it.
   fine; don't add fan art.
 - Save them as WebP (or compressed PNG), at most about 1600 px wide, without metadata, e.g.
   `magick shot.png -strip -resize '1600x1600>' -quality 78 docs/images/shot.webp`.
+
+## Where code goes
+
+The app is being reorganised (the refactor, #60) into these folders; the short tour is
+[docs/architecture/overview.md](docs/architecture/overview.md):
+
+- **`src/features/<name>/`**: one folder per feature (the player, profiles, search...). Other
+  code uses a feature only through its root, `@/features/<name>` (its `index.ts`). Inside, the
+  layers `domain/`, `application/`, `contracts/`, `infrastructure/` and `presentation/`.
+- **`src/shared/`**: generic UI, utils and the logger, which any feature may use. It never
+  imports a feature.
+- **`src/platform/`**: where the app runs (webOS, Tizen, native): remote keys, focus, Luna,
+  react-native overrides and stubs. It never imports a feature.
+- **`src/composition/`**: start-up, wiring everything together (providers, React Query, the
+  connection to the server).
+- **`app/`**: Expo Router routes, kept thin: they only import a feature's screen.
+
+**Which folder may import which** is the dependency rule, and ESLint checks it (`npm run lint`):
+the full list is in [docs/architecture/folder-rules.md](docs/architecture/folder-rules.md).
+Don't work around it; if a rule is in your way, ask in the issue. Until a feature has moved,
+its code stays in `src/lib`, `src/components` and `app/`; follow the layout of the area you
+touch.
+
+**Native modules** (`modules/`, for example the mpv player) are used through a contract in
+`src/platform/`, not imported directly, so a future phone or desktop version only needs a
+different adapter. Code that already imports them directly moves to the contract during the
+refactor; new code doesn't add direct imports.
+
+**A file does one thing; if it does several, split it.** There is no line limit and no check
+for it: it is a guide for the author and the reviewer.
+
+## Refactor rules
+
+A refactor PR (one step of #60) follows the rules above, and also:
+
+- **It adds no features and changes no behaviour.** What people using the app see and do is
+  the same before and after; the title says so in plain words ("nothing changes for you"). A
+  bug found while moving code gets its own issue and PR.
+- **One small step per PR**, a sub-issue of #60 with `Closes #<sub-issue>`.
+- **Move first, change little:** move files with `git mv` and change in them only what the
+  move needs (mostly imports); rewrites go in a later PR. PRs are squash-merged, so git only
+  sees the move as a rename (and `git log --follow` and `git blame` keep following the file)
+  when the moved file stays mostly the same. Inside the PR, a commit with the `git mv` and
+  another with the import changes make the review easier.
+- **Parked features** are not moved: they become a switched-off skeleton and their old code is
+  deleted ([Parked features](docs/architecture/overview.md#parked-features)).
+- Code that moves into the new folders leaves no exception behind in
+  `tools/eslint-legacy-exceptions.txt` ([inherited exceptions](docs/architecture/folder-rules.md#inherited-exceptions)).
+- If it touches the player, direct play or navigation, it gets the `needs-tv-test` label like
+  any other UI behaviour change ([Testing on a real TV](#testing-on-a-real-tv)).
 
 ## Commits and branches
 
