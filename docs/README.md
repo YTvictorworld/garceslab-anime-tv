@@ -54,6 +54,7 @@ How the app is put together, and the rules CI checks about it.
 | Page | What it covers |
 |---|---|
 | [Folder rules (ESLint)](architecture/folder-rules.md) | The folder rules of the refactor that ESLint checks (`npm run lint`): which folder may import which, and the list of inherited exceptions that can only shrink |
+| [Architecture overview (the refactor's target)](architecture/overview.md) | Where the TV app's code is going in the refactor (features, shared, platform, composition), the rules between them, and how unused features are parked |
 
 <!-- END GENERATED INDEX: architecture -->
 
@@ -76,7 +77,7 @@ Outside this folder:
 |---|---|
 | [../webos/README.md](../webos/README.md) | The full webOS reference: playback and formats, relay service, device info, debug logs, what is not yet verified on a TV |
 | [../tizen/README.md](../tizen/README.md) | Samsung Tizen build (untested on a TV) |
-| [../CONTRIBUTING.md](../CONTRIBUTING.md) | Issue first, the pull request checklist and the "(WIP)" rule, squash merges and Conventional Commit PR titles that users understand, running the checks |
+| [../CONTRIBUTING.md](../CONTRIBUTING.md) | Issue first, the pull request checklist and the "(WIP)" rule, self-review before pushing, where code goes and the refactor rules, squash merges and Conventional Commit PR titles that users understand, running the checks |
 | [../AGENTS.md](../AGENTS.md) | Guide for AI coding agents: layout, commands, checks, screenshots, privacy |
 | [../MODIFICATIONS.md](../MODIFICATIONS.md) | Every change compared with Seanime Tenji 0.4.0, with dates (GPL-3.0 §5a): an index of [../modifications/](../modifications/README.md), one file per change, which says how to add one |
 | [../LICENSES.md](../LICENSES.md) and [../NOTICE](../NOTICE) | Licences of the app and its modules, third-party data |

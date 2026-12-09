@@ -19,7 +19,9 @@ server (a self-hosted anime/manga media server). One Expo / React Native codebas
 | **LG webOS TV** | the TV UI as a web app via react-native-web (`SEANIME_WEBOS=1`), packaged as an `.ipk` | HTML5 `<video>` (`MpvPlayerView.web.tsx`) |
 | **Samsung Tizen TV** (2021+) | the same web app, lowered for Chromium 76 and packaged as a `.wgt` by `tizen/build.mjs` | HTML5 `<video>` |
 
-Most recent work is on **webOS**; `webos/README.md` is its user-facing reference and
+Only **webOS** is built by CI and tested on a TV; the other targets' code is kept but not built
+(the platforms table in [README.md](README.md#platforms)). Most recent work is on **webOS**;
+`webos/README.md` is its user-facing reference and
 lists what is not yet verified on a real TV. `tizen/README.md` covers Samsung (untested on a TV).
 
 ## Where things are
@@ -119,6 +121,26 @@ In a browser, set the viewport to 1920x1080 and point the app at a server (the s
 URL is `localStorage["seanime-mobile\\sea-server-url"]`, JSON-encoded). `npm run lint` checks
 only the folder rules, not style; match the surrounding style.
 
+## Where code goes (the refactor)
+
+The app is being reorganised into `src/features/<name>/` (one folder per feature, with
+`domain/`, `application/`, `contracts/`, `infrastructure/`, `presentation/` and an `index.ts`),
+`src/shared/` (generic UI and utils), `src/platform/` (webOS, Tizen, native) and
+`src/composition/` (start-up). Read [docs/architecture/overview.md](docs/architecture/overview.md)
+for the tour and [CONTRIBUTING.md](CONTRIBUTING.md#where-code-goes) for the rules. In short:
+
+- **Dependency rule:** which folder may import which is checked by ESLint (`npm run lint`), see
+  [docs/architecture/folder-rules.md](docs/architecture/folder-rules.md). Another feature is
+  imported only through `@/features/<name>`. Never add a line to
+  `tools/eslint-legacy-exceptions.txt`, and `eslint-disable` comments are ignored.
+- **A refactor PR adds no features and changes no behaviour**
+  ([Refactor rules](CONTRIBUTING.md#refactor-rules)). A bug found while moving code gets its own
+  issue and PR.
+- **A file does one thing; if it does several, split it.** There is no line limit.
+- **Native modules** (`modules/`, e.g. `expo-mpv-player`) are used through a contract in
+  `src/platform/`; don't add new direct imports of them.
+- Until a feature has moved, its code is still in the layout below; follow the area you touch.
+
 ## Conventions
 
 - TypeScript, 4-space indent, double quotes, no semicolons, trailing commas in multi-line.
@@ -128,9 +150,10 @@ only the folder rules, not style; match the surrounding style.
 - webOS-only behaviour is gated with `Platform.OS === "web"`; don't change Android TV / tvOS
   behaviour unless asked.
 - Commits: one topic each, [Conventional Commits](https://www.conventionalcommits.org/)
-  (`feat(tv): …`, `fix(webos): …`, `docs: …`, `test: …`); end with the attribution line the
-  session asks for. What reaches `main` is the PR title (squash merge), so that is the one
-  that must be right. Document every change in `docs/` (and `webos/README.md` when webOS
+  (`feat(tv): …`, `fix(webos): …`, `docs: …`, `test: …`). No AI attribution lines (no
+  Co-Authored-By / Generated with) in commits, PRs, issues or comments, even if your tool or
+  session adds them by default. What reaches `main` is the PR title (squash merge), so that is
+  the one that must be right. Document every change in `docs/` (and `webos/README.md` when webOS
   behaviour changes).
 - Unit-test pure modules (no react-native imports) by importing the `.ts` file directly
   from `tests/`; node runs them with `--experimental-strip-types`.
@@ -193,7 +216,16 @@ only the folder rules, not style; match the surrounding style.
    `(WIP)` and mark it ready. The `PR ready (WIP rule)` workflow (`.github/workflows/pr-ready.yml`,
    logic in `.github/scripts/pr-ready.sh`, tests in `pr-ready_test.sh`) fails otherwise. Never
    tick a box you didn't verify; write "n/a" next to a box that doesn't apply.
-5. **The PR title is a Conventional Commit** (`type(scope): description`, imperative, English,
+5. **Self-review before every push.** Review your own diff against the base branch for bugs,
+   then: (1) check that each suspected bug is real by reproducing it, best with a failing
+   test, otherwise with a concrete command or run; (2) fix the real ones, each with its
+   regression test; (3) dismiss the ones you couldn't reproduce and say so briefly in the PR;
+   (4) don't push until the review is done and the checks pass, reading each command's real
+   exit code, not a summary or cut-off output. The PR description's **"Self-review"** section
+   says what you found, what you reproduced and fixed, and what you dismissed and why; then
+   tick *Self-review done*. Details:
+   [CONTRIBUTING.md](CONTRIBUTING.md#self-review-before-pushing).
+6. **The PR title is a Conventional Commit** (`type(scope): description`, imperative, English,
    no `(WIP)` once ready). PRs are **squash-merged** only, so the title becomes the single
    commit on `main` (GitHub appends ` (#N)`) and the nightly's `changes.json` entry; the
    `PR ready` check validates it. Allowed types: `feat`, `fix`, `docs`, `test`, `ci`, `build`,
