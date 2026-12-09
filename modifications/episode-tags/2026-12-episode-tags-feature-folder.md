@@ -1,4 +1,4 @@
-# Episode tags move into their own feature folder (nothing changes for you)
+# Episode tags move into their own feature folder (nothing changes for you) (#93)
 
 Date: 2026-12
 Files: `src/features/episode-tags/`, `src/shared/utils/request-limit.ts`, `src/components/tv/tv-episode-tag-for.tsx`, `src/api/hooks/episode-tags.hooks.ts`, `src/lib/player/next-episode-availability.ts`, `app/(app)/(media)/player.tsx`, `src/components/tv/`, `src/components/features/onlinestream/anime-entry-onlinestream-section.tsx`, `src/components/features/torrentstream/torrent-stream-view.tsx`, `tests/episode-tags.test.ts`, `tests/next-episode-tags.test.ts`
