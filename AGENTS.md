@@ -104,7 +104,8 @@ tests/*.test.ts           node:test unit tests (pure modules only)
 ```bash
 npm install                 # see "Install" gotcha below
 npm test                    # node:test, tests/*.test.ts (~60 tests, a few seconds)
-npx tsc --noEmit -p .       # typecheck; app/_layout.tsx global.css TS2882 is pre-existing, ignore it
+npm run typecheck           # tsc --noEmit -p . (no errors allowed; CI runs it)
+npm run cycles:check        # madge: no import cycles between source files (CI runs it)
 npm run build:webos         # -> dist/webos/app/ and dist/webos/app.seanime.tenji_<v>_all.ipk (~2-3 min)
 npm run serve:webos         # serves dist/webos/app on :8090 for a desktop browser (routes + relative assets handled)
 npm run build:tizen         # -> dist/tizen/app/ and dist/tizen/SeanimeTenji_<v>.wgt (unsigned; same export steps)
@@ -225,7 +226,8 @@ build over the main app (`app.seanime.tenji`). See
 
 ```bash
 npm test                    # unit tests, incl. your regression test
-npx tsc --noEmit -p .       # only the known app/_layout.tsx TS2882 may remain
+npm run typecheck           # no type errors
+npm run cycles:check        # no import cycles
 npm run build:webos         # the .ipk must build
 bash .github/scripts/pr-ready_test.sh   # only if you changed the WIP rule
 npm run modifications:check   # if you added or changed a file in modifications/ (CI runs it too)

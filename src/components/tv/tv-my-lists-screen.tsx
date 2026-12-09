@@ -13,17 +13,13 @@ import {
     useGetRawAnimeCollectionTags,
 } from "@/api/hooks/anilist.hooks"
 import { useServerStatus } from "@/atoms/server.atoms"
-import {
-    TV,
-    TVButton,
-    TVCollectionFilterDrawer,
-    TVInput,
-    TVPillButton,
-    TVPageSkeleton,
-    TVShelf,
-    TVToolbar,
-    tvSize,
-} from "@/components/tv"
+import { TVCollectionFilterDrawer } from "@/components/tv/tv-collection-filter-drawer"
+import { TVButton, TVPillButton } from "@/components/tv/tv-focus"
+import { TVInput } from "@/components/tv/tv-input"
+import { TV, tvSize } from "@/components/tv/tv-scale"
+import { TVShelf } from "@/components/tv/tv-shelf"
+import { TVPageSkeleton } from "@/components/tv/tv-skeleton"
+import { TVToolbar } from "@/components/tv/tv-toolbar"
 import { TVNavScrim } from "@/components/tv/tv-nav-scrim"
 import type { TVMediaMeta } from "@/components/tv/tv-shelf"
 import {
