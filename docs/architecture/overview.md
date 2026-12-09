@@ -5,9 +5,11 @@ The refactor (#60) reorganises the TV app step by step. Nothing changes for peop
 app. This page is the short version of where the code is going; the folder rules that CI
 checks are in [Folder rules (ESLint)](folder-rules.md).
 
-Today most code still lives in `src/lib`, `src/components` and `app/`. The new folders are
-created by the refactor and filled one feature at a time; until then, new code follows the
-current layout of the area it touches.
+Today most code still lives in `src/lib`, `src/components` and `app/`. The new folders
+`src/features`, `src/shared`, `src/platform` and `src/composition` exist (step T-06), each with a
+`README.md` that says what goes in it, but they are still empty: the refactor fills them one
+feature at a time. Until a feature has moved, new code follows the current layout of the area
+it touches.
 
 ## Where things go
 
@@ -37,6 +39,19 @@ modules/                native Expo modules (Kotlin/Swift); they stay where they
   `modules/` (for example the mpv player) are used through a contract here, so the app doesn't
   import them directly and another platform only needs a different adapter.
 - **`composition/`** wires everything together at start-up.
+
+## Import paths
+
+Each folder is imported with its `@/` path: `@/features/<name>`, `@/shared/...`,
+`@/platform/...` and `@/composition/...` (and `@/parked/...` once something is parked). They all
+come from the one `@/*` → `./src/*` path of `tsconfig.json`, which every tool reads:
+
+- TypeScript (`npm run typecheck`);
+- Metro, when it builds the app and the webOS bundle (Expo reads `tsconfig.json`'s paths);
+- madge (`npm run cycles:check`, through `.madgerc`).
+
+So a new folder under `src/` needs no new path. `tests/folder-aliases.test.ts` locks that
+TypeScript and madge resolve the four folders, and that each one has its `README.md`.
 
 ## The rules
 

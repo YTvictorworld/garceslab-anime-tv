@@ -1,0 +1,5 @@
+// path: src/features/player/index.ts
+// expect: none
+export type { PlaybackState } from "./contracts/playback"
+export { usePlayback } from "./contracts/use-playback"
+export { PlayerScreen } from "./presentation/player-screen"

@@ -1,0 +1,4 @@
+// path: src/features/player/index.ts
+// expect: layers/feature-index-imports
+export { PlayerScreen } from "./presentation/player-screen"
+export { playbackGateway } from "./infrastructure/playback-gateway"
