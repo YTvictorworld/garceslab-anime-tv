@@ -12,7 +12,7 @@ import type {
 } from "@/api/generated/types"
 import { getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { useEpisodeTags } from "@/api/hooks/episode-tags.hooks"
-import { episodeTagFor } from "@/lib/episode-tags/episode-tags"
+import { episodeTagFor } from "@/features/episode-tags"
 import { tvReturnFocusAtom, tvSeasonsFocusAtom } from "@/atoms/anime-entry.atoms"
 import { useAnimeFranchise } from "@/api/hooks/anime-franchise.hooks"
 import { TVSeasonsRow } from "@/components/tv/tv-seasons-row"

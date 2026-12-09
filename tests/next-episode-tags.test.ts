@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { visibleEpisodeTags } from "../src/lib/episode-tags/episode-tags.ts"
-import { describeEpisodeSkip, isSkippableEpisodeTag, nextEpisodeLine, planNextEpisode } from "../src/lib/episode-tags/next-episode.ts"
-import { createRequestLimiter } from "../src/lib/episode-tags/request-limit.ts"
+import { visibleEpisodeTags } from "../src/features/episode-tags/domain/episode-tags.ts"
+import { describeEpisodeSkip, isSkippableEpisodeTag, nextEpisodeLine, planNextEpisode } from "../src/features/episode-tags/domain/next-episode.ts"
+import { createRequestLimiter } from "../src/shared/utils/request-limit.ts"
 import { mergeServerPlayerPrefs, pickSyncedPlayerPrefs } from "../src/lib/player/player-prefs-sync.ts"
 
 // Bleach-like: 33 filler, 64–109 filler, 110 canon, 111 recap, 112 mixed, 113–114 filler, end at 114.

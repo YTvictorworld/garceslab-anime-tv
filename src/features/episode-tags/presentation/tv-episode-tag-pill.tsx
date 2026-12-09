@@ -1,6 +1,5 @@
-import { useEpisodeTag } from "@/api/hooks/episode-tags.hooks"
 import { tvSize } from "@/components/tv/tv-scale"
-import { EPISODE_TAG_LABELS, EPISODE_TAG_STYLE, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
+import { EPISODE_TAG_LABELS, EPISODE_TAG_STYLE, type EpisodeTagKind } from "../domain/episode-tags"
 import { LinearGradient } from "expo-linear-gradient"
 import * as React from "react"
 import { type StyleProp, Text, View, type ViewStyle } from "react-native"
@@ -60,19 +59,4 @@ export function TVEpisodeTagPill({ kind, size = 15, style: extraStyle }: {
             </Text>
         </View>
     )
-}
-
-/**
- * The pill for one episode, fetching the anime's tags itself (shared cache,
- * see useEpisodeTag). Renders nothing while there is no tag to show, so a
- * slide only asks for the anime it is showing.
- */
-export function TVEpisodeTagFor({ mediaId, episodeNumber, size, style }: {
-    mediaId: number
-    episodeNumber: number
-    size?: number
-    style?: StyleProp<ViewStyle>
-}) {
-    const kind = useEpisodeTag(mediaId, episodeNumber)
-    return kind ? <TVEpisodeTagPill kind={kind} size={size} style={style} /> : null
 }

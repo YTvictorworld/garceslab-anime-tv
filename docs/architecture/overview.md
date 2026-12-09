@@ -7,9 +7,30 @@ checks are in [Folder rules (ESLint)](folder-rules.md).
 
 Today most code still lives in `src/lib`, `src/components` and `app/`. The new folders
 `src/features`, `src/shared`, `src/platform` and `src/composition` exist (step T-06), each with a
-`README.md` that says what goes in it, but they are still empty: the refactor fills them one
-feature at a time. Until a feature has moved, new code follows the current layout of the area
-it touches.
+`README.md` that says what goes in it, and the refactor fills them one feature at a time. Until
+a feature has moved, new code follows the current layout of the area it touches.
+
+## Status
+
+| Step | What moved | Where |
+|---|---|---|
+| T-06 | The empty folders and their `README.md` | `src/features`, `src/shared`, `src/platform`, `src/composition` |
+| T-07 | Episode tags: the tag rules and Skip filler's plan (`domain/`), the public list (`contracts/`) and the pill (`presentation/`) | `src/features/episode-tags` ([episode-tags.md](../features/episode-tags.md#code-and-tests)) |
+| T-07 | The request limiter (a few requests at a time) | `src/shared/utils/request-limit.ts` |
+
+Still outside the episode tags feature, on purpose:
+
+- **The API hook** (`src/api/hooks/episode-tags.hooks.ts`, `useEpisodeTags` and
+  `useEpisodeTag`). It belongs in the feature's `infrastructure/`, behind a port in
+  `application/`, but the folder rules don't yet say who wires an `infrastructure/` in: nothing
+  outside a feature may import it (only the root, which re-exports `contracts/` and screens).
+  It moves once that is decided.
+- **The pill that fetches its own tags** (`src/components/tv/tv-episode-tag-for.tsx`, used by
+  the home hero), because it calls that hook and `presentation/` may not import `@/api`.
+- **Up next, the Skip filler and recaps setting and the chapter names** belong to the player
+  (`src/lib/player`, `src/components/tv`); they use the feature through its root. Pure files
+  that `node --test` loads directly (`next-episode-availability.ts`) import its `contracts/`
+  by relative path, since node can't resolve `@/` or load the root's React components.
 
 ## Where things go
 

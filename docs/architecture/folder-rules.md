@@ -40,8 +40,9 @@ The first eight are ESLint's `no-restricted-imports`, registered once per rule s
 don't replace each other when a file matches several. `relative-escape` is a small rule of our
 own. All of them are in `tools/eslint-layers.mjs`; `eslint.config.mjs` only loads them.
 
-The target folders exist since step T-06 but are still empty (only a `README.md` each), so the
-rules pass on every file: they start to apply as code moves in. Code outside them (`src/lib`,
+The target folders exist since step T-06 and fill up as code moves in (the first feature,
+`episode-tags`, in T-07; see the [status](overview.md#status)); the rules apply to each file as
+it moves. Code outside them (`src/lib`,
 `src/components`...) is only checked by `feature-root`.
 
 Limits: the rules see `import`, `export ... from` and `import("...")` with a fixed path, not
