@@ -1,0 +1,4 @@
+// path: src/features/episode-tags/index.ts
+// expect: layers/feature-index-imports
+export * from "./contracts/index.ts"
+export { useEpisodeTags } from "./application/use-episode-tags"

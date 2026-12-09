@@ -1,0 +1,7 @@
+// path: src/features/episode-tags/infrastructure/http/episode-tags-api.ts
+// expect: none
+import type { EpisodeTags_Response } from "@/api/generated/types"
+import type { EpisodeTagsPorts } from "../../application/ports.ts"
+import { visibleEpisodeTags } from "../../domain/episode-tags.ts"
+
+export const translate = (response: EpisodeTags_Response, ports: EpisodeTagsPorts) => [visibleEpisodeTags, response, ports]

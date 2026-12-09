@@ -1,0 +1,5 @@
+// path: src/composition/providers/episode-tags-provider.tsx
+// expect: layers/providers-imports
+import { visibleEpisodeTags } from "@/features/episode-tags/domain/episode-tags"
+
+export const tags = visibleEpisodeTags

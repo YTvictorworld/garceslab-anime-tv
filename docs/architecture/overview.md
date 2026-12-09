@@ -22,9 +22,8 @@ Still outside the episode tags feature, on purpose:
 
 - **The API hook** (`src/api/hooks/episode-tags.hooks.ts`, `useEpisodeTags` and
   `useEpisodeTag`). It belongs in the feature's `infrastructure/`, behind a port in
-  `application/`, but the folder rules don't yet say who wires an `infrastructure/` in: nothing
-  outside a feature may import it (only the root, which re-exports `contracts/` and screens).
-  It moves once that is decided.
+  `application/`. The folder rules now say who wires an `infrastructure/` in
+  (`src/composition/providers/`, see [The rules](#the-rules)); it moves in the next T-07 step.
 - **The pill that fetches its own tags** (`src/components/tv/tv-episode-tag-for.tsx`, used by
   the home hero), because it calls that hook and `presentation/` may not import `@/api`.
 - **Up next, the Skip filler and recaps setting and the chapter names** belong to the player
@@ -38,17 +37,20 @@ Still outside the episode tags feature, on purpose:
 app/                    Expo Router: thin routes that only import a screen
 src/
   composition/          start-up: providers, React Query, the connection to the server
+    providers/          plugs each feature into its infrastructure/ and src/platform/
+    tabs/               the tab structure: how the tabs are mounted and frozen
   platform/             where the app runs: webOS, Tizen and native (Luna, remote keys,
                         spatial navigation, react-native overrides and stubs)
   shared/               generic UI (buttons, focus, TV sizes), utils, logger
   api/                  HTTP and WebSocket client; generated/ is never edited by hand
   features/<name>/      one folder per feature: player, profiles, search, settings...
-    index.ts            the only way in from outside: re-exports contracts/ and the screens
+    index.ts            the only way in from outside: re-exports contracts/, the screens
+                        and presentation/public.ts
     contracts/          types and hooks other features may use
     domain/             plain TypeScript, no React or API: tracks, resume, chapters...
-    application/        use cases, and the ports they need (ports.ts)
+    application/        use cases, data hooks and the ports they need (ports.ts)
     infrastructure/     implements the ports with the API, WebSocket or storage
-    presentation/       screens, TV controls, screen hooks
+    presentation/       screens, TV controls, screen hooks; public.ts for other features
   parked/<name>/        switched-off features (see below)
 modules/                native Expo modules (Kotlin/Swift); they stay where they are
 ```
@@ -59,7 +61,8 @@ modules/                native Expo modules (Kotlin/Swift); they stay where they
 - **`platform/`** is the environment the app runs in, not a feature. The native modules of
   `modules/` (for example the mpv player) are used through a contract here, so the app doesn't
   import them directly and another platform only needs a different adapter.
-- **`composition/`** wires everything together at start-up.
+- **`composition/`** wires everything together at start-up. Its `providers/` plug each
+  feature into the outside world, and its `tabs/` hold the tab structure.
 
 ## Import paths
 
@@ -80,6 +83,13 @@ TypeScript and madge resolve the four folders, and that each one has its `README
   platform), `application/` builds on `domain/` and declares the ports it needs, and screens
   don't call the API directly (they go through `application/`).
 - A feature uses another one only through its root, `@/features/<name>`.
+- **How a feature gets its data:** `application/ports.ts` declares what it needs as plain
+  functions; its data hooks (in `application/`, with React Query) read the implementation from
+  the feature's own React context; `infrastructure/` implements the port with `@/api` and
+  translates the server's types into `domain/` types; `src/composition/providers/` puts that
+  implementation in the context, and is the only place that imports a feature's
+  `infrastructure/`. In plain words: `infrastructure/` and `platform/` are the cables,
+  `composition/providers/` is the electrical panel, and features only declare what they need.
 - `shared/` and `platform/` never import a feature.
 - Platform suffixes (`.web.ts`, `.native.ts`) stay; Metro picks the right file.
 

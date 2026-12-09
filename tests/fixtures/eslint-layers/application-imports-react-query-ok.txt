@@ -1,0 +1,12 @@
+// path: src/features/episode-tags/application/use-episode-tags.ts
+// expect: none
+import { useQuery } from "@tanstack/react-query"
+import * as React from "react"
+import { EpisodeTagsPortsContext } from "./ports-context"
+import { visibleEpisodeTags } from "../domain/episode-tags"
+
+export function useEpisodeTags(mediaId: number) {
+    const ports = React.useContext(EpisodeTagsPortsContext)
+    const query = useQuery({ queryKey: ["episode-tags", mediaId], queryFn: () => ports.fetchEpisodeTags(mediaId) })
+    return visibleEpisodeTags(query.data)
+}

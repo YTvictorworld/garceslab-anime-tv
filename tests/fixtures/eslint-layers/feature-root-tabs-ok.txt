@@ -1,0 +1,5 @@
+// path: src/composition/tabs/tab-stack.tsx
+// expect: none
+import { TVEpisodeTagPill } from "@/features/episode-tags"
+
+export const pill = TVEpisodeTagPill

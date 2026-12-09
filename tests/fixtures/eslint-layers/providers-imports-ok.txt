@@ -1,0 +1,11 @@
+// path: src/composition/providers/episode-tags-provider.tsx
+// expect: none
+import { EpisodeTagsPortsContext } from "@/features/episode-tags/application/ports-context"
+import { httpEpisodeTagsPorts } from "@/features/episode-tags/infrastructure/http-episode-tags"
+import { TVEpisodeTagPill } from "@/features/episode-tags"
+import * as React from "react"
+
+export function EpisodeTagsProvider({ children }: { children: React.ReactNode }) {
+    return <EpisodeTagsPortsContext.Provider value={httpEpisodeTagsPorts}>{children}</EpisodeTagsPortsContext.Provider>
+}
+export const pill = TVEpisodeTagPill

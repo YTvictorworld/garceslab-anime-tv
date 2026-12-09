@@ -1,0 +1,5 @@
+// path: src/features/episode-tags/infrastructure/http-episode-tags.ts
+// expect: layers/infrastructure-imports
+import { EpisodeTagsPortsContext } from "../application/ports-context"
+
+export const context = EpisodeTagsPortsContext

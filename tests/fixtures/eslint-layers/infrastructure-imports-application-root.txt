@@ -1,0 +1,3 @@
+// path: src/features/episode-tags/infrastructure/http-episode-tags.ts
+// expect: layers/infrastructure-imports
+export * from "../application"

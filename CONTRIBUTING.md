@@ -230,7 +230,8 @@ The app is being reorganised (the refactor, #60) into these folders; the short t
 - **`src/platform/`**: where the app runs (webOS, Tizen, native): remote keys, focus, Luna,
   react-native overrides and stubs. It never imports a feature.
 - **`src/composition/`**: start-up, wiring everything together (providers, React Query, the
-  connection to the server).
+  connection to the server). Its `providers/` is the only place that plugs a feature's
+  `infrastructure/` into the ports the feature declares; its `tabs/` hold the tab structure.
 - **`app/`**: Expo Router routes, kept thin: they only import a feature's screen.
 
 **Which folder may import which** is the dependency rule, and ESLint checks it (`npm run lint`):
