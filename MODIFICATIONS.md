@@ -49,6 +49,7 @@ with its date and the files it touched. This index is generated from those files
 ### base-and-branding
 
 - 2026-11 · [First webOS changes, Garceslab Anime branding and project files (phase 0)](modifications/base-and-branding/2026-11-base-phase-0.md)
+- 2026-11 · [Lilac colours, logo and icons for Garceslab Anime](modifications/base-and-branding/2026-11-lilac-colour-identity.md)
 
 ### ci-and-releases
 
@@ -73,12 +74,20 @@ with its date and the files it touched. This index is generated from those files
 
 - 2026-12 · [Time zone setting for the schedule and airing times (#62)](modifications/home-and-navigation/2026-12-time-zone-setting.md)
 - 2026-11 · [Seasons row on the anime page (#49)](modifications/home-and-navigation/2026-11-seasons-row.md)
+- 2026-11 · [Library search opens from a round button next to the nav bar](modifications/home-and-navigation/2026-11-library-search-button.md)
+- 2026-11 · [Schedule tab on the TV: the web's release calendar as a week grid](modifications/home-and-navigation/2026-11-schedule-tab-and-calendar.md)
+- 2026-11 · [Search as you type with the on-screen keyboard](modifications/home-and-navigation/2026-11-search-as-you-type.md)
+- 2026-11 · [Title suggestions from the server while typing a search](modifications/home-and-navigation/2026-11-search-title-suggestions.md)
+- 2026-11 · [Web-like look on the TV: anime page backdrop, card gradients and the Releasing badge](modifications/home-and-navigation/2026-11-web-like-look-and-releasing-badge.md)
 
 ### player
 
 - 2026-11 · [Direct play starts faster (#55)](modifications/player/2026-11-direct-play-faster-start.md)
 - 2026-11 · [Up next card for airing shows, and chapter names (#42)](modifications/player/2026-11-up-next-card-and-chapter-names.md)
+- 2026-11 · [Card starts never get stuck; direct play retried three times before the server](modifications/player/2026-11-card-starts-never-stuck-and-direct-play-retries.md)
 - 2026-11 · [Direct play of debrid streams: MKV subtitle reader and test build (direct play, phase 1.5)](modifications/player/2026-11-direct-play-phase-1-5-test-build.md)
+- 2026-11 · [Episode cards on the anime page start their stream on the card](modifications/player/2026-11-episode-cards-start-in-place.md)
+- 2026-11 · [Up next card in the bottom-right corner while the video keeps playing](modifications/player/2026-11-up-next-corner-card.md)
 
 ### profiles
 
@@ -102,6 +111,8 @@ with its date and the files it touched. This index is generated from those files
 ### webos-platform
 
 - 2026-11 · [TEST ENVIRONMENT tag in the GA Test app (#32)](modifications/webos-platform/2026-11-ga-test-environment-tag.md)
+- 2026-11 · [Test builds that install next to the everyday app](modifications/webos-platform/2026-11-side-by-side-test-build.md)
+- 2026-11 · [Up and Down stay in the page, and the page scrolls back to the top](modifications/webos-platform/2026-11-up-down-stay-in-the-page.md)
 
 <!-- END GENERATED INDEX -->
 

@@ -5,6 +5,10 @@ Files: `app/(app)/(media)/player.tsx`, `src/lib/player/next-episode-availability
 
 ## 2026-11 (Up next card and chapter names)
 
+The corner Up next card itself came earlier, with the `feature/up-next-corner` merge on
+2026-11-24 (no PR): see "Up next card in the bottom-right corner while the video keeps playing".
+This change fixes and extends it.
+
 - **Next episode of an airing show** (`app/(app)/(media)/player.tsx`,
   `src/lib/player/next-episode-availability.ts`): Seanime Tenji found the next episode in the
   source's episode list or up to AniList's episode count. A torrent or debrid stream has no list
