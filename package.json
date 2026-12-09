@@ -138,7 +138,7 @@
     "lightningcss": "^1.33.0",
     "madge": "8.0.0",
     "typescript": "~6.0.3",
-    "ws": "^7.5.13"
+    "ws": "^8.23.1"
   },
   "expo": {
     "install": {
