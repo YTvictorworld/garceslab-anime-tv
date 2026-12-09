@@ -1,0 +1,7 @@
+// path: app/(app)/(media)/player.tsx
+// expect: layers/feature-root
+import { PlayerScreen } from "@/features/player/presentation/player-screen"
+
+export default function Route() {
+    return <PlayerScreen />
+}

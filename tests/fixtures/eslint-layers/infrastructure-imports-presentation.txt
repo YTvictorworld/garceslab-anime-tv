@@ -1,0 +1,5 @@
+// path: src/features/player/infrastructure/http-playback-gateway.ts
+// expect: layers/infrastructure-imports
+import { PlayerScreen } from "../presentation/player-screen"
+
+export const gateway = PlayerScreen

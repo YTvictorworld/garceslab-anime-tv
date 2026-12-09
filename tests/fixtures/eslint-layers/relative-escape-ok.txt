@@ -1,0 +1,6 @@
+// path: src/features/home/presentation/rows/home-row.tsx
+// expect: none
+import { HomeCard } from "../home-card"
+import { feedOf } from "../../domain/feed"
+
+export const HomeRow = () => <HomeCard feed={feedOf()} />

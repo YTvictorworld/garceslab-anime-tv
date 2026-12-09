@@ -1,0 +1,6 @@
+// path: src/features/player/application/start-playback.ts
+// expect: none
+import type { PlaybackGateway } from "./ports"
+import { resumeAt } from "../domain/resume"
+
+export const startPlayback = (gateway: PlaybackGateway) => gateway.start(resumeAt(0, []))

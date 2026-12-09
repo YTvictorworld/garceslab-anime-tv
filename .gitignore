@@ -103,6 +103,9 @@ tools/*
 !tools/update-anilist-tags.mjs
 !tools/debug-log-receiver.mjs
 !tools/modifications-index.mjs
+!tools/eslint-layers.mjs
+!tools/eslint-exceptions-check.mjs
+!tools/eslint-legacy-exceptions.txt
 .*/
 !.github/
 .github/*

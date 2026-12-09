@@ -1,0 +1,6 @@
+// path: src/features/player/infrastructure/http-playback-gateway.ts
+// expect: none
+import { buildSeaQuery } from "@/api/client/requests"
+import type { PlaybackGateway } from "../application/ports"
+
+export const httpPlaybackGateway: PlaybackGateway = { start: () => buildSeaQuery }

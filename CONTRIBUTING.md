@@ -61,6 +61,7 @@ it and tick it.
       ([Testing on a real TV](#testing-on-a-real-tv)). Tick the one that applies and write
       "n/a" on the other.
 - [ ] **Docs** updated in `./docs`.
+- [ ] `npm run lint` passes (the folder rules, [docs/folder-rules.md](docs/folder-rules.md)).
 - [ ] **No secrets or private data** (IP addresses, server URLs, tokens, passwords, emails,
       real names) in code, commits or images.
 - [ ] **Modifications:** if the change modifies code that comes from Seanime Tenji, a file in

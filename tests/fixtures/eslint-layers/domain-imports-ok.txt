@@ -1,0 +1,6 @@
+// path: src/features/player/domain/resume.ts
+// expect: none
+import { clamp } from "./numbers"
+import type { Chapter } from "./chapters"
+
+export const resumeAt = (position: number, chapters: Chapter[]) => clamp(position, 0, chapters.length)

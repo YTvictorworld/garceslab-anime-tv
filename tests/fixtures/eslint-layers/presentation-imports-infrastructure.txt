@@ -1,0 +1,5 @@
+// path: src/features/player/presentation/player-screen.tsx
+// expect: layers/presentation-imports
+import { httpPlaybackGateway } from "../infrastructure/http-playback-gateway"
+
+export const PlayerScreen = () => <>{String(httpPlaybackGateway)}</>

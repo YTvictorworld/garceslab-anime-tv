@@ -53,6 +53,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### ci-and-releases
 
+- 2026-12 · [Folder rules of the refactor checked with ESLint (#78)](modifications/ci-and-releases/2026-12-folder-rules-eslint.md)
 - 2026-12 · [Type and import-cycle checks on every pull request (#75)](modifications/ci-and-releases/2026-12-typecheck-and-import-cycles.md)
 - 2026-11 · [Nightly and stable release channels (#16)](modifications/ci-and-releases/2026-11-release-channels-nightly-and-stable.md)
 - 2026-11 · [Own version 1.0.0, update check and release workflow (#10)](modifications/ci-and-releases/2026-11-versioning-and-releases.md)

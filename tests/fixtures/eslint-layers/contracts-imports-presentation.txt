@@ -1,0 +1,3 @@
+// path: src/features/player/contracts/index.ts
+// expect: layers/contracts-imports
+export { PlayerScreen } from "../presentation/player-screen"
