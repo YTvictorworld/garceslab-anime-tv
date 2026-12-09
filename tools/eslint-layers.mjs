@@ -38,6 +38,21 @@ export const LAYER_RULES = [
         ],
     },
     {
+        // The files at a feature's root (its index.ts): the one way in from outside.
+        id: "feature-index-imports",
+        files: ["src/features/*"],
+        patterns: [
+            {
+                regex: "^@/(?:api|platform|parked)(?:/|$)",
+                message: "A feature's index.ts only re-exports its contracts/ and screens: no API, platform or parked modules.",
+            },
+            {
+                regex: layer("(?:domain|application|infrastructure)"),
+                message: "A feature's index.ts only re-exports contracts/ and the screens of presentation/.",
+            },
+        ],
+    },
+    {
         id: "domain-imports",
         files: ["src/features/*/domain/**"],
         patterns: [

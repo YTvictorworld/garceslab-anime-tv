@@ -28,6 +28,7 @@ Each rule has an id, shown in the error as `layers/<id>`.
 |---|---|---|
 | `feature-root` | `app/`, `src/` | `@/features/<name>/...`: another feature is imported only through its root, `@/features/<name>`. Inside a feature, use relative paths. |
 | `shared-imports` | `src/shared/`, `src/platform/` | `@/features` (shared code never knows a feature) and `@/parked` |
+| `feature-index-imports` | `src/features/<name>/` (the files at its root: `index.ts`) | `@/api`, `@/platform`, `@/parked`, and `domain/`, `application/`, `infrastructure/`: the root only re-exports `contracts/` and the screens of `presentation/` |
 | `domain-imports` | `src/features/*/domain/` | React, React Native, Expo, `@/api`, `@/platform`, `@/parked`, and the outer layers (`application/`, `contracts/`, `infrastructure/`, `presentation/`) |
 | `application-imports` | `src/features/*/application/` | React Native, `@/api`, `@/platform`, `@/parked`, `infrastructure/` |
 | `contracts-imports` | `src/features/*/contracts/` | `infrastructure/`, `presentation/`, `@/api`, `@/platform`, `@/parked` |
@@ -35,13 +36,13 @@ Each rule has an id, shown in the error as `layers/<id>`.
 | `infrastructure-imports` | `src/features/*/infrastructure/` | `presentation/`, `@/parked` |
 | `relative-escape` | `src/features/<name>/`, `src/shared/`, `src/platform/`, `src/composition/` | a relative path (`../..`) that leaves that folder: use its `@/` path, so the rules above see it |
 
-The first seven are ESLint's `no-restricted-imports`, registered once per rule so their options
+The first eight are ESLint's `no-restricted-imports`, registered once per rule so their options
 don't replace each other when a file matches several. `relative-escape` is a small rule of our
 own. All of them are in `tools/eslint-layers.mjs`; `eslint.config.mjs` only loads them.
 
-Today the target folders don't exist yet, so the rules pass on every file: they start to
-apply as the refactor creates the folders. Code outside them (`src/lib`, `src/components`...)
-is only checked by `feature-root`.
+The target folders exist since step T-06 but are still empty (only a `README.md` each), so the
+rules pass on every file: they start to apply as code moves in. Code outside them (`src/lib`,
+`src/components`...) is only checked by `feature-root`.
 
 Limits: the rules see `import`, `export ... from` and `import("...")` with a fixed path, not
 `require()`. `eslint-disable` comments are ignored on purpose (they show as warnings, hidden by

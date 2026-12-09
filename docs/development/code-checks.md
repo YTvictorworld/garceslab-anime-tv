@@ -37,8 +37,14 @@ How to fix a cycle without changing what the code does:
 - **Two files need each other's types**: move the shared type to a small file of its own that
   both import (for example `src/lib/player/direct-stream-session.ts`).
 
+madge reads the `@/` paths of `tsconfig.json` relative to the folder it runs from, so run it
+from the repository's root (as `npm run cycles:check` does); from another folder, `@/` imports
+are skipped instead of followed.
+
 Limit: madge doesn't pick platform files. An import of `./foo` is followed to `foo.ts`, not to
 `foo.web.ts` or `foo.native.ts`; those files are still checked for their own imports.
 
 `tests/import-cycles.test.ts` locks that the settings find cycles (`.ts` and `.tsx`, type-only
-imports, an `index.ts` imported by a file it re-exports).
+imports, an `index.ts` imported by a file it re-exports). `tests/folder-aliases.test.ts` locks
+that madge and TypeScript follow the `@/` paths into the refactor's folders
+([Import paths](../architecture/overview.md#import-paths)).
