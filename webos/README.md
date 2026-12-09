@@ -68,7 +68,7 @@ ways:
 package it under another app id (`WEBOS_APP_ID`, `WEBOS_APP_TITLE`); it installs as a second
 app with its own tile, its own saved server and profile, and its own relay service
 (`<id>.service`). Use the fixed test identity **GA Test**, which CI also builds for PRs labelled
-`needs-tv-test` (`docs/testing-on-tv.md`, "The GA Test app"):
+`needs-tv-test` (`docs/development/testing-on-tv.md`, "The GA Test app"):
 
 ```bash
 WEBOS_APP_ID=app.garceslab.anime.test WEBOS_APP_TITLE="GA Test" npm run build:webos
@@ -80,7 +80,7 @@ ares-install --device tv --remove app.garceslab.anime.test   # when done
 Without `WEBOS_APP_ID` the build is the usual `app.seanime.tenji`. Don't reuse a default
 export with `--skip-export` for a custom id (the app learns its id at export time). GA Test
 shows a **TEST ENVIRONMENT** tag at the top right of every screen; no other id does
-(`docs/testing-on-tv.md`, "The TEST ENVIRONMENT tag").
+(`docs/development/testing-on-tv.md`, "The TEST ENVIRONMENT tag").
 
 `dist/webos/app` is the unpacked app and `dist/webos/service` its JS service, if you'd rather
 package them with `ares-package dist/webos/app dist/webos/service`. Every way of installing
@@ -153,7 +153,7 @@ before the library lists:
   The times use the app's **Settings → General → Time zone**: *Automatic* is the TV's
   zone (Settings › General › Time & Date on the TV, which only offers its country's
   zones), shown with its offset so a wrong one is visible; any zone can be picked
-  instead, per profile ([docs/home-and-schedule.md](../docs/home-and-schedule.md#time-zone)).
+  instead, per profile ([docs/features/home-and-schedule.md](../docs/features/home-and-schedule.md#time-zone)).
   The build option `EXPO_PUBLIC_TV_TIME_ZONE` still sets what *Automatic* uses.
 
 Trending is the same AniList query as Discover's first row (fetched through the server),
@@ -416,7 +416,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   card. With *Auto skip OP / ED* on, the ED doesn't count. Chapter names are matched
   tolerantly (Intro/Opening/OP1, Outro/Ending/ED 2/Staff Credits, Preview, and Spanish,
   French, German, Portuguese and Japanese names) for the Skip intro / Skip ending buttons
-  too; see [docs/episode-tags.md](../docs/episode-tags.md#chapter-names). The early-skip prompts
+  too; see [docs/features/episode-tags.md](../docs/features/episode-tags.md#chapter-names). The early-skip prompts
   ("Play next episode?", "Choose next episode source?" and the previous-episode ones) use the
   same corner card without a countdown.
 - **Next episode stays in the player.** For an auto-selected or previous-batch torrent or
@@ -468,7 +468,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   webOS 3). A track the TV plays silently is left on its own (see FLAC audio).
   The profile's preferred audio language is switched to as the tracks become known (the
   TV lists them after the subtitles, sometimes one by one) and again once playback is
-  ready; see [docs/audio-tracks.md](../docs/audio-tracks.md). *Not verified on a TV yet.*
+  ready; see [docs/features/audio-tracks.md](../docs/features/audio-tracks.md). *Not verified on a TV yet.*
 - **Subtitles** are drawn by the app.
   - **ASS/SSA** are drawn by libass, as mpv does on the other builds: fonts (the ones the
     file carries, from the server), styling, signs, positioning and animation. libass runs
@@ -504,7 +504,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     `es` never matches "Portuguese"), the file's default flag doesn't win over the
     preference, and the choice is made again when the profile's preferences arrive after the
     episode started, unless a track was picked by hand. See
-    [docs/subtitles.md](../docs/subtitles.md). Choosing *Off* in the
+    [docs/features/subtitles.md](../docs/features/subtitles.md). Choosing *Off* in the
     player keeps subtitles off for later episodes until a track is chosen again.
 - **Not available:** downloads and offline mode (as on the other TV builds), external
   players, picture-in-picture, audio delay.
@@ -562,11 +562,11 @@ its inspector.
 The version line at the top of Settings says which build is installed: `v1.0.0` for a stable
 release, `v1.0.0 · nightly (abc1234)` for a nightly (with its commit) and `v1.0.0 · dev` for a
 build made by hand. The same facts are in `build.json` next to `appinfo.json` in the installed
-app; see [docs/releasing.md](../docs/releasing.md#release-channels).
+app; see [docs/releases/releasing.md](../docs/releases/releasing.md#release-channels).
 
 When the Garceslab server has a TV updater configured, Settings also has an *Updates* section,
 and a small banner at the top right offers a new build, installed only after you confirm; see
-[docs/tv-updates.md](../docs/tv-updates.md).
+[docs/features/tv-updates.md](../docs/features/tv-updates.md).
 
 On webOS, Settings shows *Live updates*, the state of the websocket to the server, with how
 the last connection closed and whether it goes through the relay service. Torrent and debrid
@@ -744,7 +744,7 @@ are released, so a long seek doesn't continue when you come back.
 Debrid (TorBox) streams play **directly**: the server only resolves the link and the
 TV's `<video>` plays it, with the MKV's own subtitles read on the TV. This is what lets
 **up to three TVs watch at the same time** (the server keeps one *viewing slot* per
-device; see `docs/phase2-direct-play.md` in the server repository, and [docs/direct-play.md](../docs/direct-play.md)). Torrent streams,
+device; see `docs/features/phase2-direct-play.md` in the server repository, and [docs/features/direct-play.md](../docs/features/direct-play.md)). Torrent streams,
 library files and online streams play as before. Build with `EXPO_PUBLIC_DIRECT_PLAY=0`
 to send every debrid stream through the server instead.
 
@@ -769,7 +769,7 @@ build.
   first 20 s are read while the `<video>` loads and play waits for them, at most 1.5 s after
   the video could start; the other subtitle and font reads come after the first frame.
   Playback stats show how long each step of the start took (see *How fast a stream starts* in
-  [docs/direct-play.md](../docs/direct-play.md)).
+  [docs/features/direct-play.md](../docs/features/direct-play.md)).
 - **Subtitles:** read on the TV from the MKV with HTTP Range requests
   (`src/lib/player/mkv/`): the header (Tracks, Cues) first, then only the subtitle blocks.
   TorBox's CDN answers **429** to a client that sends many requests while its `<video>`

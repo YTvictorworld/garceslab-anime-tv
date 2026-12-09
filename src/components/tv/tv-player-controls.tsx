@@ -644,7 +644,7 @@ export function TVPlayerControls({
                             />
                             {watchedEye ? (
                                 // Garceslab Anime: open eye = watched, slashed = not; OK toggles it
-                                // and focus stays here (docs/episode-progress.md).
+                                // and focus stays here (docs/features/episode-progress.md).
                                 <TVRoundControl
                                     label={watchedEye.label}
                                     spokenLabel={watchedEye.spokenLabel}

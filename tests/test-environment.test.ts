@@ -11,7 +11,7 @@ import {
 } from "../src/lib/test-environment.ts"
 import { applyEmbeddedAppId, resolveAppId } from "../webos/app-id.mjs"
 
-// GA Test's TEST ENVIRONMENT tag (docs/testing-on-tv.md, "The GA Test app"): shown on every
+// GA Test's TEST ENVIRONMENT tag (docs/development/testing-on-tv.md, "The GA Test app"): shown on every
 // screen of the GA Test app, never in the main app. Decided at build time from the app id.
 
 const APPINFO = JSON.parse(fs.readFileSync(new URL("../webos/appinfo.json", import.meta.url), "utf8")) as { id: string, title: string }

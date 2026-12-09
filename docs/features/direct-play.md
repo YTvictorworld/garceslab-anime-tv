@@ -1,11 +1,12 @@
 # Direct play of debrid streams
+<!-- summary: Direct play of debrid streams, subtitles read from the MKV, retries, up to three viewers -->
 
 Debrid (TorBox) streams play **directly** on the TV: the server only resolves the link, and the
 TV's `<video>` plays it, with the MKV's own subtitles read on the TV. Because the server never
 relays the video, **up to three TVs can watch at the same time**, each with its own profile and
 progress. Torrent streams, library files and online streams play as before. The server side
 (viewer sessions, "Now watching", limits) is in the server's
-[docs/phase2-direct-play.md](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/phase2-direct-play.md).
+[docs/features/phase2-direct-play.md](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/features/phase2-direct-play.md).
 
 ## How a stream starts
 

@@ -3,7 +3,7 @@ import { appTimeZone, resolveTimeZone, type ResolvedTimeZone } from "@/lib/time-
 import * as React from "react"
 
 /**
- * Garceslab Anime: the profile's Time zone setting (docs/home-and-schedule.md#time-zone).
+ * Garceslab Anime: the profile's Time zone setting (docs/features/home-and-schedule.md#time-zone).
  * It is stored with the player preferences, so it follows the profile like
  * them (player-prefs-sync.ts). The rules are in time-zone.ts.
  */

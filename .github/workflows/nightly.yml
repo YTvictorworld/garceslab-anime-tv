@@ -1,7 +1,7 @@
 # The nightly channel: every push to main builds the webOS .ipk and republishes it as the
 # GitHub pre-release "nightly" (tag "nightly" moved to the built commit). It is never marked
 # as the latest release and never touches the stable vX.Y.Z tags (release.yml). What it
-# publishes, and the JSON formats external updaters can rely on: docs/releasing.md,
+# publishes, and the JSON formats external updaters can rely on: docs/releases/releasing.md,
 # "Release channels". The guard (push to main only) is .github/scripts/nightly-check.sh,
 # tested by nightly-check_test.sh; the JSON files come from nightly-release.mjs.
 name: Nightly (webOS .ipk)
@@ -117,7 +117,7 @@ jobs:
           {
             echo "**Nightly build of \`main\` at $short. It may be broken:** it is built from every push to main and not tested on a TV. For everyday use, install the [latest stable release](https://github.com/$GITHUB_REPOSITORY/releases/latest)."
             echo
-            echo "webOS package for LG TVs; install it as described in docs/building-webos.md (Developer Mode) and verify the download with SHA256SUMS.txt. \`build.json\` and \`changes.json\` describe this build for updaters (docs/releasing.md)."
+            echo "webOS package for LG TVs; install it as described in docs/getting-started/building-webos.md (Developer Mode) and verify the download with SHA256SUMS.txt. \`build.json\` and \`changes.json\` describe this build for updaters (docs/releases/releasing.md)."
             echo
             changes="$(jq -r '.[] | select(.type != "internal") | "- \(.title) (#\(.pr))"' release/changes.json)"
             if [ -n "$changes" ]; then
@@ -145,7 +145,7 @@ jobs:
       # first, and the title, notes and flags are edited LAST: that event means "this nightly
       # is complete". Within the assets, SHA256SUMS.txt comes after the files it lists and
       # build.json (the commit pollers compare) comes last. Order tested by
-      # nightly-check_test.sh; docs/releasing.md, "When a nightly is complete".
+      # nightly-check_test.sh; docs/releases/releasing.md, "When a nightly is complete".
       - name: Publish the nightly pre-release
         run: |
           title="Garceslab Anime TV nightly (${COMMIT:0:7})"

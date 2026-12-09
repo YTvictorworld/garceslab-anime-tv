@@ -1,7 +1,8 @@
 # Code checks: types and import cycles
+<!-- summary: The typecheck and the import-cycle check CI runs on every pull request, and how to fix what they report -->
 
 Besides the unit tests, CI (the *Tests and webOS .ipk* job in
-[`.github/workflows/webos.yml`](../.github/workflows/webos.yml)) runs two checks on every pull
+[`.github/workflows/webos.yml`](../../.github/workflows/webos.yml)) runs two checks on every pull
 request. Both must pass; there is no list of known errors.
 
 ```sh

@@ -26,7 +26,7 @@ A PR that changes code coming from Seanime Tenji in a meaningful way adds one fi
 
    - **<Part of the change>** (`src/lib/player/example.ts`): what it does now and why, in a few
      sentences.
-   - Tests in `tests/example.test.ts`; doc in `docs/example.md`.
+   - Tests in `tests/example.test.ts`; doc in `docs/features/example.md`.
    ```
 
    - The first line is the title. End it with `(#N)`, the PR number, when you know it (you can

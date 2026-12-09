@@ -381,7 +381,7 @@ function PlayerScreenInner() {
     })
 
     // Garceslab Anime: an episode is watched from its ending credits or 85 %,
-    // whichever comes first; leaving earlier never marks it (docs/episode-progress.md).
+    // whichever comes first; leaving earlier never marks it (docs/features/episode-progress.md).
     const endingStart = skipData.ed?.interval.startTime ?? null
     const {
         flushContinuity,

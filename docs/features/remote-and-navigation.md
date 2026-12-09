@@ -1,4 +1,5 @@
 # Remote, navigation and search
+<!-- summary: Remote keys, Magic Remote, the on-screen keyboard and search suggestions -->
 
 The arrow keys, OK and Back work as on Android TV: a D-pad focus engine moves between
 controls, and lists glide to the focused card.
@@ -45,7 +46,7 @@ keyboard**: a letter grid for the remote (A–Z, 0–9, Space, Delete, Clear). I
 Discover › Search, the library search, profile names and PINs. A keyboard plugged into the TV
 types too.
 
-<img src="images/tv-search.webp" alt="Search with the on-screen keyboard and suggestions" width="800"/>
+<img src="../images/tv-search.webp" alt="Search with the on-screen keyboard and suggestions" width="800"/>
 
 In **Discover › Search**, suggestions appear next to the keyboard and results below, updating as
 you type (250 ms after the last key, from two letters on). Suggestions come from the server's
@@ -60,7 +61,7 @@ The library search (the round button left of the nav bar) searches the profile's
 
 Some remote behaviour has only been checked in desktop Chromium (CH+/CH- delivery, OK in
 pointer mode, wheel step sizes). The list is in
-[webos/README.md](../webos/README.md#not-yet-verified-on-a-tv).
+[webos/README.md](../../webos/README.md#not-yet-verified-on-a-tv).
 
 ## Code and tests
 

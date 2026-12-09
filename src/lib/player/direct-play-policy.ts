@@ -1,5 +1,5 @@
 /**
- * Direct play of debrid streams (phase 2, docs/phase2-direct-play.md in the
+ * Direct play of debrid streams (phase 2, docs/features/phase2-direct-play.md in the
  * server repository): the decisions, kept free of React Native so they can be
  * unit tested. direct-play-mode.ts applies them to the running app.
  */

@@ -6,7 +6,7 @@ Files: `src/lib/player/direct-play-policy.ts`, `src/lib/player/direct-play-mode.
 ## 2026-11 (profiles, phase 2: up to three viewers with direct play)
 
 Merge of `feature/phase2` on 2026-11-24 (no PR). The server side (viewer sessions, "Now
-watching", the limit of three) is in the server's `docs/phase2-direct-play.md`.
+watching", the limit of three) is in the server's `docs/features/phase2-direct-play.md`.
 
 - **Direct play by default** (`src/lib/player/direct-play-mode.ts`,
   `direct-play-session.ts`, `app/(app)/(media)/player.tsx`): on webOS, debrid streams play

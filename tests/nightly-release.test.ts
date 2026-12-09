@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { buildChanges, classifyTitle, nightlyBuildJson, summarizeChanges } from "../.github/scripts/nightly-release.mjs"
 
-// The JSON assets of the nightly pre-release (docs/releasing.md, "Nightly assets"), a
+// The JSON assets of the nightly pre-release (docs/releases/releasing.md, "Nightly assets"), a
 // contract for external updaters.
 const A = "a".repeat(40)
 const B = "b".repeat(40)

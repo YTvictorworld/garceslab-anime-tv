@@ -3,36 +3,77 @@
 All documentation of the **TV app** lives in this folder. The server and web interface have
 their own docs in
 [garceslab-anime-server/docs](https://github.com/YTvictorworld/garceslab-anime-server/tree/main/docs)
-(including the [self-hosting guide](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/self-hosting-webos.md)).
+(including the [self-hosting guide](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/getting-started/self-hosting-webos.md)).
 
 Garceslab Anime TV is derived from Seanime Tenji (© AlkindiX and contributors) and Seanime
 (© 5rahim and contributors), under the GPL-3.0; see [Credits & License](../README.md#credits--license).
 It is published only for self-hosting with LG webOS TVs: there is no hosted service.
 
-## Using the app
+The pages are grouped by topic, one folder per topic. The tables below are generated from each
+page's header ([Adding or moving a page](#adding-or-moving-a-page)); don't edit them by hand.
 
-| Doc | What it covers |
+## Getting started
+
+Building the TV app and installing it on a TV.
+
+<!-- BEGIN GENERATED INDEX: getting-started -->
+
+| Page | What it covers |
 |---|---|
-| [profiles.md](profiles.md) | "Who's watching?", PINs, creating and editing profiles on the TV, the avatar switcher, per-profile player preferences, favourites |
-| [home-and-schedule.md](home-and-schedule.md) | Home screen, Continue watching and Upcoming cards, the anime page, episode cards that start in place, the Schedule calendar, the Time zone setting, the visual refresh |
-| [seasons.md](seasons.md) | The seasons row on the anime page: seasons, movies and OVAs of a franchise with the profile's progress, moving between them on the remote, where the relations come from and their limits |
-| [episode-progress.md](episode-progress.md) | When an episode counts as watched (at its ending credits or 85 %, whichever comes first; never when leaving earlier), how a failed "watched" save is retried (while watching, when leaving the player, on the next start), and marking episodes watched yourself: the eye in the player's controls and on episode rows, "Mark as watched and continue", hold OK on Continue watching cards |
-| [episode-tags.md](episode-tags.md) | CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card (when it comes up, airing shows, the "airs ..." note), chapter names for Skip intro / ending |
-| [subtitles.md](subtitles.md) | Which subtitle track starts: preferred languages per profile, how tracks are matched (codes, regions, names, forced and signs & songs), the Spanish-first default and the one-time move from the old English default |
-| [audio-tracks.md](audio-tracks.md) | Which audio track starts: the preferred language over the file's default, unplayable tracks skipped, when the choice is made and when a manual choice is kept |
-| [direct-play.md](direct-play.md) | Direct play of debrid streams, subtitles read from the MKV, retries, up to three viewers |
-| [tv-updates.md](tv-updates.md) | The update banner: installing a new build only after confirming on the TV, See what's new, Settings → Updates, the server API it uses |
-| [remote-and-navigation.md](remote-and-navigation.md) | Remote keys, Magic Remote, the on-screen keyboard and search suggestions |
+| [Building and installing the webOS app](getting-started/building-webos.md) | Building the `.ipk`, installing it on a TV, test builds, releases |
 
-## Building and developing
+<!-- END GENERATED INDEX: getting-started -->
 
-| Doc | What it covers |
+## Features
+
+What the TV app does, and how each feature behaves.
+
+<!-- BEGIN GENERATED INDEX: features -->
+
+| Page | What it covers |
 |---|---|
-| [building-webos.md](building-webos.md) | Building the `.ipk`, installing it on a TV, test builds, releases |
-| [code-checks.md](code-checks.md) | The typecheck and the import-cycle check CI runs on every pull request, and how to fix what they report |
-| [testing-on-tv.md](testing-on-tv.md) | The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV |
-| [folder-rules.md](folder-rules.md) | The folder rules of the refactor that ESLint checks (`npm run lint`): which folder may import which, and the list of inherited exceptions that can only shrink |
-| [releasing.md](releasing.md) | Versions (1.0.0 onwards, server and TV together), the nightly and stable channels (nightly assets and their JSON formats for updaters), cutting a release with the workflow, verifying it, rolling back |
+| [Audio: which track starts](features/audio-tracks.md) | Which audio track starts: the preferred language over the file's default, unplayable tracks skipped, when the choice is made and when a manual choice is kept |
+| [Direct play of debrid streams](features/direct-play.md) | Direct play of debrid streams, subtitles read from the MKV, retries, up to three viewers |
+| [Episode progress: when an episode counts as watched](features/episode-progress.md) | When an episode counts as watched (at its ending credits or 85 %, whichever comes first; never when leaving earlier), how a failed "watched" save is retried (while watching, when leaving the player, on the next start), and marking episodes watched yourself: the eye in the player's controls and on episode rows, "Mark as watched and continue", hold OK on Continue watching cards |
+| [Episode tags, Skip filler and Up next](features/episode-tags.md) | CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card (when it comes up, airing shows, the "airs ..." note), chapter names for Skip intro / ending |
+| [Home, anime page and Schedule](features/home-and-schedule.md) | Home screen, Continue watching and Upcoming cards, the anime page, episode cards that start in place, the Schedule calendar, the Time zone setting, the visual refresh |
+| [Profiles on the TV](features/profiles.md) | "Who's watching?", PINs, creating and editing profiles on the TV, the avatar switcher, per-profile player preferences, favourites |
+| [Remote, navigation and search](features/remote-and-navigation.md) | Remote keys, Magic Remote, the on-screen keyboard and search suggestions |
+| [Seasons on the anime page](features/seasons.md) | The seasons row on the anime page: seasons, movies and OVAs of a franchise with the profile's progress, moving between them on the remote, where the relations come from and their limits |
+| [Subtitles: which track starts](features/subtitles.md) | Which subtitle track starts: preferred languages per profile, how tracks are matched (codes, regions, names, forced and signs & songs), the Spanish-first default and the one-time move from the old English default |
+| [TV updates: confirm before installing](features/tv-updates.md) | The update banner: installing a new build only after confirming on the TV, See what's new, Settings → Updates, the server API it uses |
+
+<!-- END GENERATED INDEX: features -->
+
+## Architecture
+
+How the app is put together, and the rules CI checks about it.
+
+<!-- BEGIN GENERATED INDEX: architecture -->
+
+| Page | What it covers |
+|---|---|
+| [Folder rules (ESLint)](architecture/folder-rules.md) | The folder rules of the refactor that ESLint checks (`npm run lint`): which folder may import which, and the list of inherited exceptions that can only shrink |
+
+<!-- END GENERATED INDEX: architecture -->
+
+## Development
+
+Working on the code: the checks CI runs and testing on a real TV.
+
+<!-- BEGIN GENERATED INDEX: development -->
+
+| Page | What it covers |
+|---|---|
+| [Code checks: types and import cycles](development/code-checks.md) | The typecheck and the import-cycle check CI runs on every pull request, and how to fix what they report |
+| [Testing on a real TV](development/testing-on-tv.md) | The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV |
+
+<!-- END GENERATED INDEX: development -->
+
+Outside this folder:
+
+| Page | What it covers |
+|---|---|
 | [../webos/README.md](../webos/README.md) | The full webOS reference: playback and formats, relay service, device info, debug logs, what is not yet verified on a TV |
 | [../tizen/README.md](../tizen/README.md) | Samsung Tizen build (untested on a TV) |
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Issue first, the pull request checklist and the "(WIP)" rule, squash merges and Conventional Commit PR titles that users understand, running the checks |
@@ -43,10 +84,40 @@ It is published only for self-hosting with LG webOS TVs: there is no hosted serv
 Screenshots used by the docs are in [images/](images/). They come from test setups with made-up
 profiles; anime titles and art are AniList's public data.
 
+## Releases
+
+Versions, release channels and how a release is cut.
+
+<!-- BEGIN GENERATED INDEX: releases -->
+
+| Page | What it covers |
+|---|---|
+| [Releasing](releases/releasing.md) | Versions (1.0.0 onwards, server and TV together), the nightly and stable channels (nightly assets and their JSON formats for updaters), cutting a release with the workflow, verifying it, rolling back |
+
+<!-- END GENERATED INDEX: releases -->
+
+## Adding or moving a page
+
+- A page goes in the topic folder that fits it, `docs/<topic>/<page>.md`, with an English file
+  name in lower case with hyphens. A new topic is a new folder plus a section here with its two
+  `GENERATED INDEX` marker lines.
+- It starts with a two-line header, the title and a one-line summary for the tables above:
+
+  ```markdown
+  # Episode tags, Skip filler and Up next
+  <!-- summary: CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card -->
+  ```
+
+- Screenshots go in [images/](images/), linked from a page as `../images/<name>.webp`.
+- Then run `npm run docs:index` (rewrites the tables) and `npm run links:check` (finds relative
+  links that point to a file that doesn't exist, for example after moving a page). CI runs
+  both, with `npm run docs:check` for the tables. Links to a heading (`page.md#heading`) are
+  checked only up to the page for now.
+
 ## Roadmap
 
 - **1.0 release:** the `.ipk` and its checksum on GitHub Releases, built from a git tag
-  ([how](releasing.md)).
+  ([how](releases/releasing.md)).
 - **Self-hosted subtitle translation (planned):** an optional service on your own Garceslab
   Anime server that translates a release's subtitles into the profile's language when no release
   has them, so nothing is sent to a third-party translation service. The TV would show the

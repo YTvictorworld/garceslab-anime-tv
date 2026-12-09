@@ -415,7 +415,7 @@ function DiagnosticsSection({ onClearLogs }: { onClearLogs: () => void }) {
 }
 
 /**
- * Garceslab Anime: Settings → Updates (docs/tv-updates.md). Only when the server has a TV
+ * Garceslab Anime: Settings → Updates (docs/features/tv-updates.md). Only when the server has a TV
  * updater configured; "unreachable" when it can't reach it.
  */
 function UpdatesSection() {
@@ -553,7 +553,7 @@ function UpdatesSection() {
 }
 
 /**
- * Garceslab Anime: Settings → General → Time zone (docs/home-and-schedule.md#time-zone).
+ * Garceslab Anime: Settings → General → Time zone (docs/features/home-and-schedule.md#time-zone).
  * Shows the zone in use, so a TV set to the wrong one is easy to spot.
  */
 function GeneralSection() {

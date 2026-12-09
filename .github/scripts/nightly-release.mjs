@@ -3,7 +3,7 @@
  * The JSON files of the "nightly" pre-release (.github/workflows/nightly.yml): build.json
  * (which commit, and which nightly it replaces) and changes.json (the pull requests merged
  * into main since that previous nightly). Their format is a contract for self-hosters'
- * updaters: docs/releasing.md, "Nightly assets".
+ * updaters: docs/releases/releasing.md, "Nightly assets".
  *
  *   node .github/scripts/nightly-release.mjs build-json --app dist/webos/app/build.json \
  *       --previous <sha or ""> --out release/build.json

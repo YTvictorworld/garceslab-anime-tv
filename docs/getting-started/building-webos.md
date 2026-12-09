@@ -1,9 +1,10 @@
 # Building and installing the webOS app
+<!-- summary: Building the `.ipk`, installing it on a TV, test builds, releases -->
 
 The webOS build is the TV interface rendered with React Native Web and packaged as a webOS web
 app (`.ipk`), with a small JS service that relays the server's WebSocket. Full details of the
 build (CSS/JS lowering for Chromium 79, the relay service, device info) are in
-[webos/README.md](../webos/README.md).
+[webos/README.md](../../webos/README.md).
 
 ## Requirements
 
@@ -28,8 +29,8 @@ dev server on port 8083 (arrow keys, Enter and Escape act as the remote).
 
 Build-time options: `EXPO_PUBLIC_TV_TIME_ZONE` (the time zone for "Automatic"; the
 profile's Settings → Time zone wins over it), `EXPO_PUBLIC_TV_VISUAL_OFF`,
-`EXPO_PUBLIC_DIRECT_PLAY=0` (see [home-and-schedule.md](home-and-schedule.md) and
-[direct-play.md](direct-play.md)).
+`EXPO_PUBLIC_DIRECT_PLAY=0` (see [home-and-schedule.md](../features/home-and-schedule.md) and
+[direct-play.md](../features/direct-play.md)).
 
 ### Side-by-side test build
 
@@ -46,9 +47,9 @@ ares-install --device tv --remove app.garceslab.anime.test   # when done
 ```
 
 For PRs labelled `needs-tv-test`, CI builds exactly this as an artifact
-([testing-on-tv.md](testing-on-tv.md#the-ga-test-app)).
+([testing-on-tv.md](../development/testing-on-tv.md#the-ga-test-app)).
 The GA Test build shows a **TEST ENVIRONMENT** tag on every screen
-([testing-on-tv.md](testing-on-tv.md#the-test-environment-tag)); other ids don't.
+([testing-on-tv.md](../development/testing-on-tv.md#the-test-environment-tag)); other ids don't.
 
 ## Installing on the TV
 
@@ -105,13 +106,13 @@ maintainer from `main` with *Run workflow* (`version` = `X.Y.Z`, `confirm` = `pu
 the full test on a TV: it checks the version, tests, builds the `.ipk`, creates the tag and a
 GitHub Release with the `.ipk` and `SHA256SUMS.txt`, linking that tag's source (GPL-3.0 §6). A
 wrong request fails with a message instead of being skipped. Pushing a `vX.Y.Z` tag by hand
-still works. The full procedure, verification and rollback: [releasing.md](releasing.md).
+still works. The full procedure, verification and rollback: [releasing.md](../releases/releasing.md).
 
 Every push to `main` also publishes the **nightly** pre-release (`.github/workflows/nightly.yml`):
 the `.ipk`, `SHA256SUMS.txt`, `build.json` (which commit) and `changes.json` (the pull requests
 merged since the previous nightly). It may be broken, is never the "latest" release, and the
 app's update notice ignores it. Its files and their JSON formats, for a tool that installs
-nightlies on a TV: [releasing.md](releasing.md#release-channels).
+nightlies on a TV: [releasing.md](../releases/releasing.md#release-channels).
 
 **Build identity.** Every build writes `dist/webos/app/build.json` (installed next to
 `appinfo.json`) with its version, channel and commit, and Settings shows them:
@@ -130,10 +131,10 @@ CI (`.github/workflows/webos.yml`) runs the tests and builds the `.ipk` on every
 ## Testing on the TV
 
 Pull requests that change UI behaviour are tested on a real LG TV before they are merged
-(`needs-tv-test` / `tv-tested` labels); what to check: [testing-on-tv.md](testing-on-tv.md).
+(`needs-tv-test` / `tv-tested` labels); what to check: [testing-on-tv.md](../development/testing-on-tv.md).
 
 ## Debug logs
 
 Settings › **Diagnostics** keeps logs on the TV and can stream them to a computer on the same
 network (`npm run debug:logs`, port 8787). Tokens and passwords are redacted before logs leave
-the TV. Details: [webos/README.md](../webos/README.md#debug-logs).
+the TV. Details: [webos/README.md](../../webos/README.md#debug-logs).

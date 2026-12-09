@@ -1,8 +1,9 @@
 # Home, anime page and Schedule
+<!-- summary: Home screen, Continue watching and Upcoming cards, the anime page, episode cards that start in place, the Schedule calendar, the Time zone setting, the visual refresh -->
 
 ## Home
 
-<img src="images/tv-home.webp" alt="The TV home screen" width="800"/>
+<img src="../images/tv-home.webp" alt="The TV home screen" width="800"/>
 
 - **The hero** starts with the shows to continue watching, then fills up to 8 slides with what
   is trending on AniList. **Continue watching** cards and the hero's *Play*/*Resume* start the
@@ -16,7 +17,7 @@
 
 ## Anime page
 
-<img src="images/tv-anime-page.webp" alt="An anime page with the Releasing badge" width="800"/>
+<img src="../images/tv-anime-page.webp" alt="An anime page with the Releasing badge" width="800"/>
 
 - A tall banner faded into the page, the **Releasing** badge on airing anime, the *Favourite*
   pill and the entry editor (*Add to list* / *Edit entry*).
@@ -27,7 +28,7 @@
   OK on another card says "Episode N is already starting. Press Back to cancel it first." A
   failure turns the card red with the reason (OK tries again).
 
-<img src="images/tv-episode-card-start.webp" alt="An episode card starting playback" width="800"/>
+<img src="../images/tv-episode-card-start.webp" alt="An episode card starting playback" width="800"/>
 
 ## Schedule
 
@@ -39,7 +40,7 @@ Arrows move up and down a day and across days (empty days are skipped); focus st
 episode to air; OK opens the anime and Back returns to the same episode. The list comes from the
 server's schedule for the profile.
 
-<img src="images/tv-schedule.webp" alt="The Schedule week calendar" width="800"/>
+<img src="../images/tv-schedule.webp" alt="The Schedule week calendar" width="800"/>
 
 ## Time zone
 
@@ -63,9 +64,9 @@ times on *Upcoming* cards, and the player's "Episode N airs ..." note
   the same on every TV. It is saved in a request of its own: a server too old to know it
   refuses only that one, and the choice then stays on this TV.
 
-<img src="images/tv-settings-time-zone.webp" alt="Settings with the Time zone row on Automatic" width="800"/>
+<img src="../images/tv-settings-time-zone.webp" alt="Settings with the Time zone row on Automatic" width="800"/>
 
-<img src="images/tv-time-zone.webp" alt="The Time zone list: Automatic, then suggested zones" width="800"/>
+<img src="../images/tv-time-zone.webp" alt="The Time zone list: Automatic, then suggested zones" width="800"/>
 
 Which zone wins: the profile's choice, then the build option `EXPO_PUBLIC_TV_TIME_ZONE`
 (a local option older hand-made builds used; CI builds don't set it; Automatic then says "set

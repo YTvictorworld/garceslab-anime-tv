@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Decides whether the nightly workflow (.github/workflows/nightly.yml) may build and publish
 # the "nightly" pre-release. Only a push to main does; anything else stops the run with a
-# message (it never skips quietly). See docs/releasing.md, "Release channels".
+# message (it never skips quietly). See docs/releases/releasing.md, "Release channels".
 #
 # Inputs (environment):
 #   EVENT_NAME     github.event_name; must be "push"
@@ -29,7 +29,7 @@ main_head="${MAIN_HEAD:-}"
 
 if [ "$event" != push ]; then
     fail "The nightly is built only from pushes to main, not from a \"${event:-unknown}\" event.
-Pull requests are built by webos.yml; stable releases are made by release.yml (docs/releasing.md)."
+Pull requests are built by webos.yml; stable releases are made by release.yml (docs/releases/releasing.md)."
 fi
 
 case "$ref" in

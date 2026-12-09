@@ -19,7 +19,7 @@
  *   WEBOS_APP_ID=app.garceslab.anime.test WEBOS_APP_TITLE="GA Test" npm run build:webos
  *
  * (the fixed "GA Test" identity; .github/workflows/ga-test.yml builds it for PRs labelled
- * needs-tv-test, docs/testing-on-tv.md). Only that id shows the TEST ENVIRONMENT tag
+ * needs-tv-test, docs/development/testing-on-tv.md). Only that id shows the TEST ENVIRONMENT tag
  * (src/lib/test-environment.ts); see webos/app-id.mjs.
  *
  * The relay service is renamed with it (`<id>.service`) and the app is told

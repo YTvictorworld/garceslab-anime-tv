@@ -27,7 +27,7 @@ const THUMB_WIDTH = 176
 
 /**
  * Garceslab Anime: the player's "Mark as watched and continue" question before
- * the credits and 85 % (docs/episode-progress.md), in the same bottom-right corner as
+ * the credits and 85 % (docs/features/episode-progress.md), in the same bottom-right corner as
  * the Up next card, with the video still visible. Three full-width buttons
  * stacked, so long labels fit and Up / Down move between them; Back is the
  * last one (stay). It opens on "Continue without marking": a quick OK (even

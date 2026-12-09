@@ -1,5 +1,5 @@
 # Builds the webOS .ipk and attaches it, with its SHA-256, to a GitHub Release that links
-# the exact source (GPL-3.0 section 6). How and when: docs/releasing.md.
+# the exact source (GPL-3.0 section 6). How and when: docs/releases/releasing.md.
 #
 #   - From main (the usual way): Run workflow -> branch main, version = X.Y.Z,
 #     confirm = publish. Checks that vX.Y.Z doesn't exist and equals package.json's
@@ -80,7 +80,7 @@ jobs:
       - run: npm test
       # EXPO_PUBLIC_TV_TIME_ZONE is a local build option and is not set here. The stable
       # channel and the commit are embedded (Settings shows "v1.0.0") and written to
-      # dist/webos/app/build.json (docs/releasing.md, "Release channels").
+      # dist/webos/app/build.json (docs/releases/releasing.md, "Release channels").
       - run: npm run build:webos
         env:
           GARCESLAB_BUILD_CHANNEL: stable
@@ -135,7 +135,7 @@ jobs:
         run: |
           gh release create "$TAG" release/*.ipk release/SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --verify-tag \
             --title "Garceslab Anime TV $TAG" \
-            --notes "webOS package for LG TVs. Install it as described in docs/building-webos.md (Developer Mode); verify the download with SHA256SUMS.txt.
+            --notes "webOS package for LG TVs. Install it as described in docs/getting-started/building-webos.md (Developer Mode); verify the download with SHA256SUMS.txt.
           Use it with the server of the same version: https://github.com/YTvictorworld/garceslab-anime-server/releases/tag/$TAG
           Source: https://github.com/$GITHUB_REPOSITORY/tree/$TAG (commit $GITHUB_SHA)
           Derived from Seanime Tenji (AlkindiX) and Seanime (5rahim); GPL-3.0, see NOTICE and MODIFICATIONS.md."

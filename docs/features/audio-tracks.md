@@ -1,4 +1,5 @@
 # Audio: which track starts
+<!-- summary: Which audio track starts: the preferred language over the file's default, unplayable tracks skipped, when the choice is made and when a manual choice is kept -->
 
 When an episode starts, the TV switches to the audio track in the profile's preferred
 language by itself. This page explains which track, and when the choice is made. It applies to

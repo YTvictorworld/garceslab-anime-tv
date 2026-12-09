@@ -4,7 +4,7 @@ import test from "node:test"
 import { appUpdateNoticeAllowed, formatBuildLabel, readBuildIdentity } from "../src/lib/build-identity.ts"
 import { buildIdentityEnv, resolveBuildIdentity } from "../webos/build-identity.mjs"
 
-// The build identity (docs/releasing.md, "Release channels"): webos/build.mjs resolves it,
+// The build identity (docs/releases/releasing.md, "Release channels"): webos/build.mjs resolves it,
 // embeds it in the app and writes build.json; Settings and the update notice read it.
 const SHA = "0123456789abcdef0123456789abcdef01234567"
 const NOW = new Date("2026-11-25T12:00:00.000Z")

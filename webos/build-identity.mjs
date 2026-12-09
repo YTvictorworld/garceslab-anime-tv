@@ -8,7 +8,7 @@
  * webos/build.mjs embeds it in the app (EXPO_PUBLIC_BUILD_*, read by
  * src/lib/build-identity.ts for Settings and the update notice) and writes it as
  * build.json next to appinfo.json, so tools outside the app (a self-hoster's updater)
- * can read it from the installed app. Format: docs/releasing.md#release-channels.
+ * can read it from the installed app. Format: docs/releases/releasing.md#release-channels.
  *
  * Inputs (environment): GARCESLAB_BUILD_CHANNEL (stable | nightly | dev, default dev) and
  * GARCESLAB_BUILD_COMMIT (the full commit SHA; required for stable and nightly, read from

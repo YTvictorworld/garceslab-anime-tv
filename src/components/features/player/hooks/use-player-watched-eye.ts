@@ -34,7 +34,7 @@ export type PlayerWatchedEye = {
 }
 
 /**
- * Garceslab Anime: the watched eye in the player's controls (docs/episode-progress.md).
+ * Garceslab Anime: the watched eye in the player's controls (docs/features/episode-progress.md).
  * It shows whether the profile's list counts the episode playing as watched
  * and toggles it with the same save as the anime page's eye (progress N or
  * N - 1, toast for a range, the server's error and a rollback on failure).
