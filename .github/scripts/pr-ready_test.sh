@@ -124,6 +124,18 @@ no_tv=$(sed -e 's/- \[ \]/- [x]/' -e '/Tested on a real LG webOS TV/s/- \[x\]/- 
 expect 1 "the template's \"Not tested on a real TV\" box needs the label" "feat: x" "$no_tv" "$all_green" "" "add the needs-tv-test label"
 expect 1 "the template's \"Not tested\" box with needs-tv-test waits for the TV test" "feat: x" "$no_tv" "$all_green" "needs-tv-test" "$waiting"
 
+# Self-review (CONTRIBUTING.md, "Self-review before pushing"): the template has the box and the
+# section, and the box counts like any other: left unticked, the PR isn't ready.
+self_review_box="Self-review done (see the Self-review section)"
+if grep -qF -- "- [ ] $self_review_box" <<<"$template" && grep -qx "## Self-review" <<<"$template"; then
+    echo "ok: the PR template has the Self-review box and section"
+else
+    echo "FAIL: the PR template has the Self-review box and section"; failures=$((failures + 1))
+fi
+no_self_review=$(sed -e "/$self_review_box/!s/- \[ \]/- [x] n\/a/" <<<"$template")
+expect 1 "the template with only the Self-review box unticked fails" "feat: x" "$no_self_review" "$all_green" "" "1 checklist item(s) not ticked"
+expect 0 "(WIP) with the Self-review box unticked passes and lists it" "(WIP) feat: x" "$no_self_review" "$all_green" "" "1 checklist item(s) not ticked"
+
 # Reading the check runs from GitHub: the newest run of each job wins (a re-run that passed
 # replaces an older failure). A fake `gh` prints what the real one's --jq filter would.
 fake_bin=$(mktemp -d)

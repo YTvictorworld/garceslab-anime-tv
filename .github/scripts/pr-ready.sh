@@ -4,7 +4,8 @@
 # A PR whose title does NOT start with "(WIP)" must have:
 #   1. a linked issue in its body ("Closes #N", "Fixes #N" or "Resolves #N"),
 #   2. every checkbox of the PR template ticked ("- [x]"; write "n/a" next to the ones that
-#      don't apply and tick them),
+#      don't apply and tick them), "Self-review done" included (CONTRIBUTING.md, "Self-review
+#      before pushing"),
 #   3. every required CI job finished with success,
 #   4. a Conventional Commit title ("type(scope): description"): it becomes the squash
 #      commit on main, the only merge method allowed.

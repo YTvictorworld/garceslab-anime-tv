@@ -20,6 +20,14 @@ What does this change, and why?
 
 Commands you ran, and what you checked by hand (desktop Chromium at 1920×1080, a webOS TV, model and webOS version).
 
+## Self-review
+
+<!-- Before pushing, review your own diff against the base branch (see "Self-review before pushing" in CONTRIBUTING.md). -->
+
+- **Found:** what you suspected while reviewing your diff ("nothing": say what you looked at).
+- **Reproduced and fixed:** each real bug, how you reproduced it and its regression test.
+- **Dismissed:** what you couldn't reproduce, and why.
+
 ## Screenshots (UI changes, 1920×1080)
 
 | Before | After |
@@ -49,3 +57,4 @@ Commands you ran, and what you checked by hand (desktop Chromium at 1920×1080, 
 - [ ] `npm run lint` passes (folder rules; no new line in `tools/eslint-legacy-exceptions.txt`).
 - [ ] No secrets or private data (IPs, server URLs, tokens, emails, real names) in code, commits or screenshots.
 - [ ] If the change modifies code that comes from Seanime Tenji: a file in `modifications/<topic>/` describes it and the `MODIFICATIONS.md` index is regenerated (`npm run modifications:index`, see `modifications/README.md`).
+- [ ] Self-review done (see the Self-review section): every suspected bug reproduced before fixing it, the rest dismissed with a reason, and the checks' real exit codes read before pushing.
