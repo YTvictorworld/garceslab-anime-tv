@@ -14,8 +14,7 @@ import type { StreamMode } from "./use-torrent-stream-controller"
 
 import { TVEpisodeGrid, TVEpisodePlayButton, TVPillButton, tvSize } from "@/components/tv"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
-import { useEpisodeTags } from "@/api/hooks/episode-tags.hooks"
-import { episodeTagFor } from "@/features/episode-tags"
+import { episodeTagFor, useEpisodeTags } from "@/features/episode-tags"
 
 const TV_PAGE_SIZE = 24
 

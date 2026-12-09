@@ -19,8 +19,7 @@ import { useAtom } from "jotai"
 import * as React from "react"
 import { ActivityIndicator, Pressable, Text, useWindowDimensions, View, Platform, FlatList, TVFocusGuideView } from "react-native"
 
-import { useEpisodeTags } from "@/api/hooks/episode-tags.hooks"
-import { episodeTagFor } from "@/features/episode-tags"
+import { episodeTagFor, useEpisodeTags } from "@/features/episode-tags"
 import { TVEpisodeGrid, TVEpisodePlayButton, TVPillButton, TV, tvSize, TVOnlinestreamManualMatchDrawer } from "@/components/tv"
 
 type AnimeEntryOnlinestreamSectionProps = {

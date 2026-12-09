@@ -1,5 +1,5 @@
 import { TVButton, TVPillButton } from "@/components/tv/tv-focus"
-import { TVEpisodeTagFor } from "@/components/tv/tv-episode-tag-for"
+import { TVEpisodeTagFor } from "@/features/episode-tags"
 import { TVScoreBadge } from "@/components/tv/tv-score-badge"
 import { TV, tvSize } from "@/components/tv/tv-scale"
 import { TVHeroSkeleton } from "@/components/tv/tv-skeleton"

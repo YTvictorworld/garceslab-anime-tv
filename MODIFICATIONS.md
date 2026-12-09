@@ -73,6 +73,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### episode-tags
 
+- 2026-12 · [Episode tags fetch their data from inside their feature (nothing changes for you) (#98)](modifications/episode-tags/2026-12-episode-tags-data-in-feature.md)
 - 2026-12 · [Episode tags move into their own feature folder (nothing changes for you) (#93)](modifications/episode-tags/2026-12-episode-tags-feature-folder.md)
 - 2026-11 · [Canon, filler and recap tags on episode cards](modifications/episode-tags/2026-11-episode-tags.md)
 

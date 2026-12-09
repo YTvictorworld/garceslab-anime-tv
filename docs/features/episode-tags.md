@@ -103,20 +103,30 @@ its root, `@/features/episode-tags`:
   (`visibleEpisodeTags`) and when to ask the server again;
 - `domain/next-episode.ts`: Skip filler and recaps (`planNextEpisode`) and the "Next: Episode
   110 (skipping filler episodes 64–109)" line;
-- `contracts/index.ts`: what other code may use; `index.ts` re-exports it and the pill;
-- `presentation/tv-episode-tag-pill.tsx`: the CANON / FILLER / RECAP / MIX pill.
+- `application/ports.ts`: what the feature needs from the server, as plain functions
+  (`fetchEpisodeTags(mediaId)`) and the server it talks to;
+- `application/ports-context.ts`: the feature's own React context holding that port;
+- `application/use-episode-tags.ts`: the data hooks `useEpisodeTags` (an anime's tags) and
+  `useEpisodeTag` (one episode's), with React Query and the port from the context; one cache
+  entry per anime and server (`["episode-tags", mediaId, serverUrl]`);
+- `infrastructure/episode-tags-api.ts`: the port implemented with the server's API (a few
+  requests at a time through `src/shared/utils/request-limit.ts`), and the translation of the
+  server's generated type into the feature's own (if the server changes it,
+  `npm run typecheck` fails there);
+- `contracts/index.ts` and `contracts/hooks.ts`: what other code may use; `index.ts` re-exports
+  them and `presentation/public.ts`;
+- `presentation/tv-episode-tag-pill.tsx`: the CANON / FILLER / RECAP / MIX pill, and
+  `presentation/tv-episode-tag-for.tsx`: the home hero's pill that fetches its own tags;
+- `src/composition/providers/episode-tags-provider.tsx`: puts the server implementation in the
+  feature's context, for the server the app is connected to; mounted in `app/_layout.tsx`.
 
-Still outside it: the API hook `src/api/hooks/episode-tags.hooks.ts` (`useEpisodeTags`,
-`useEpisodeTag`; a few requests at a time through `src/shared/utils/request-limit.ts`) and
-`src/components/tv/tv-episode-tag-for.tsx` (the home hero's pill that fetches its own tags),
-until they move into the feature's `application/` and `infrastructure/` (the folder rules
-say how since the second T-07 step: `src/composition/providers/` wires them in). Up next and the
-chapter names belong to the player: `src/components/tv/tv-up-next-card.tsx` (the card and the
+Up next and the chapter names belong to the player: `src/components/tv/tv-up-next-card.tsx` (the card and the
 airing note), `src/lib/player/up-next.ts`, `src/lib/player/next-episode-availability.ts`,
 `src/lib/player/chapter-types.ts`; the *Skip filler and recaps* setting is in
 `src/components/tv/tv-player-panel.tsx` and `src/lib/player/player-preferences.ts`.
 
-Tests: `tests/episode-tags.test.ts`, `tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`,
+Tests: `tests/episode-tags.test.ts`, `tests/episode-tags-data.test.ts` (the data hooks with a
+fake port in the context), `tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`,
 `tests/up-next-one-piece.test.ts`, `tests/next-episode-availability.test.ts`,
 `tests/chapter-types.test.ts`. (`tests/tag-filter.test.ts` is about the search's genre tags,
 not episode tags.)
