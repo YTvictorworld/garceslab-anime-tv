@@ -6,6 +6,6 @@ sizes, lists and images), utils and the logger. Imported as `@/shared/...`.
 - It never imports a feature (`@/features/...`) or a parked module (`@/parked/...`).
 - Relative paths stay inside `src/shared/`.
 
-Empty for now: code moves here during the refactor (#60). See the
+Code moves here during the refactor (#60); so far `utils/request-limit.ts`. See the
 [architecture overview](../../docs/architecture/overview.md) and the
 [folder rules](../../docs/architecture/folder-rules.md) that ESLint checks.

@@ -16,6 +16,6 @@ src/features/<name>/
 - Other code imports a feature only through its root: `@/features/<name>`.
 - Inside a feature, use relative paths; they never leave the feature's folder.
 
-Empty for now: features move here one by one during the refactor (#60). See the
+Features move here one by one during the refactor (#60); the first is `episode-tags`. See the
 [architecture overview](../../docs/architecture/overview.md) and the
 [folder rules](../../docs/architecture/folder-rules.md) that ESLint checks.

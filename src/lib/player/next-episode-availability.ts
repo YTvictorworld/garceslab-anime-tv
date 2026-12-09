@@ -1,6 +1,7 @@
 import { formatAiringTime } from "../../components/tv/tv-upcoming-episodes.ts"
-import { type EpisodeTagMap } from "../episode-tags/episode-tags.ts"
-import { type NextEpisodePlan, planNextEpisode } from "../episode-tags/next-episode.ts"
+// The episode tags feature's public contracts; not its @/features/episode-tags
+// root, which node --test can't load (it re-exports React components).
+import { type EpisodeTagMap, type NextEpisodePlan, planNextEpisode } from "../../features/episode-tags/contracts/index.ts"
 
 /**
  * Garceslab Anime: which episode the player offers next, and whether it can

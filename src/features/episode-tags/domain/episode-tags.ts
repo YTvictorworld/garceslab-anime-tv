@@ -1,11 +1,20 @@
-import type { EpisodeTags_Kind, EpisodeTags_Response } from "@/api/generated/types"
-
 /**
  * Garceslab Anime: canon/filler/recap tags on episode cards, from the server's
  * GET /api/v1/anime/episode-tags/{id} (MyAnimeList data). Pure helpers, no
  * react-native imports, so tests can load this file directly.
  */
-export type EpisodeTagKind = EpisodeTags_Kind
+/** The server's EpisodeTags_Kind (domain/ doesn't import the API types). */
+export type EpisodeTagKind = "canon" | "filler" | "recap" | "mixed"
+
+/** The server's EpisodeTags_Response, field for field. */
+export type EpisodeTagsResponse = {
+    status: "ready" | "pending" | "unavailable"
+    malId: number
+    episodes?: Record<string, EpisodeTagKind>
+    hasNonCanon: boolean
+    fetchedAt?: string
+    source?: string
+}
 
 /** Episode number (the episode list's episodeNumber) -> kind. */
 export type EpisodeTagMap = ReadonlyMap<number, EpisodeTagKind>
@@ -44,7 +53,7 @@ const KINDS = new Set<string>(["canon", "filler", "recap", "mixed"])
  * has data ("ready") and at least one episode is filler, recap or mixed, so an
  * all-canon anime stays free of pills.
  */
-export function visibleEpisodeTags(response: EpisodeTags_Response | null | undefined): EpisodeTagMap | null {
+export function visibleEpisodeTags(response: EpisodeTagsResponse | null | undefined): EpisodeTagMap | null {
     if (!response || response.status !== "ready" || !response.episodes) return null
     const map = new Map<number, EpisodeTagKind>()
     let nonCanon = false
@@ -67,7 +76,7 @@ export const EPISODE_TAGS_POLL_MS = 4000
 export const EPISODE_TAGS_MAX_POLLS = 30
 
 /** How soon to ask again: only while the server is still fetching ("pending"). */
-export function episodeTagsRefetchInterval(response: EpisodeTags_Response | null | undefined, polls: number): number | false {
+export function episodeTagsRefetchInterval(response: EpisodeTagsResponse | null | undefined, polls: number): number | false {
     if (response?.status !== "pending" || polls >= EPISODE_TAGS_MAX_POLLS) return false
     return EPISODE_TAGS_POLL_MS
 }

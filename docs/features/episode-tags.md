@@ -95,8 +95,27 @@ its own loading screen; the old stream ends as the new one starts.
 
 ## Code and tests
 
-`src/lib/episode-tags/`, `src/components/tv/tv-episode-tag-pill.tsx`,
-`src/components/tv/tv-up-next-card.tsx` (the card and the airing note), `src/lib/player/up-next.ts`,
-`src/lib/player/next-episode-availability.ts`, `src/lib/player/chapter-types.ts`. Tests: `tests/episode-tags.test.ts`,
-`tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`, `tests/up-next-one-piece.test.ts`,
-`tests/next-episode-availability.test.ts`, `tests/chapter-types.test.ts`, `tests/tag-filter.test.ts`.
+The tags are a feature of their own, `src/features/episode-tags/` (refactor step T-07; see the
+[architecture overview](../architecture/overview.md#status)). Other code uses it only through
+its root, `@/features/episode-tags`:
+
+- `domain/episode-tags.ts`: the kinds, labels, spoken names and colours, which tags to show
+  (`visibleEpisodeTags`) and when to ask the server again;
+- `domain/next-episode.ts`: Skip filler and recaps (`planNextEpisode`) and the "Next: Episode
+  110 (skipping filler episodes 64–109)" line;
+- `contracts/index.ts`: what other code may use; `index.ts` re-exports it and the pill;
+- `presentation/tv-episode-tag-pill.tsx`: the CANON / FILLER / RECAP / MIX pill.
+
+Still outside it: the API hook `src/api/hooks/episode-tags.hooks.ts` (`useEpisodeTags`,
+`useEpisodeTag`; a few requests at a time through `src/shared/utils/request-limit.ts`) and
+`src/components/tv/tv-episode-tag-for.tsx` (the home hero's pill that fetches its own tags),
+until the folder rules say how a feature's `infrastructure/` is wired in. Up next and the
+chapter names belong to the player: `src/components/tv/tv-up-next-card.tsx` (the card and the
+airing note), `src/lib/player/up-next.ts`, `src/lib/player/next-episode-availability.ts`,
+`src/lib/player/chapter-types.ts`; the *Skip filler and recaps* setting is in
+`src/components/tv/tv-player-panel.tsx` and `src/lib/player/player-preferences.ts`.
+
+Tests: `tests/episode-tags.test.ts`, `tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`,
+`tests/up-next-one-piece.test.ts`, `tests/next-episode-availability.test.ts`,
+`tests/chapter-types.test.ts`. (`tests/tag-filter.test.ts` is about the search's genre tags,
+not episode tags.)

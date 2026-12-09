@@ -1,8 +1,7 @@
-import { TVEpisodeTagPill } from "@/components/tv/tv-episode-tag-pill"
+import { TVEpisodeTagPill, EPISODE_TAG_SPOKEN, type EpisodeTagKind } from "@/features/episode-tags"
 import { TVButton } from "@/components/tv/tv-focus"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { tvSize } from "@/components/tv/tv-scale"
-import { EPISODE_TAG_SPOKEN, type EpisodeTagKind } from "@/lib/episode-tags/episode-tags"
 import * as React from "react"
 import { Pressable, Text, TVFocusGuideView, View } from "react-native"
 

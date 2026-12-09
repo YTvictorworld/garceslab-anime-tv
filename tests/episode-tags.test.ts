@@ -7,7 +7,7 @@ import {
     episodeTagFor,
     episodeTagsRefetchInterval,
     visibleEpisodeTags,
-} from "../src/lib/episode-tags/episode-tags.ts"
+} from "../src/features/episode-tags/domain/episode-tags.ts"
 
 const bleach = {
     status: "ready" as const,
