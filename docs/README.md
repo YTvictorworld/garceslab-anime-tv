@@ -29,6 +29,7 @@ It is published only for self-hosting with LG webOS TVs: there is no hosted serv
 | Doc | What it covers |
 |---|---|
 | [building-webos.md](building-webos.md) | Building the `.ipk`, installing it on a TV, test builds, releases |
+| [code-checks.md](code-checks.md) | The typecheck and the import-cycle check CI runs on every pull request, and how to fix what they report |
 | [testing-on-tv.md](testing-on-tv.md) | The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV |
 | [folder-rules.md](folder-rules.md) | The folder rules of the refactor that ESLint checks (`npm run lint`): which folder may import which, and the list of inherited exceptions that can only shrink |
 | [releasing.md](releasing.md) | Versions (1.0.0 onwards, server and TV together), the nightly and stable channels (nightly assets and their JSON formats for updaters), cutting a release with the workflow, verifying it, rolling back |

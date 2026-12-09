@@ -39,7 +39,7 @@ Commands you ran, and what you checked by hand (desktop Chromium at 1920×1080, 
 - [ ] PR title is a Conventional Commit (`type(scope): description`, imperative, English); it becomes the squash commit on `main`. The description says what people using the app notice, in everyday words: no function, file or module names, no jargon (see "Titles people understand" in CONTRIBUTING.md).
 - [ ] Tests added or updated in `tests/`: a regression test that fails before a bug fix and passes after it, or tests that lock a new feature's behaviour.
 - [ ] `npm test` passes.
-- [ ] `npx tsc --noEmit -p .` passes (only the known `app/_layout.tsx` global.css TS2882 remains).
+- [ ] `npm run typecheck` and `npm run cycles:check` pass (no type errors, no import cycles).
 - [ ] `npm run build:webos` builds the `.ipk`.
 - [ ] UI changes: BEFORE and AFTER screenshots at 1920×1080 attached, and saved in `docs/images/` if they document a feature.
 - [ ] Changes UI behaviour on the TV (layout, focus/remote navigation, player, playback); tick the one of the two boxes below that applies and write "n/a" on the other; if the PR doesn't change UI behaviour, write "n/a" on all three and tick them:

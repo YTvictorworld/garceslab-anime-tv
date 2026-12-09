@@ -50,8 +50,8 @@ it and tick it.
 - [ ] **Tests:** added or updated, with a regression test for a bug fix and tests that lock the
       behaviour of a feature.
 - [ ] `npm test` passes.
-- [ ] `npx tsc --noEmit -p .` passes (the `app/_layout.tsx` global.css TS2882 error is
-      pre-existing and known).
+- [ ] `npm run typecheck` (`tsc --noEmit -p .`) and `npm run cycles:check` (no import cycles)
+      pass.
 - [ ] `npm run build:webos` builds the `.ipk`.
 - [ ] **UI changes:** BEFORE and AFTER screenshots at **1920×1080** attached to the PR, and
       saved under `docs/images/` when they document a feature. Screenshots contain **no
@@ -133,12 +133,13 @@ npm ci            # if it fails with ETARGET: npm install --no-save expo@58.0.15
 
 ```sh
 npm test                # node:test unit tests in tests/ (a few seconds)
-npx tsc --noEmit -p .   # typecheck
+npm run typecheck       # tsc --noEmit -p .
+npm run cycles:check    # no import cycles (madge)
 npm run build:webos     # writes dist/webos/app.seanime.tenji_<version>_all.ipk (2-3 minutes)
 ```
 
-CI ([`.github/workflows/webos.yml`](.github/workflows/webos.yml)) runs the tests and the build on
-every pull request. Unit tests import pure modules (no react-native imports) straight from
+CI ([`.github/workflows/webos.yml`](.github/workflows/webos.yml)) runs the tests, the typecheck,
+the import-cycle check and the build on every pull request ([docs/code-checks.md](docs/code-checks.md)). Unit tests import pure modules (no react-native imports) straight from
 `src/`; put the logic you want to test in such a module.
 
 ## Trying it out

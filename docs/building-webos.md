@@ -16,7 +16,8 @@ build (CSS/JS lowering for Chromium 79, the relay service, device info) are in
 ```sh
 npm ci                  # if it fails with ETARGET: npm install --no-save expo@58.0.15
 npm test                # unit tests
-npx tsc --noEmit -p .   # typecheck
+npm run typecheck       # tsc --noEmit -p .
+npm run cycles:check    # no import cycles
 npm run build:webos     # -> dist/webos/app.seanime.tenji_<version>_all.ipk
 ```
 
