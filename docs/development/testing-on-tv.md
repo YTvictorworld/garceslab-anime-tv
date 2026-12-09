@@ -1,4 +1,5 @@
 # Testing on a real TV
+<!-- summary: The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV -->
 
 Desktop Chromium at 1920×1080 is good for layout and screenshots, but it is not a TV: D-pad
 focus, the Magic Remote, Back, the player, codecs and subtitles behave differently on an LG
@@ -33,14 +34,14 @@ it. A ticked *"Not tested on a real TV"* without the label fails the check too.
 ## The GA Test app
 
 A PR with `needs-tv-test` is tested on the TV in the **GA Test** app (app id
-`app.garceslab.anime.test`), a [side-by-side test build](building-webos.md#side-by-side-test-build)
+`app.garceslab.anime.test`), a [side-by-side test build](../getting-started/building-webos.md#side-by-side-test-build)
 that installs next to the everyday app instead of replacing it. **Never install a PR build over
 the main app** (`app.seanime.tenji`): that one follows the nightly channel and is kept up to date
 by the self-hosted updater. Every PR uses the same GA Test id, so installing the next one simply
 replaces the previous test build and test apps don't pile up on the TV.
 
 CI builds it for you: the **GA Test build** workflow
-([`.github/workflows/ga-test.yml`](../.github/workflows/ga-test.yml)) runs for every pull
+([`.github/workflows/ga-test.yml`](../../.github/workflows/ga-test.yml)) runs for every pull
 request labelled `needs-tv-test`, when the label is added and on every new push, and uploads a
 workflow artifact named **`ga-test-pr<N>-<sha7>`** (PR number and the first 7 characters of the
 PR's head commit) with the `.ipk` and its `SHA256SUMS.txt`. The run's summary page shows the
@@ -49,7 +50,7 @@ comment on the PR with the link; PRs from forks get a read-only token, so for th
 run page instead (*Checks › GA Test build › Summary*). Other labels don't rebuild it, and the
 artifact is kept for the repository's artifact retention period (90 days by default).
 
-Download and install it (the [webOS CLI](building-webos.md#installing-on-the-tv)):
+Download and install it (the [webOS CLI](../getting-started/building-webos.md#installing-on-the-tv)):
 
 ```sh
 # the latest GA Test run of PR 27 (or take the run id from its "GA Test build" check)
@@ -72,11 +73,11 @@ the tabs, anime pages, Settings, the player, "Who's watching", the server setup,
 drawers and dialogs. If you don't see it, you are in the main app. The main app (nightly and
 stable), other side-by-side builds, the Tizen build and `npm run dev:webos` never show it.
 
-![GA Test's TEST ENVIRONMENT tag at the top right of the home screen](images/tv-ga-test-tag-home.webp)
+![GA Test's TEST ENVIRONMENT tag at the top right of the home screen](../images/tv-ga-test-tag-home.webp)
 
 | In the player | Over a drawer |
 |---|---|
-| ![The tag over the player](images/tv-ga-test-tag-player.webp) | ![The tag over a drawer, clear of its Close button](images/tv-ga-test-tag-drawer.webp) |
+| ![The tag over the player](../images/tv-ga-test-tag-player.webp) | ![The tag over a drawer, clear of its Close button](../images/tv-ga-test-tag-drawer.webp) |
 
 - **Decided at build time** from the app id: `webos/build.mjs` (via `webos/app-id.mjs`) tells
   the app its id only for a side-by-side build (`EXPO_PUBLIC_WEBOS_APP_ID`), and only the GA
@@ -113,7 +114,7 @@ Install the PR's GA Test build ([above](#the-ga-test-app)). Then check what the 
 - **Remote navigation and focus:** arrows reach every control of the changed screen, nothing is
   unreachable or skipped, focus is always visible, lists scroll to the focused card, focus lands
   in a sensible place when the screen opens and after closing a panel. Magic Remote: pointer,
-  click, wheel and drag ([remote-and-navigation.md](remote-and-navigation.md)).
+  click, wheel and drag ([remote-and-navigation.md](../features/remote-and-navigation.md)).
 - **Back:** closes the open panel or keyboard first, then goes to the previous screen; on the
   first screen it shows the system's exit popup.
 - **Player:** starts, pauses, seeks (arrows, ⏩/⏪, numbers), next/previous episode, the colour

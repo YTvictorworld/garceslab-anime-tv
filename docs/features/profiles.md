@@ -1,11 +1,12 @@
 # Profiles on the TV
+<!-- summary: "Who's watching?", PINs, creating and editing profiles on the TV, the avatar switcher, per-profile player preferences, favourites -->
 
 On a Garceslab Anime server with local profiles, the app asks **"Who's watching?"** on every
 cold launch, after the server connection. A stock Seanime server doesn't advertise profiles,
 and nothing changes there. How profiles work on the server:
-[server docs/profiles.md](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/profiles.md).
+[server docs/features/profiles.md](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/features/profiles.md).
 
-<img src="images/tv-whos-watching.webp" alt="Who's watching? on the TV" width="800"/>
+<img src="../images/tv-whos-watching.webp" alt="Who's watching? on the TV" width="800"/>
 
 ## Choosing a profile
 
@@ -25,7 +26,7 @@ imports (a public AniList list by user name, or the AniList account the server u
 profiles). The avatar grid ends with the licence line and the credits the CC BY 4.0 avatars
 need.
 
-<img src="images/tv-create-profile.webp" alt="Choosing an avatar" width="800"/>
+<img src="../images/tv-create-profile.webp" alt="Choosing an avatar" width="800"/>
 
 ## Editing and deleting
 
@@ -34,7 +35,7 @@ profile's PIN first, if it has one, then lets you rename it, pick another avatar
 remove the PIN, and **Delete profile**: a confirmation (Cancel focused) explains that it goes to
 the server's trash and can be restored from the web for 30 days.
 
-<img src="images/tv-edit-profile.webp" alt="Edit profile" width="800"/>
+<img src="../images/tv-edit-profile.webp" alt="Edit profile" width="800"/>
 
 ## Switching profiles
 
@@ -42,7 +43,7 @@ The nav bar ends with the **profile's avatar**. OK opens a *Switch profile* draw
 other profiles (OK enters one straight away, after its PIN if it has one) and *Manage profiles*,
 which goes back to "Who's watching?". Settings also has **Switch profile**.
 
-<img src="images/tv-profile-switcher.webp" alt="The Switch profile drawer" width="800"/>
+<img src="../images/tv-profile-switcher.webp" alt="The Switch profile drawer" width="800"/>
 
 ## What follows the profile
 

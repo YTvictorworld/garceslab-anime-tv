@@ -1,4 +1,4 @@
-// Which build of the app this is: version, release channel and commit (docs/releasing.md,
+// Which build of the app this is: version, release channel and commit (docs/releases/releasing.md,
 // "Release channels"). webos/build.mjs embeds them at build time (EXPO_PUBLIC_BUILD_*,
 // computed by webos/build-identity.mjs) and writes the same values to build.json in the app
 // directory. Pure (no react-native imports) so tests/build-identity.test.ts can import it.

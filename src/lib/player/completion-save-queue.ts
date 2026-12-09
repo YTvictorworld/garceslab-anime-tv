@@ -7,7 +7,7 @@
  * at most one request in flight, so an episode is saved once.
  *
  * Free of React Native so it can be unit tested; completion-save.ts wires it
- * to MMKV, the server and the profile session (docs/episode-progress.md).
+ * to MMKV, the server and the profile session (docs/features/episode-progress.md).
  */
 
 /** Where a save goes: the server, and the profile it is for (null without profiles). */

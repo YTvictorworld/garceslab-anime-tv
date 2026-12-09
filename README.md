@@ -65,14 +65,14 @@ your own network.
 <img src="docs/images/tv-edit-profile.webp" alt="Edit profile on the TV" width="49%"/>
 </p>
 
-More: [docs/profiles.md](docs/profiles.md).
+More: [docs/features/profiles.md](docs/features/profiles.md).
 
 ### Direct play, up to three viewers at once
 
 Debrid (TorBox) streams play **directly** on the TV: the server only hands out the link, and the
 TV reads the subtitles from the MKV itself (ASS drawn with libass). That lets **up to three
 TVs** watch at the same time. If direct play fails, the TV retries three times with a fresh link
-before relaying the stream through the server. More: [docs/direct-play.md](docs/direct-play.md).
+before relaying the stream through the server. More: [docs/features/direct-play.md](docs/features/direct-play.md).
 
 The server also picks, among cached releases, one with **subtitles in the profile's language**
 (subtitle-aware auto-select).
@@ -89,7 +89,7 @@ The server also picks, among cached releases, one with **subtitles in the profil
 
 <img src="docs/images/tv-up-next.webp" alt="The Up next card skipping filler episodes" width="800"/>
 
-More: [docs/episode-tags.md](docs/episode-tags.md).
+More: [docs/features/episode-tags.md](docs/features/episode-tags.md).
 
 ### Mark episodes as watched
 
@@ -100,7 +100,7 @@ More: [docs/episode-tags.md](docs/episode-tags.md).
 - Episodes are also marked **automatically** when the credits start or at 85 %, and the save
   is retried until the server confirms it, so a finished episode never stays unwatched.
 
-More: [docs/episode-progress.md](docs/episode-progress.md).
+More: [docs/features/episode-progress.md](docs/features/episode-progress.md).
 
 ### Seasons row
 
@@ -109,7 +109,7 @@ More: [docs/episode-progress.md](docs/episode-progress.md).
 The anime page shows the **whole franchise in one row**: seasons first, then movies, OVAs and
 specials, each with its year and your progress. Pick one to jump to its page.
 
-More: [docs/seasons.md](docs/seasons.md).
+More: [docs/features/seasons.md](docs/features/seasons.md).
 
 ### Your time zone
 
@@ -118,7 +118,7 @@ More: [docs/seasons.md](docs/seasons.md).
 **Settings → Time zone** sets the zone used by the Schedule, airing times and "the next episode
 airs…". It follows your profile to every TV; "Automatic" uses the TV's own zone.
 
-More: [docs/home-and-schedule.md](docs/home-and-schedule.md).
+More: [docs/features/home-and-schedule.md](docs/features/home-and-schedule.md).
 
 ### New versions, from the TV
 
@@ -131,7 +131,7 @@ When your server has a TV updater set up, a small banner says a **new version** 
 **what's new** in plain words and installs it with one button. Settings shows the installed
 version and its channel (stable or nightly).
 
-More: [docs/tv-updates.md](docs/tv-updates.md).
+More: [docs/features/tv-updates.md](docs/features/tv-updates.md).
 
 ### Home, anime page and Schedule
 
@@ -148,13 +148,13 @@ More: [docs/tv-updates.md](docs/tv-updates.md).
 </p>
 <img src="docs/images/tv-schedule.webp" alt="The Schedule week calendar" width="800"/>
 
-More: [docs/home-and-schedule.md](docs/home-and-schedule.md).
+More: [docs/features/home-and-schedule.md](docs/features/home-and-schedule.md).
 
 ### Search as you type
 
 The app has **its own on-screen keyboard** (the LG keyboard only hands over text when it
 closes), with **suggestions** from the server's local title index: "ble" already suggests
-Bleach. More: [docs/remote-and-navigation.md](docs/remote-and-navigation.md).
+Bleach. More: [docs/features/remote-and-navigation.md](docs/features/remote-and-navigation.md).
 
 <img src="docs/images/tv-search.webp" alt="Search with the on-screen keyboard and suggestions" width="800"/>
 
@@ -170,17 +170,17 @@ Bleach. More: [docs/remote-and-navigation.md](docs/remote-and-navigation.md).
 ## Install on an LG TV
 
 1. **Server:** run Garceslab Anime with Docker Compose, as in the server's
-   [self-hosting guide](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/self-hosting-webos.md).
+   [self-hosting guide](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/getting-started/self-hosting-webos.md).
 2. **TV app:** download the `.ipk` and `SHA256SUMS.txt` from this repository's
    [GitHub Releases](https://github.com/YTvictorworld/garceslab-anime-tv/releases): the
    **latest** release is the tested **stable** version; the **`nightly`** pre-release is
    rebuilt from every change to `main` and may be broken
-   ([channels](docs/releasing.md#release-channels)). Or build it yourself as in
-   [docs/building-webos.md](docs/building-webos.md). Check it with
+   ([channels](docs/releases/releasing.md#release-channels)). Or build it yourself as in
+   [docs/getting-started/building-webos.md](docs/getting-started/building-webos.md). Check it with
    `sha256sum -c SHA256SUMS.txt`, and install it with the TV in **Developer Mode** using
    [webOS Dev Manager](https://github.com/webosbrew/dev-manager-desktop) or the webOS CLI
    (`ares-install --device tv garceslab-anime-tv.ipk`). Step by step, and what to do if the
-   upload fails: [docs/building-webos.md](docs/building-webos.md#installing-on-the-tv).
+   upload fails: [docs/getting-started/building-webos.md](docs/getting-started/building-webos.md#installing-on-the-tv).
 3. Open the app and enter your server's address (for example `http://192.0.2.10:43211`) and the
    server password.
 

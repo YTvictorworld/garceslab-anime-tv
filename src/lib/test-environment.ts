@@ -1,4 +1,4 @@
-// Garceslab Anime: the "TEST ENVIRONMENT" tag of the GA Test app (docs/testing-on-tv.md, "The
+// Garceslab Anime: the "TEST ENVIRONMENT" tag of the GA Test app (docs/development/testing-on-tv.md, "The
 // GA Test app"). GA Test is the side-by-side build CI makes for PRs labelled needs-tv-test
 // (.github/scripts/ga-test-check.sh). It looks just like the main app on the TV, so it shows
 // this tag in the top right corner on every screen.

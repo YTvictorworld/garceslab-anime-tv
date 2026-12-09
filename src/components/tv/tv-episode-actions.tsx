@@ -12,7 +12,7 @@ import { Platform, Text, TVFocusGuideView, useTVEventHandler, View } from "react
 
 /**
  * Garceslab Anime: marking an episode watched or unwatched without playing it
- * (docs/episode-progress.md). On the anime page that is the eye button next
+ * (docs/features/episode-progress.md). On the anime page that is the eye button next
  * to each episode (tv-watched-eye.tsx). On a Continue watching card, where
  * Left / Right move between cards and an extra button would get in the way,
  * hold OK and let go (or press the yellow key) to open a small drawer; those

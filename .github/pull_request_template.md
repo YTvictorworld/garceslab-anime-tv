@@ -45,7 +45,7 @@ Commands you ran, and what you checked by hand (desktop Chromium at 1920×1080, 
 - [ ] Changes UI behaviour on the TV (layout, focus/remote navigation, player, playback); tick the one of the two boxes below that applies and write "n/a" on the other; if the PR doesn't change UI behaviour, write "n/a" on all three and tick them:
   - [ ] Tested on a real LG webOS TV (model/webOS version: …).
   - [ ] Not tested on a real TV: `needs-tv-test` label added and `@YTvictorworld` mentioned in "Real-TV test" above to ask for a test.
-- [ ] Docs updated in `./docs` (and the index in `docs/README.md` for a new doc; `webos/README.md` if webOS behaviour changed).
+- [ ] Docs updated in `./docs` (a new page: its two-line header and `npm run docs:index`; `webos/README.md` if webOS behaviour changed).
 - [ ] `npm run lint` passes (folder rules; no new line in `tools/eslint-legacy-exceptions.txt`).
 - [ ] No secrets or private data (IPs, server URLs, tokens, emails, real names) in code, commits or screenshots.
 - [ ] If the change modifies code that comes from Seanime Tenji: a file in `modifications/<topic>/` describes it and the `MODIFICATIONS.md` index is regenerated (`npm run modifications:index`, see `modifications/README.md`).

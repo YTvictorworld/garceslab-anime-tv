@@ -17,7 +17,7 @@ const APP_RELEASE_CHECK_DELAY_MS = 10000
 const DISMISSED_APP_RELEASE_VERSION_KEY = "sea-app-release-dismissed-version"
 
 // Garceslab Anime: on the TV builds only the stable channel checks GitHub's latest release;
-// nightly and dev builds never show the notice (docs/releasing.md, "Release channels").
+// nightly and dev builds never show the notice (docs/releases/releasing.md, "Release channels").
 function updateNoticeAllowed(): boolean {
     const identity = embeddedBuildIdentity(Constants.expoConfig?.version ?? "0.0.0")
     return appUpdateNoticeAllowed(identity, Platform.OS === "web")

@@ -3,7 +3,7 @@
 # side-by-side "GA Test" .ipk for a pull request, and names its artifact. It builds only
 # for a pull request labelled "needs-tv-test": when it is opened, reopened or pushed to with
 # the label, or when that label is added. Other labels don't rebuild it.
-# See docs/testing-on-tv.md, "The GA Test app".
+# See docs/development/testing-on-tv.md, "The GA Test app".
 #
 # Inputs (environment):
 #   EVENT_NAME     github.event_name; only "pull_request" builds

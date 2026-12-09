@@ -26,7 +26,7 @@ type Props = TVEpisodeCardProps & {
 
 /**
  * Garceslab Anime: an episode card of the anime page with its watched "eye"
- * at the right end of the title line (docs/episode-progress.md). The eye
+ * at the right end of the title line (docs/features/episode-progress.md). The eye
  * always shows the state (open = watched, slashed = not watched). On webOS,
  * Down from the episode moves to it (it sits under the art), Up or Back
  * returns to the episode, Down goes on to what is below, Left / Right move

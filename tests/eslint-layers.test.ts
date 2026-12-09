@@ -8,7 +8,7 @@ import { ESLint } from "eslint"
 import { EXCEPTIONS_FILE, LAYER_RULES, layerConfig, parseExceptions, readExceptions, RULE_IDS } from "../tools/eslint-layers.mjs"
 import { addedEntries, run, staleEntries } from "../tools/eslint-exceptions-check.mjs"
 
-// The folder rules of the refactor (docs/folder-rules.md), linted with ESLint's Node API.
+// The folder rules of the refactor (docs/architecture/folder-rules.md), linted with ESLint's Node API.
 // Each fixture in tests/fixtures/eslint-layers/ is a source file with two header lines:
 //   // path: <where the file would be>     (the rules depend on the folder)
 //   // expect: layers/<rule> | none        (the one rule that must fail, or none)

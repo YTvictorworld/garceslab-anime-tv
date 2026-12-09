@@ -2,7 +2,7 @@ name: GA Test build
 
 # Builds the side-by-side "GA Test" .ipk (app id app.garceslab.anime.test) for pull requests
 # labelled "needs-tv-test", so they are tried on a real TV next to the everyday app instead of
-# over it (docs/testing-on-tv.md, "The GA Test app"). It runs when such a PR is opened,
+# over it (docs/development/testing-on-tv.md, "The GA Test app"). It runs when such a PR is opened,
 # reopened or pushed to, and when the label is added; ga-test-check.sh decides (tested by
 # ga-test-check_test.sh, run in webos.yml). The artifact is ga-test-pr<N>-<sha7>.
 #
@@ -137,7 +137,7 @@ jobs:
           body="$marker
           **GA Test build** for ${COMMIT:0:7}: [\`$ARTIFACT\`]($URL) ([run]($run_url))
 
-          Test it on the TV in the **GA Test** app (\`app.garceslab.anime.test\`), never over the main app ([docs/testing-on-tv.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/testing-on-tv.md#the-ga-test-app)).
+          Test it on the TV in the **GA Test** app (\`app.garceslab.anime.test\`), never over the main app ([docs/development/testing-on-tv.md]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/blob/main/docs/development/testing-on-tv.md#the-ga-test-app)).
 
           \`\`\`sh
           gh run download $GITHUB_RUN_ID -R $GITHUB_REPOSITORY -n $ARTIFACT -D $ARTIFACT

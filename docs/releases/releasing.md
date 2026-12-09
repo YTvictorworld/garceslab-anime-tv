@@ -1,9 +1,10 @@
 # Releasing
+<!-- summary: Versions (1.0.0 onwards, server and TV together), the nightly and stable channels (nightly assets and their JSON formats for updaters), cutting a release with the workflow, verifying it, rolling back -->
 
 How Garceslab Anime TV is versioned, its two release channels (nightly and stable) and how a
 stable release is cut. The server's side, including the
 shared rules, is in the server repository's
-[docs/releasing.md](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/releasing.md);
+[docs/releases/releasing.md](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/releases/releasing.md);
 both are released together.
 
 ## Versions
@@ -40,7 +41,7 @@ The TV app has two channels, like the server:
 
 A build made by hand (`npm run build:webos`) is a **dev** build: Settings shows `v1.0.0 · dev`.
 
-![Settings on a nightly build: the version line reads "v1.0.0 · nightly (808b9ee)"](images/tv-settings-version.webp)
+![Settings on a nightly build: the version line reads "v1.0.0 · nightly (808b9ee)"](../images/tv-settings-version.webp)
 
 - The nightly is never marked as the "latest" release, and its workflow never creates, moves
   or edits a `vX.Y.Z` tag or release. `https://github.com/YTvictorworld/garceslab-anime-tv/releases/latest`
@@ -116,9 +117,9 @@ The `nightly` pre-release always holds exactly these files of the newest build:
 - `title` is the PR title without the prefix (`feat(tv): Seasons tabs` → `Seasons tabs`).
   PRs are squash-merged, so the PR's `merge_commit_sha` is its single commit on `main`, and
   the *PR ready* check makes sure every title has a Conventional Commit prefix
-  ([Merging](../CONTRIBUTING.md#merging-squash-only)). Users read these titles in the
+  ([Merging](../../CONTRIBUTING.md#merging-squash-only)). Users read these titles in the
   "new version" banner and the release notes, so they describe what users notice, in everyday
-  words ([Titles people understand](../CONTRIBUTING.md#titles-people-understand)).
+  words ([Titles people understand](../../CONTRIBUTING.md#titles-people-understand)).
 - Only pull requests are listed; commits pushed to `main` directly have no entry. The first
   nightly (no previous one), a re-run on the same commit, or a previous commit that no longer
   exists give `[]`.
@@ -132,7 +133,7 @@ The release notes repeat the non-internal changes and link the exact source comm
 ### Following a channel from your own tool
 
 Installing updates automatically is not part of this repository: a self-hoster's own tool does
-it, over webOS Developer Mode (as in [building-webos.md](building-webos.md#installing-on-the-tv)).
+it, over webOS Developer Mode (as in [building-webos.md](../getting-started/building-webos.md#installing-on-the-tv)).
 Such a tool can:
 
 - **Follow nightly:** poll
@@ -178,7 +179,7 @@ against a fake `gh` and fails if this order changes.
 - Only the **maintainer** cuts releases.
 - Only **after the full TV test**: the `.ipk` built from `main` installed on a real LG TV
   (an LG C3, webOS 23, is the reference) against a server built from the server's `main`, with
-  the features in [README.md](README.md) checked (profiles, home, playback with direct play and
+  the features in [README.md](../README.md) checked (profiles, home, playback with direct play and
   subtitles, episode tags, remote).
 - Server first, then the TV app, with the same version.
 
@@ -209,10 +210,10 @@ because it checks everything **before** a tag exists.
 
 ## What the workflow does
 
-[`.github/workflows/release.yml`](../.github/workflows/release.yml), job by job:
+[`.github/workflows/release.yml`](../../.github/workflows/release.yml), job by job:
 
 1. **Check the request** (read-only): runs the tests of the release rules, then
-   [`.github/scripts/release-check.sh`](../.github/scripts/release-check.sh). It **fails with
+   [`.github/scripts/release-check.sh`](../../.github/scripts/release-check.sh). It **fails with
    a message** (an error annotation on the run) when *confirm* is not exactly `publish`; when it
    runs on a branch other than `main` or a tag that isn't `vX.Y.Z`; when, from `main`, *version*
    is empty, isn't `MAJOR.MINOR.PATCH` or its tag already exists; and when the version isn't the
@@ -241,7 +242,7 @@ cd /tmp/ga-tv-1.0.0 && sha256sum -c SHA256SUMS.txt     # app.seanime.tenji_1.0.0
 git ls-remote --tags https://github.com/YTvictorworld/garceslab-anime-tv v1.0.0
 ```
 
-- Install the downloaded `.ipk` on the TV ([building-webos.md](building-webos.md#installing-on-the-tv)):
+- Install the downloaded `.ipk` on the TV ([building-webos.md](../getting-started/building-webos.md#installing-on-the-tv)):
   Settings shows **v1.0.0** (no channel: it is a stable build), and the app connects to the server of the same version.
 - The release page lists the `.ipk`, `SHA256SUMS.txt`, the source link and the commit.
 
@@ -262,18 +263,18 @@ Tags and releases stay; roll back by installing the previous version and fixing 
 
 ## The nightly workflow
 
-[`.github/workflows/nightly.yml`](../.github/workflows/nightly.yml) runs on **every push to
+[`.github/workflows/nightly.yml`](../../.github/workflows/nightly.yml) runs on **every push to
 `main`** only (not on pull requests, tags or by hand). A newer push cancels an older run that is
 still going.
 
 1. **Tests and nightly .ipk** (read-only token): runs the tests of the nightly rules, then
-   [`.github/scripts/nightly-check.sh`](../.github/scripts/nightly-check.sh), which **fails with
+   [`.github/scripts/nightly-check.sh`](../../.github/scripts/nightly-check.sh), which **fails with
    a message** for anything but a push to `main`; then `npm ci`, `npm test` and
    `npm run build:webos` with `GARCESLAB_BUILD_CHANNEL=nightly` and the commit.
 2. **Nightly pre-release** (`contents: write`): checks that the built commit is still `main`'s
    head (so re-running an old run never moves the nightly back), writes `build.json`,
    `changes.json` (from the GitHub API, by
-   [`.github/scripts/nightly-release.mjs`](../.github/scripts/nightly-release.mjs)) and
+   [`.github/scripts/nightly-release.mjs`](../../.github/scripts/nightly-release.mjs)) and
    `SHA256SUMS.txt`, moves the `nightly` tag to the built commit (only now, after a successful
    build), then updates the `nightly` pre-release: new assets replace the old ones, assets the
    new build doesn't have are deleted, and only then are its title and notes edited (so the

@@ -25,7 +25,7 @@ The server and web interface have their own repository and guide:
    - a **bug fix** includes a test that **fails before the fix and passes after** it;
    - a **feature** includes tests that **lock its behaviour**.
 4. **Every PR documents what it changes in [`./docs`](docs/README.md)**: a new doc or an update
-   (and a line in the [docs index](docs/README.md) for a new doc). Update
+   (a new doc goes in a topic folder with a two-line header, see [Docs pages](#docs-pages)). Update
    [webos/README.md](webos/README.md) too when webOS behaviour changes.
 5. **A PR is "ready" only when every check below passes.** If even one is failing or missing,
    the title starts with **`(WIP)`** and the PR stays a **draft**.
@@ -60,8 +60,9 @@ it and tick it.
       tested: `needs-tv-test` label added and the maintainer asked to test
       ([Testing on a real TV](#testing-on-a-real-tv)). Tick the one that applies and write
       "n/a" on the other.
-- [ ] **Docs** updated in `./docs`.
-- [ ] `npm run lint` passes (the folder rules, [docs/folder-rules.md](docs/folder-rules.md)).
+- [ ] **Docs** updated in `./docs` (a new page: its two-line header and `npm run docs:index`;
+      see [Docs pages](#docs-pages)).
+- [ ] `npm run lint` passes (the folder rules, [docs/architecture/folder-rules.md](docs/architecture/folder-rules.md)).
 - [ ] **No secrets or private data** (IP addresses, server URLs, tokens, passwords, emails,
       real names) in code, commits or images.
 - [ ] **Modifications:** if the change modifies code that comes from Seanime Tenji, a file in
@@ -97,7 +98,7 @@ does: layout, focus and remote navigation, Back, the player, playback, subtitles
 on a real **LG webOS TV** before it is merged. Screenshots alone aren't enough for focus,
 remote or player behaviour.
 
-**If you have a TV,** test it (the checklist in [docs/testing-on-tv.md](docs/testing-on-tv.md))
+**If you have a TV,** test it (the checklist in [docs/development/testing-on-tv.md](docs/development/testing-on-tv.md))
 and write the model and webOS version in the PR's "Tested on a real LG webOS TV" box.
 
 **If you don't have a TV:**
@@ -111,7 +112,7 @@ and write the model and webOS version in the PR's "Tested on a real LG webOS TV"
 
 **PRs with `needs-tv-test` are tested on the TV in the GA Test app**
 (`app.garceslab.anime.test`), which CI builds as a workflow artifact (`ga-test-pr<N>-<sha7>`,
-see [docs/testing-on-tv.md](docs/testing-on-tv.md#the-ga-test-app)); **never install a PR
+see [docs/development/testing-on-tv.md](docs/development/testing-on-tv.md#the-ga-test-app)); **never install a PR
 build over the main app** (`app.seanime.tenji`).
 
 Whoever tests on the TV comments the result on the PR (device and webOS version, what was
@@ -136,11 +137,29 @@ npm test                # node:test unit tests in tests/ (a few seconds)
 npm run typecheck       # tsc --noEmit -p .
 npm run cycles:check    # no import cycles (madge)
 npm run build:webos     # writes dist/webos/app.seanime.tenji_<version>_all.ipk (2-3 minutes)
+npm run docs:check      # the tables of docs/README.md match the pages (npm run docs:index fixes them)
+npm run links:check     # relative links in the Markdown files point to files that exist
 ```
 
 CI ([`.github/workflows/webos.yml`](.github/workflows/webos.yml)) runs the tests, the typecheck,
-the import-cycle check and the build on every pull request ([docs/code-checks.md](docs/code-checks.md)). Unit tests import pure modules (no react-native imports) straight from
+the import-cycle check and the build on every pull request ([docs/development/code-checks.md](docs/development/code-checks.md)). Unit tests import pure modules (no react-native imports) straight from
 `src/`; put the logic you want to test in such a module.
+
+## Docs pages
+
+The pages of [`docs/`](docs/README.md) are grouped in topic folders (`docs/<topic>/<page>.md`,
+English names in lower case with hyphens); screenshots go in `docs/images/`. Each page starts
+with a two-line header, its title and a one-line summary:
+
+```markdown
+# Seasons on the anime page
+<!-- summary: The seasons row on the anime page: seasons, movies and OVAs of a franchise -->
+```
+
+The tables in `docs/README.md` are generated from these headers: after adding, moving or
+retitling a page, run `npm run docs:index` and commit the result, and `npm run links:check` to
+find links that point nowhere. CI runs `npm run docs:check` and `npm run links:check`. Details:
+[Adding or moving a page](docs/README.md#adding-or-moving-a-page).
 
 ## Trying it out
 
@@ -151,7 +170,7 @@ npm run serve:webos     # serves the built app (dist/webos/app) on http://localh
 
 Open it in Chromium at **1920×1080**; arrow keys, Enter and Escape act as the remote. Point it
 at a **throwaway local server** with made-up profiles, never someone's real server. Installing
-on a TV: [docs/building-webos.md](docs/building-webos.md).
+on a TV: [docs/getting-started/building-webos.md](docs/getting-started/building-webos.md).
 
 The same codebase still builds the Android, iOS, Android TV and tvOS apps of Seanime Tenji
 (`npx expo run:android`, `npm run dev:ios`); this project only maintains and tests the webOS
@@ -212,7 +231,7 @@ is no need to rebase or force-push.
 ### Titles people understand
 
 The title is also what people read to know what changed: the nightly builds `changes.json`
-from the PR titles ([Releasing](docs/releasing.md)), and that list is shown to users in the
+from the PR titles ([Releasing](docs/releases/releasing.md)), and that list is shown to users in the
 TV's "new version" banner and in the release notes.
 So the description says **what the person using the app notices**, not how it is
 implemented:

@@ -27,14 +27,22 @@ jobs:
       # No dependencies, so it runs before npm ci and fails fast.
       - name: MODIFICATIONS.md index (modifications:check)
         run: npm run modifications:check
+      # The tables of docs/README.md match the pages' headers and every page sits in a topic
+      # folder (docs/README.md, "Adding or moving a page"). No dependencies either.
+      - name: Docs index (docs:check)
+        run: npm run docs:check
+      # Relative links in the Markdown files point to files that exist, so moving a page can't
+      # break them silently.
+      - name: Markdown links (links:check)
+        run: npm run links:check
       - run: npm ci --no-fund
       - run: npm test
-      # No type errors and no import cycles between source files (docs/code-checks.md).
+      # No type errors and no import cycles between source files (docs/development/code-checks.md).
       - name: Typecheck (tsc --noEmit)
         run: npm run typecheck
       - name: Import cycles (madge --circular)
         run: npm run cycles:check
-      # The rules of the release workflow (release.yml), see docs/releasing.md.
+      # The rules of the release workflow (release.yml), see docs/releases/releasing.md.
       - name: Release rules (release-check_test.sh)
         run: bash .github/scripts/release-check_test.sh
       # The rules of the nightly workflow (nightly.yml).
@@ -43,7 +51,7 @@ jobs:
       # When the GA Test workflow (ga-test.yml) builds the side-by-side test .ipk.
       - name: GA Test rules (ga-test-check_test.sh)
         run: bash .github/scripts/ga-test-check_test.sh
-      # The folder rules of the refactor (ESLint, docs/folder-rules.md). Their list of inherited
+      # The folder rules of the refactor (ESLint, docs/architecture/folder-rules.md). Their list of inherited
       # exceptions can only shrink: on a pull request, no entry may be added compared with the
       # base branch.
       - name: Folder rules (npm run lint)

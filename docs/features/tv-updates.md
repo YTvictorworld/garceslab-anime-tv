@@ -1,4 +1,5 @@
 # TV updates: confirm before installing
+<!-- summary: The update banner: installing a new build only after confirming on the TV, See what's new, Settings → Updates, the server API it uses -->
 
 A new build of the TV app is installed only after someone on the TV says yes. The
 self-hoster's own **updater** (outside this repository, over webOS Developer Mode) follows a
@@ -34,7 +35,7 @@ description and buttons end well before it, and the rows start below it.
 
 | With a change list | Without a change list |
 |---|---|
-| ![The update banner on the home screen](images/tv-update-banner.webp) | ![The banner of a build without a change list](images/tv-update-banner-empty.webp) |
+| ![The update banner on the home screen](../images/tv-update-banner.webp) | ![The banner of a build without a change list](../images/tv-update-banner-empty.webp) |
 
 - **Second line:** the counts ("3 new · 8 fixes") when the updater listed the changes; without a
   list, just the build date ("Built Nov 27"); without a date either, no second line at all.
@@ -56,7 +57,7 @@ description and buttons end well before it, and the rows start below it.
 
 | Focus on Install | Discover | Settings |
 |---|---|---|
-| ![Install focused](images/tv-update-banner-focused.webp) | ![The banner on Discover](images/tv-update-banner-discover.webp) | ![The banner on Settings](images/tv-update-banner-settings.webp) |
+| ![Install focused](../images/tv-update-banner-focused.webp) | ![The banner on Discover](../images/tv-update-banner-discover.webp) | ![The banner on Settings](../images/tv-update-banner-settings.webp) |
 
 ### See what's new
 
@@ -70,7 +71,7 @@ changes may be missing.
 
 | With a change list | Without a change list |
 |---|---|
-| ![See what's new](images/tv-update-see-changes.webp) | ![See what's new without a change list](images/tv-update-see-changes-empty.webp) |
+| ![See what's new](../images/tv-update-see-changes.webp) | ![See what's new without a change list](../images/tv-update-see-changes-empty.webp) |
 
 ### Install
 
@@ -88,7 +89,7 @@ losing the server during this state is not treated as an error.
 
 | Confirm | Installing |
 |---|---|
-| ![Install the update now?](images/tv-update-confirm.webp) | ![Installing the update…](images/tv-update-banner-installing.webp) |
+| ![Install the update now?](../images/tv-update-confirm.webp) | ![Installing the update…](../images/tv-update-banner-installing.webp) |
 
 ### Settings → Updates
 
@@ -108,7 +109,7 @@ server's error and a **Check again** row; no banner is shown.
 
 | Update available | Unknown installed build, no install yet | Updater unreachable |
 |---|---|---|
-| ![Settings → Updates](images/tv-settings-updates.webp) | ![Settings → Updates without data rows](images/tv-settings-updates-empty.webp) | ![Updater unreachable](images/tv-settings-updates-unreachable.webp) |
+| ![Settings → Updates](../images/tv-settings-updates.webp) | ![Settings → Updates without data rows](../images/tv-settings-updates-empty.webp) | ![Updater unreachable](../images/tv-settings-updates-unreachable.webp) |
 
 The screenshots were taken in headless Chromium at 1920×1080 against a throwaway local server
 with made-up profiles and a faked updater status.
@@ -170,7 +171,7 @@ the update UI instead of showing an error. The banner's "seen" build is the pend
 ## Check on a real TV
 
 The banner's focus, Back and the restart after installing can only be checked on a TV with an
-updater set up; see [testing-on-tv.md](testing-on-tv.md). Things to check:
+updater set up; see [testing-on-tv.md](../development/testing-on-tv.md). Things to check:
 
 1. With a pending build, open the app: after a few seconds the banner comes in at the top
    right, over the hero's artwork, covering no text or button; focus stays where it was.

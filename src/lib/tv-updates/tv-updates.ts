@@ -1,4 +1,4 @@
-// Garceslab Anime: TV app updates installed only after the user confirms (docs/tv-updates.md).
+// Garceslab Anime: TV app updates installed only after the user confirms (docs/features/tv-updates.md).
 // The self-hoster's updater downloads and checks new builds; the Garceslab server proxies its
 // status at /api/v1/tv-updates/* and the TV asks the user before installing. This module reads
 // the server's answers and decides when the update banner shows. Pure (no react-native imports)

@@ -1,4 +1,4 @@
-# Inherited exceptions of the folder rules (docs/folder-rules.md, refactor plan §7.3).
+# Inherited exceptions of the folder rules (docs/architecture/folder-rules.md, refactor plan §7.3).
 #
 # Code that already broke a rule when the rules were added (T-05). The list can only shrink:
 #   - when a listed file no longer breaks its rule (or is gone), `npm run lint` fails until the

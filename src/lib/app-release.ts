@@ -1,7 +1,7 @@
 // Pure helpers of the in-app "App update available" check (app-release-updates.ts), kept
 // free of react-native imports so tests/app-version.test.ts can import them.
 
-// Garceslab Anime TV's own releases (docs/releasing.md). Seanime Tenji's releases
+// Garceslab Anime TV's own releases (docs/releases/releasing.md). Seanime Tenji's releases
 // (5rahim/seanime-tenji) are a different app with its own version numbers.
 export const APP_RELEASE_REPOSITORY = "YTvictorworld/garceslab-anime-tv"
 export const APP_RELEASE_URL = `https://github.com/${APP_RELEASE_REPOSITORY}/releases/latest`

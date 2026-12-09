@@ -1,4 +1,5 @@
 # Subtitles: which track starts
+<!-- summary: Which subtitle track starts: preferred languages per profile, how tracks are matched (codes, regions, names, forced and signs & songs), the Spanish-first default and the one-time move from the old English default -->
 
 When an episode starts, the TV turns on one subtitle track by itself. This page explains which
 one, and how to make it Spanish (or any other language). It applies to every way the TV plays

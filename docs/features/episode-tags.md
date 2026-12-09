@@ -1,14 +1,15 @@
 # Episode tags, Skip filler and Up next
+<!-- summary: CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card (when it comes up, airing shows, the "airs ..." note), chapter names for Skip intro / ending -->
 
 ## Tags
 
 Episode cards can carry a pill in the top-right corner of the art: **CANON** (muted lilac
 outline), **FILLER** (orange), **RECAP** (grey) or **MIX**. They come from MyAnimeList data
 through the Garceslab Anime server (`GET /api/v1/anime/episode-tags/{id}`, see the server's
-[docs/episode-tags.md](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/episode-tags.md))
+[docs/features/episode-tags.md](https://github.com/YTvictorworld/garceslab-anime-server/blob/main/docs/features/episode-tags.md))
 and appear only for a show with at least one filler or recap episode.
 
-<img src="images/tv-episode-tags.webp" alt="Episode cards with FILLER, RECAP and CANON tags" width="800"/>
+<img src="../images/tv-episode-tags.webp" alt="Episode cards with FILLER, RECAP and CANON tags" width="800"/>
 
 - Where: the anime page (library, Torrents and online lists), **Continue watching** cards, the
   home hero's continue slide, the player's top bar, its *Next episode* button and the Up next
@@ -87,7 +88,7 @@ directly are read from the MKV on the TV (`src/lib/player/mkv/`) and reach the s
 same way as the server's. The player logs (debug) which source gave the opening and the ending,
 or why AniSkip wasn't asked (no MAL id or episode number).
 
-<img src="images/tv-up-next.webp" alt="The Up next card skipping filler episodes" width="800"/>
+<img src="../images/tv-up-next.webp" alt="The Up next card skipping filler episodes" width="800"/>
 
 For auto-selected torrent and debrid streams the next episode starts **inside the player**, with
 its own loading screen; the old stream ends as the new one starts.

@@ -88,7 +88,7 @@ function GroupTitle({ title }: { title: string }) {
 }
 
 /**
- * Garceslab Anime: Settings → General → Time zone (docs/home-and-schedule.md#time-zone).
+ * Garceslab Anime: Settings → General → Time zone (docs/features/home-and-schedule.md#time-zone).
  * "Automatic" (the build's zone, else the TV's, shown with its offset), then
  * suggested zones and every zone by region. The choice follows the profile.
  */

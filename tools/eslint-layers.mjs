@@ -1,4 +1,4 @@
-// The folder rules of the refactor (docs/folder-rules.md), as ESLint config. eslint.config.mjs
+// The folder rules of the refactor (docs/architecture/folder-rules.md), as ESLint config. eslint.config.mjs
 // builds its config with layerConfig(); tests/eslint-layers.test.ts lints fixtures with it.
 //
 // Each rule has its own id (layers/<id>): it is the core no-restricted-imports rule registered

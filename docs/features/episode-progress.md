@@ -1,4 +1,5 @@
 # Episode progress: when an episode counts as watched
+<!-- summary: When an episode counts as watched (at its ending credits or 85 %, whichever comes first; never when leaving earlier), how a failed "watched" save is retried (while watching, when leaving the player, on the next start), and marking episodes watched yourself: the eye in the player's controls and on episode rows, "Mark as watched and continue", hold OK on Continue watching cards -->
 
 An episode is marked as watched (the profile's list progress becomes its number) when playback
 reaches **the start of its ending credits or 85 % of its runtime, whichever comes first**.
@@ -66,9 +67,9 @@ the anime page: an **open eye** on a purple fill = watched (the list progress is
 episode), a **slashed eye** = not watched. It changes at once after a press, and when the
 episode reaches its credits or 85 % and saves itself.
 
-<img src="images/mark-watched-player-eye.webp" alt="Player controls on a made-up episode: Episodes, Audio & subtitles, the focused eye labelled Mark as watched, Rewind, Play, Forward, Next episode and Settings" width="800"/>
+<img src="../images/mark-watched-player-eye.webp" alt="Player controls on a made-up episode: Episodes, Audio & subtitles, the focused eye labelled Mark as watched, Rewind, Play, Forward, Next episode and Settings" width="800"/>
 
-<img src="images/mark-watched-player-eye-watched-unfocused.webp" alt="The same controls after OK on the eye: the eye is open on a purple fill (watched) and focus has moved to Audio and subtitles" width="800"/>
+<img src="../images/mark-watched-player-eye-watched-unfocused.webp" alt="The same controls after OK on the eye: the eye is open on a purple fill (watched) and focus has moved to Audio and subtitles" width="800"/>
 
 - **Left / Right** reach it like the other buttons (same white focus ring and name under it:
   "Mark as watched" / "Mark as unwatched"). **OK** toggles it and focus stays on it; the
@@ -143,9 +144,9 @@ Right look only at other eyes, and nothing else lands on it. Its button reaches 
 the card's right edge (a bigger pointer target) without overlapping the next card; the grid keeps
 four cards per row (`tv-watched-eye-layout.ts`).
 
-<img src="images/mark-watched-eye-after.webp" alt="Episode list with an eye on every episode: open eyes on 1-4 (watched), slashed eyes on 5-8; the eye of episode 8 is focused" width="800"/>
+<img src="../images/mark-watched-eye-after.webp" alt="Episode list with an eye on every episode: open eyes on 1-4 (watched), slashed eyes on 5-8; the eye of episode 8 is focused" width="800"/>
 
-<img src="images/mark-watched-eye-toast.webp" alt="After OK on the eye of episode 8 with progress 4: Marked 5-8 as watched" width="800"/>
+<img src="../images/mark-watched-eye-toast.webp" alt="After OK on the eye of episode 8 with progress 4: Marked 5-8 as watched" width="800"/>
 
 ### On a Continue watching card
 

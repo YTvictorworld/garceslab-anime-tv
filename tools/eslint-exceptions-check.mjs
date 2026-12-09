@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The inherited exceptions of the folder rules can only shrink (docs/folder-rules.md):
+// The inherited exceptions of the folder rules can only shrink (docs/architecture/folder-rules.md):
 //
 //   node tools/eslint-exceptions-check.mjs             every listed file still breaks its rule
 //                                                      (otherwise the line must be deleted)
@@ -70,7 +70,7 @@ export async function run(root, args, { log = console.log, error = console.error
         const added = addedEntries(baseText, current)
         if (added.length) {
             error(`${EXCEPTIONS_FILE} only shrinks, but this change adds:\n  ${added.join("\n  ")}`)
-            error("New code must follow the folder rules instead (docs/folder-rules.md). Code that moves keeps no exception: fix it while moving it.")
+            error("New code must follow the folder rules instead (docs/architecture/folder-rules.md). Code that moves keeps no exception: fix it while moving it.")
             return 1
         }
         log(baseText === null ? `The base has no ${EXCEPTIONS_FILE} yet: nothing to compare.` : `${EXCEPTIONS_FILE}: no new entries.`)

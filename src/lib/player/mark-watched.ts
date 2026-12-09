@@ -1,6 +1,6 @@
 /**
  * Garceslab Anime: when an episode counts as watched, and the explicit "mark
- * as watched" actions (docs/episode-progress.md). The automatic rule: an
+ * as watched" actions (docs/features/episode-progress.md). The automatic rule: an
  * episode is watched once playback reaches the start of its ending credits or
  * 85 %, whichever comes first; leaving earlier never marks it. These also decide when
  * the player offers to mark it anyway, and what marking an episode watched or

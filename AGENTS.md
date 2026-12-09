@@ -111,7 +111,8 @@ npm run serve:webos         # serves dist/webos/app on :8090 for a desktop brows
 npm run build:tizen         # -> dist/tizen/app/ and dist/tizen/SeanimeTenji_<v>.wgt (unsigned; same export steps)
 npm run serve:tizen         # serves dist/tizen/app on :8090
 npm run dev:webos           # dev server on :8083 (TV UI in Chrome at 1920x1080; arrows/Enter/Esc = remote)
-npm run lint                # ESLint, folder rules only (docs/folder-rules.md); CI runs it
+npm run lint                # ESLint, folder rules only (docs/architecture/folder-rules.md); CI runs it
+npm run docs:index          # regenerates the tables of docs/README.md from the page headers
 ```
 
 In a browser, set the viewport to 1920x1080 and point the app at a server (the saved
@@ -183,7 +184,10 @@ only the folder rules, not style; match the surrounding style.
 2. **Tests in every PR, including regression tests.** A bug fix adds a test in `tests/` that
    fails before the fix and passes after it (run it both ways). A feature adds tests that lock
    its behaviour.
-3. **Docs in every PR**, in `./docs` (new doc → add it to `docs/README.md`).
+3. **Docs in every PR**, in `./docs`. A new doc goes in `docs/<topic>/<page>.md` and starts with
+   `# <Title>` and `<!-- summary: <one line> -->`; then `npm run docs:index` regenerates the
+   tables in `docs/README.md` (never edit them by hand). See
+   [docs/README.md](docs/README.md#adding-or-moving-a-page).
 4. **The "(WIP)" rule.** Open the PR as a **draft** with a title starting with `(WIP)`. Only when
    every item of `.github/pull_request_template.md` is ticked and CI is green may you remove
    `(WIP)` and mark it ready. The `PR ready (WIP rule)` workflow (`.github/workflows/pr-ready.yml`,
@@ -214,14 +218,14 @@ You have no LG TV, so for a PR that **changes UI behaviour** (layout, focus/remo
 Back, player, playback, subtitles) always: add the **`needs-tv-test`** label, tick *"Not tested
 on a real TV"* in the template ("n/a" on *"Tested on a real LG webOS TV"*), and mention
 **@YTvictorworld** in the PR description (a real mention, without the backticks the template uses) asking for a TV test, with the steps to check (use
-[docs/testing-on-tv.md](docs/testing-on-tv.md)). Screenshots don't replace it. The tester
+[docs/development/testing-on-tv.md](docs/development/testing-on-tv.md)). Screenshots don't replace it. The tester
 comments the result and swaps the label for **`tv-tested`**. With `needs-tv-test` the PR may be
 ready for review (no `(WIP)`), but the *PR ready* check fails, so it can't be merged; never
 remove the label yourself. Details: [CONTRIBUTING.md](CONTRIBUTING.md#testing-on-a-real-tv).
 PRs with `needs-tv-test` are tested on the TV in the **GA Test** app (`app.garceslab.anime.test`),
 built by CI as an artifact (`ga-test-pr<N>-<sha7>`, workflow `ga-test.yml`); never install a PR
 build over the main app (`app.seanime.tenji`). See
-[docs/testing-on-tv.md](docs/testing-on-tv.md#the-ga-test-app).
+[docs/development/testing-on-tv.md](docs/development/testing-on-tv.md#the-ga-test-app).
 
 ### Checks to run before "ready"
 
@@ -233,6 +237,8 @@ npm run build:webos         # the .ipk must build
 bash .github/scripts/pr-ready_test.sh   # only if you changed the WIP rule
 npm run lint                # the folder rules; never add a line to tools/eslint-legacy-exceptions.txt
 npm run modifications:check   # if you added or changed a file in modifications/ (CI runs it too)
+npm run docs:check          # the docs/README.md tables match the page headers (CI runs it)
+npm run links:check         # relative Markdown links point to files that exist (CI runs it)
 bash .github/scripts/release-check_test.sh   # only if you changed release.yml or release-check.sh
 bash .github/scripts/ga-test-check_test.sh   # only if you changed ga-test.yml or ga-test-check.sh
 ```

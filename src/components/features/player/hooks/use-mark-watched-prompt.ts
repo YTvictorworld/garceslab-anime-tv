@@ -27,7 +27,7 @@ type Options = {
 
 /**
  * Garceslab Anime: the player's "Mark as watched and continue" choice
- * (docs/episode-progress.md). The rules are in mark-watched.ts; this reads the
+ * (docs/features/episode-progress.md). The rules are in mark-watched.ts; this reads the
  * player's state when a choice is needed, so it doesn't re-render the player.
  * Leaving the player never asks: before the credits and 85 % it just leaves, unmarked.
  */

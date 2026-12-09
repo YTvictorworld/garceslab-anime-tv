@@ -16,7 +16,7 @@ import { atom, useAtom, useAtomValue, useSetAtom } from "jotai"
 import * as React from "react"
 import { Platform } from "react-native"
 
-// Garceslab Anime: the server's proxy for the self-hoster's TV updater (docs/tv-updates.md).
+// Garceslab Anime: the server's proxy for the self-hoster's TV updater (docs/features/tv-updates.md).
 // These routes aren't in the generated Seanime endpoints.
 const TV_UPDATES_ENDPOINTS = {
     status: "/api/v1/tv-updates/status",

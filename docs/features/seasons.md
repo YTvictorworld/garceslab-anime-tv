@@ -1,4 +1,5 @@
 # Seasons on the anime page
+<!-- summary: The seasons row on the anime page: seasons, movies and OVAs of a franchise with the profile's progress, moving between them on the remote, where the relations come from and their limits -->
 
 An anime page shows a **seasons row** under *Edit entry* / *Favourite* when the anime belongs
 to a franchise: its seasons first, then its movies, OVAs, specials, other ONAs and other
@@ -6,7 +7,7 @@ series, each group in release order, with the group's name above its first card.
 *Made in Abyss*: **Seasons** (Season 1, Season 2), then **Movies** (the recap films and *Dawn of
 the Deep Soul*, which AniList links into the chain between the two seasons).
 
-<img src="images/tv-seasons-row.webp" alt="The seasons row on an anime page" width="800"/>
+<img src="../images/tv-seasons-row.webp" alt="The seasons row on an anime page" width="800"/>
 
 Each card shows the cover, "Season 2 · 2022" (or "Movie · 2020"), the title and, for the
 profile in use, the list status and progress: *Watching · 40%*, *Completed*, *Planning*… (*Ep 5*
@@ -14,7 +15,7 @@ instead of a percentage while the episode count is unknown). Airing entries have
 Releasing signal and say *Releasing* (or *Not yet released*) when they aren't on the list. The
 entry you are on is lilac.
 
-<img src="images/tv-seasons-row-focus.webp" alt="Season 2 focused in the row" width="800"/>
+<img src="../images/tv-seasons-row-focus.webp" alt="Season 2 focused in the row" width="800"/>
 
 ## On the remote
 
@@ -27,12 +28,12 @@ entry you are on is lilac.
 - **Back** leaves the franchise in one press (to Home, search…), however many seasons you went
   through: the row replaces the page instead of stacking pages.
 
-<img src="images/tv-seasons-switched.webp" alt="Season 2's page opened from the row, focused on its card" width="800"/>
+<img src="../images/tv-seasons-switched.webp" alt="Season 2's page opened from the row, focused on its card" width="800"/>
 
 A long franchise scrolls with the focus (One Piece: the series, its films, OVAs and TV
 specials):
 
-<img src="images/tv-seasons-long-franchise.webp" alt="One Piece's row scrolled to its OVAs and specials" width="800"/>
+<img src="../images/tv-seasons-long-franchise.webp" alt="One Piece's row scrolled to its OVAs and specials" width="800"/>
 
 Why a new page instead of swapping the episodes inside the same page: everything on the anime
 page (the episode lists, list data, tags, the Play button, what Back from the player returns

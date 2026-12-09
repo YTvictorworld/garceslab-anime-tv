@@ -25,7 +25,7 @@ function PlayerEventMount() {
     return null
 }
 
-/** Garceslab Anime: sends the episode "watched" saves that failed or were left (docs/episode-progress.md). */
+/** Garceslab Anime: sends the episode "watched" saves that failed or were left (docs/features/episode-progress.md). */
 function CompletionSaveMount() {
     useCompletionSaveService()
     return null
@@ -65,9 +65,9 @@ export default function AppLayout() {
                 <Stack.Screen name="tv-update-changes" options={{ headerShown: false }} />
                 <Stack.Screen name="tv-time-zone" options={{ headerShown: false }} />
             </Stack>
-            {/* Garceslab Anime: TV update status and install confirmation (webOS only, docs/tv-updates.md) */}
+            {/* Garceslab Anime: TV update status and install confirmation (webOS only, docs/features/tv-updates.md) */}
             {Platform.isTV && <TVUpdateHostMount />}
-            {/* Garceslab Anime: "Mark as watched" on episode cards (docs/episode-progress.md) */}
+            {/* Garceslab Anime: "Mark as watched" on episode cards (docs/features/episode-progress.md) */}
             {Platform.isTV && <TVEpisodeActionsHost />}
         </ServerDataWrapper>
     )

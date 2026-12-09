@@ -2,7 +2,7 @@
  * Garceslab Anime: the app's completion save queue (completion-save-queue.ts)
  * wired to MMKV, the server and the profile session, plus the mount that sends
  * what is left on app start, on reconnection and when a profile is selected
- * (docs/episode-progress.md).
+ * (docs/features/episode-progress.md).
  */
 import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"

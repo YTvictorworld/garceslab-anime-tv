@@ -5,7 +5,7 @@ import appConfig from "../app.config.ts"
 import { APP_RELEASE_API_URL, APP_RELEASE_REPOSITORY, compareSemverLike } from "../src/lib/app-release.ts"
 import { MIN_SERVER_VERSION } from "../src/lib/constants.ts"
 
-// Garceslab Anime TV's own version (docs/releasing.md): package.json is the source, and
+// Garceslab Anime TV's own version (docs/releases/releasing.md): package.json is the source, and
 // every other place that carries it must agree, or the release workflow, the .ipk name
 // (webos/build.mjs) and the version shown in Settings drift apart.
 const readJson = (path: string): any => JSON.parse(fs.readFileSync(new URL(path, import.meta.url), "utf8"))

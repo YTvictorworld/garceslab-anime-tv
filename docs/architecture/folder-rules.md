@@ -1,4 +1,5 @@
 # Folder rules (ESLint)
+<!-- summary: The folder rules of the refactor that ESLint checks (`npm run lint`): which folder may import which, and the list of inherited exceptions that can only shrink -->
 
 The refactor (#60) moves the TV app into features with layers:
 

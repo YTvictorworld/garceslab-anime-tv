@@ -26,7 +26,7 @@ import { useAtomValue } from "jotai"
 import * as React from "react"
 import { ActivityIndicator, BackHandler, Platform, Pressable, Text, TVFocusGuideView, useTVEventHandler, View } from "react-native"
 
-// Garceslab Anime: the TV update notice (docs/tv-updates.md). A compact lilac panel at the top
+// Garceslab Anime: the TV update notice (docs/features/tv-updates.md). A compact lilac panel at the top
 // right, under the navigation bar, over the hero's artwork; it covers no text and moves nothing.
 
 const SEEN_BUILD_KEY = "garceslab-tv-update-seen-build"
