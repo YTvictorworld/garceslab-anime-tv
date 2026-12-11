@@ -1,0 +1,5 @@
+// path: src/composition/app-providers.tsx
+// expect: layers/feature-root
+import { EpisodeTagsPortsContext } from "@/features/episode-tags/application/ports-context"
+
+export const context = EpisodeTagsPortsContext

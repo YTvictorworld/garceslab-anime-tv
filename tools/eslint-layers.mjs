@@ -19,14 +19,29 @@ const TS_FILES = ["**/*.ts", "**/*.tsx"]
 // A relative import that names one of these layer folders: "./infrastructure/x", "../presentation".
 const layer = name => `^\\.\\.?/(?:.*/)?${name}(?:/|$)`
 
-/** The import rules: which files (`files`) may not import what (`patterns`, regular expressions). */
+/**
+ * The import rules: which files (`files`, minus `ignores`) may not import what (`patterns`,
+ * regular expressions).
+ */
 export const LAYER_RULES = [
     {
         id: "feature-root",
         files: ["app/**", "src/**"],
+        // The providers have their own rule (providers-imports): they plug infrastructure/ in.
+        ignores: ["src/composition/providers/**"],
         patterns: [{
             regex: "^@/features/[^/]+/",
-            message: "Import another feature only through its root, @/features/<name> (its index.ts re-exports contracts/). Inside a feature, use relative paths.",
+            message: "Import another feature only through its root, @/features/<name> (its index.ts re-exports contracts/). Inside a feature, use relative paths. Only src/composition/providers/ wires a feature's infrastructure/ and application/.",
+        }],
+    },
+    {
+        // The "electrical panel": the one place that imports a feature's infrastructure/ (the
+        // port's implementation) and application/ (the port's context) to plug them together.
+        id: "providers-imports",
+        files: ["src/composition/providers/**"],
+        patterns: [{
+            regex: "^@/features/[^/]+/(?!(?:infrastructure|application)(?:/|$))",
+            message: "src/composition/providers/ imports a feature through its root, or its infrastructure/ and application/ to wire them; nothing else inside it.",
         }],
     },
     {
@@ -44,11 +59,11 @@ export const LAYER_RULES = [
         patterns: [
             {
                 regex: "^@/(?:api|platform|parked)(?:/|$)",
-                message: "A feature's index.ts only re-exports its contracts/ and screens: no API, platform or parked modules.",
+                message: "A feature's index.ts only re-exports its contracts/, screens and presentation/public.ts: no API, platform or parked modules.",
             },
             {
                 regex: layer("(?:domain|application|infrastructure)"),
-                message: "A feature's index.ts only re-exports contracts/ and the screens of presentation/.",
+                message: "A feature's index.ts only re-exports contracts/, the screens of presentation/ and presentation/public.ts.",
             },
         ],
     },
@@ -68,6 +83,8 @@ export const LAYER_RULES = [
         ],
     },
     {
+        // React and React Query are fine here (the data hooks live in application/); the API is
+        // reached through ports.ts, whose implementation composition/providers/ puts in context.
         id: "application-imports",
         files: ["src/features/*/application/**"],
         patterns: [
@@ -98,6 +115,11 @@ export const LAYER_RULES = [
         files: ["src/features/*/infrastructure/**"],
         patterns: [
             { regex: layer("presentation"), message: "infrastructure/ implements ports; it doesn't import presentation/." },
+            {
+                // Its own domain/ and @/api are fine; of application/, only the port it implements.
+                regex: "^\\.\\.?/(?:.*/)?application(?:/(?!ports(?:\\.ts)?$)|$)",
+                message: "infrastructure/ imports only application/ports.ts (the port it implements), not the rest of application/.",
+            },
             { regex: "^@/parked(?:/|$)", message: "Only src/composition imports parked modules." },
         ],
     },
@@ -204,7 +226,7 @@ export function layerConfig(exceptions = []) {
         },
         ...LAYER_RULES.map(rule => ({
             files: rule.files.map(glob => `${glob}/*.{ts,tsx}`),
-            ignores: skipped(rule.id),
+            ignores: [...(rule.ignores ?? []).map(glob => `${glob}/*.{ts,tsx}`), ...skipped(rule.id)],
             rules: { [`layers/${rule.id}`]: ["error", { patterns: rule.patterns }] },
         })),
         {

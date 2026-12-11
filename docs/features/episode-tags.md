@@ -109,7 +109,8 @@ its root, `@/features/episode-tags`:
 Still outside it: the API hook `src/api/hooks/episode-tags.hooks.ts` (`useEpisodeTags`,
 `useEpisodeTag`; a few requests at a time through `src/shared/utils/request-limit.ts`) and
 `src/components/tv/tv-episode-tag-for.tsx` (the home hero's pill that fetches its own tags),
-until the folder rules say how a feature's `infrastructure/` is wired in. Up next and the
+until they move into the feature's `application/` and `infrastructure/` (the folder rules
+say how since the second T-07 step: `src/composition/providers/` wires them in). Up next and the
 chapter names belong to the player: `src/components/tv/tv-up-next-card.tsx` (the card and the
 airing note), `src/lib/player/up-next.ts`, `src/lib/player/next-episode-availability.ts`,
 `src/lib/player/chapter-types.ts`; the *Skip filler and recaps* setting is in

@@ -1,0 +1,4 @@
+// path: src/features/episode-tags/index.ts
+// expect: none
+export * from "./contracts/index.ts"
+export { TVEpisodeTagFor, TVEpisodeTagPill } from "./presentation/public"

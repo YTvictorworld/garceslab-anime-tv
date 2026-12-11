@@ -5,16 +5,27 @@ The refactor (#60) moves the TV app into features with layers:
 
 ```
 src/composition/        start-up: providers, React Query, the connection to the server
+  providers/            the one place that plugs a feature's infrastructure/ into its ports
+  tabs/                 the tab structure
 src/platform/           where the app runs: webOS, Tizen, native
 src/shared/             generic UI, utils, logger
 src/features/<name>/
-  index.ts              the only way in from outside: re-exports contracts/ and the screens
+  index.ts              the only way in from outside: re-exports contracts/, the screens and
+                        presentation/public.ts
   contracts/            types and hooks other features may use
   domain/               plain TypeScript: tracks, resume, chapters...
-  application/          use cases, with ports.ts
+  application/          use cases and data hooks, with ports.ts (and ports-context.ts)
   infrastructure/       implements the ports with the API, WebSocket or storage
-  presentation/         screens, TV controls, screen hooks
+  presentation/         screens, TV controls, screen hooks; public.ts for other features
 ```
+
+How a feature's `infrastructure/` is wired in (refactor plan, option (b)): `application/ports.ts`
+declares what the feature needs as plain functions, and its data hooks read the implementation
+from the feature's own React context (`application/ports-context.ts`); `infrastructure/`
+implements the port with `@/api`; and `src/composition/providers/` puts that implementation in
+the context. So `infrastructure/` and `src/platform/` are the cables, `composition/providers/`
+is the electrical panel, and the features only declare what they need
+([`src/composition/README.md`](../../src/composition/README.md)).
 
 `npm run lint` runs ESLint with only these rules (no style rules) over `app/` and `src/`, then
 checks the list of inherited exceptions. CI runs it on every pull request (*Tests and webOS
@@ -26,17 +37,25 @@ Each rule has an id, shown in the error as `layers/<id>`.
 
 | Rule | Files | What fails |
 |---|---|---|
-| `feature-root` | `app/`, `src/` | `@/features/<name>/...`: another feature is imported only through its root, `@/features/<name>`. Inside a feature, use relative paths. |
+| `feature-root` | `app/`, `src/` (except `src/composition/providers/`) | `@/features/<name>/...`: another feature is imported only through its root, `@/features/<name>`. Inside a feature, use relative paths. The rest of `src/composition/` (for example `tabs/`) follows it too. |
+| `providers-imports` | `src/composition/providers/` | `@/features/<name>/...` other than `infrastructure/` and `application/`: the providers are the only place that imports those two, to plug the implementation into the port; anything else of a feature comes through its root |
 | `shared-imports` | `src/shared/`, `src/platform/` | `@/features` (shared code never knows a feature) and `@/parked` |
-| `feature-index-imports` | `src/features/<name>/` (the files at its root: `index.ts`) | `@/api`, `@/platform`, `@/parked`, and `domain/`, `application/`, `infrastructure/`: the root only re-exports `contracts/` and the screens of `presentation/` |
+| `feature-index-imports` | `src/features/<name>/` (the files at its root: `index.ts`) | `@/api`, `@/platform`, `@/parked`, and `domain/`, `application/`, `infrastructure/`: the root only re-exports `contracts/`, the screens of `presentation/` and `presentation/public.ts` (the components other features use) |
 | `domain-imports` | `src/features/*/domain/` | React, React Native, Expo, `@/api`, `@/platform`, `@/parked`, and the outer layers (`application/`, `contracts/`, `infrastructure/`, `presentation/`) |
-| `application-imports` | `src/features/*/application/` | React Native, `@/api`, `@/platform`, `@/parked`, `infrastructure/` |
+| `application-imports` | `src/features/*/application/` | React Native, `@/api`, `@/platform`, `@/parked`, `infrastructure/`. React and React Query are fine: the data hooks live here and reach the server through `ports.ts` |
 | `contracts-imports` | `src/features/*/contracts/` | `infrastructure/`, `presentation/`, `@/api`, `@/platform`, `@/parked` |
 | `presentation-imports` | `src/features/*/presentation/` | `@/api`, `infrastructure/`, `@/parked` |
-| `infrastructure-imports` | `src/features/*/infrastructure/` | `presentation/`, `@/parked` |
+| `infrastructure-imports` | `src/features/*/infrastructure/` | `presentation/`, `@/parked`, and `application/` other than `application/ports.ts` (the port it implements). `@/api` and its own `domain/` are fine |
 | `relative-escape` | `src/features/<name>/`, `src/shared/`, `src/platform/`, `src/composition/` | a relative path (`../..`) that leaves that folder: use its `@/` path, so the rules above see it |
 
-The first eight are ESLint's `no-restricted-imports`, registered once per rule so their options
+**A review rule next to `feature-index-imports`:** a feature's `index.ts` re-exports only
+`contracts/`, its screens and `presentation/public.ts`. ESLint checks the folders it may not
+import, but not which `presentation/` files it re-exports, because screens have no fixed name.
+So this part is checked by hand in every PR's self-review
+([CONTRIBUTING.md](../../CONTRIBUTING.md#self-review-before-pushing)). Most screens are named
+`*-screen.tsx`, so it could be automated later once every screen follows that name.
+
+The first nine are ESLint's `no-restricted-imports`, registered once per rule so their options
 don't replace each other when a file matches several. `relative-escape` is a small rule of our
 own. All of them are in `tools/eslint-layers.mjs`; `eslint.config.mjs` only loads them.
 

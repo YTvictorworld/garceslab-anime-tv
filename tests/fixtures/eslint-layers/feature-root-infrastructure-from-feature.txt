@@ -1,0 +1,5 @@
+// path: src/features/home/presentation/home-screen.tsx
+// expect: layers/feature-root
+import { httpEpisodeTagsPorts } from "@/features/episode-tags/infrastructure/http-episode-tags"
+
+export const ports = httpEpisodeTagsPorts

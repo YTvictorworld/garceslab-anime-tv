@@ -1,0 +1,5 @@
+// path: src/features/episode-tags/infrastructure/http-episode-tags.ts
+// expect: layers/infrastructure-imports
+import { useEpisodeTags } from "../application/use-episode-tags"
+
+export const hook = useEpisodeTags

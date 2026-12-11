@@ -2,5 +2,6 @@
 // expect: none
 import { buildSeaQuery } from "@/api/client/requests"
 import type { PlaybackGateway } from "../application/ports"
+import type { PlaybackState } from "../domain/playback"
 
-export const httpPlaybackGateway: PlaybackGateway = { start: () => buildSeaQuery }
+export const httpPlaybackGateway: PlaybackGateway = { start: (state?: PlaybackState) => buildSeaQuery(state) }

@@ -1,0 +1,5 @@
+// path: src/composition/providers/episode-tags-provider.tsx
+// expect: layers/providers-imports
+import { TVEpisodeTagPill } from "@/features/episode-tags/presentation/tv-episode-tag-pill"
+
+export const pill = TVEpisodeTagPill
