@@ -1,7 +1,7 @@
 # Folder rules for wiring a feature's data into it (#96)
 
 Date: 2026-12
-Files: `tools/eslint-layers.mjs`, `tests/fixtures/eslint-layers/`, `src/composition/README.md`, `src/features/README.md`, `docs/architecture/folder-rules.md`, `docs/architecture/overview.md`, `docs/features/episode-tags.md`, `CONTRIBUTING.md`
+Files: `tools/eslint-layers.mjs`, `tests/fixtures/eslint-layers/`, `src/composition/README.md`, `src/features/README.md`, `docs/architecture/folder-rules.md`, `docs/architecture/overview.md`, `docs/features/episode-tags.md`, `CONTRIBUTING.md`, `AGENTS.md`, `.github/pull_request_template.md`
 
 ## 2026-12 (folder rules for feature wiring)
 
@@ -16,3 +16,6 @@ Files: `tools/eslint-layers.mjs`, `tests/fixtures/eslint-layers/`, `src/composit
 - Fixtures in `tests/fixtures/eslint-layers/` for each new allowance and each case still
   forbidden. Docs: `src/composition/README.md` (`providers/` + `tabs/`, and the rule in plain
   words), the folder rules page and the architecture overview. No app code changes.
+- **A review rule for a feature's root** (`CONTRIBUTING.md`, `AGENTS.md`, the PR template's
+  Self-review section): for each feature touched, its `index.ts` re-exports only `contracts/`,
+  screens and `presentation/public.ts`. Checked by hand, because screens have no fixed name.

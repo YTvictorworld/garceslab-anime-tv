@@ -48,6 +48,13 @@ Each rule has an id, shown in the error as `layers/<id>`.
 | `infrastructure-imports` | `src/features/*/infrastructure/` | `presentation/`, `@/parked`, and `application/` other than `application/ports.ts` (the port it implements). `@/api` and its own `domain/` are fine |
 | `relative-escape` | `src/features/<name>/`, `src/shared/`, `src/platform/`, `src/composition/` | a relative path (`../..`) that leaves that folder: use its `@/` path, so the rules above see it |
 
+**A review rule next to `feature-index-imports`:** a feature's `index.ts` re-exports only
+`contracts/`, its screens and `presentation/public.ts`. ESLint checks the folders it may not
+import, but not which `presentation/` files it re-exports, because screens have no fixed name.
+So this part is checked by hand in every PR's self-review
+([CONTRIBUTING.md](../../CONTRIBUTING.md#self-review-before-pushing)). Most screens are named
+`*-screen.tsx`, so it could be automated later once every screen follows that name.
+
 The first nine are ESLint's `no-restricted-imports`, registered once per rule so their options
 don't replace each other when a file matches several. `relative-escape` is a small rule of our
 own. All of them are in `tools/eslint-layers.mjs`; `eslint.config.mjs` only loads them.

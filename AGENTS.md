@@ -221,7 +221,10 @@ for the tour and [CONTRIBUTING.md](CONTRIBUTING.md#where-code-goes) for the rule
    test, otherwise with a concrete command or run; (2) fix the real ones, each with its
    regression test; (3) dismiss the ones you couldn't reproduce and say so briefly in the PR;
    (4) don't push until the review is done and the checks pass, reading each command's real
-   exit code, not a summary or cut-off output. The PR description's **"Self-review"** section
+   exit code, not a summary or cut-off output. Also check by hand: for each feature touched,
+   its root (`index.ts`) re-exports only `contracts/`, screens and `presentation/public.ts`
+   (no ESLint rule can tell a screen apart, see
+   [folder rules](docs/architecture/folder-rules.md#the-rules)). The PR description's **"Self-review"** section
    says what you found, what you reproduced and fixed, and what you dismissed and why; then
    tick *Self-review done*. Details:
    [CONTRIBUTING.md](CONTRIBUTING.md#self-review-before-pushing).

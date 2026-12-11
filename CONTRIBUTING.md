@@ -113,6 +113,12 @@ broken links, things the PR says it does but doesn't. Then:
 4. **Don't push** until the review is done and the checks pass. Look at each command's real
    exit code (`echo $?`), not at a summary or a cut-off output.
 
+Also check, by hand (no ESLint rule covers it):
+
+- [ ] **Feature roots:** for each feature touched, its root (`index.ts`) re-exports only
+      `contracts/`, screens and `presentation/public.ts`
+      ([why it isn't automated](docs/architecture/folder-rules.md#the-rules)).
+
 The PR description has a **"Self-review"** section with three parts: what you found, what you
 reproduced and fixed, and what you dismissed and why. "Nothing found" is a valid answer; say
 what you looked at. Tick the *Self-review done* box only after doing it.
