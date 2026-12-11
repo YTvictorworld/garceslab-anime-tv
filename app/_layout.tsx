@@ -24,6 +24,7 @@ import Toast from "react-native-toast-message"
 import type { BaseToastProps } from "react-native-toast-message"
 import "react-native-reanimated"
 import { useTVFocusLogger } from "@/components/tv/tv-focus"
+import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provider"
 import { TVOtaUpdatePrompt } from "@/components/tv/tv-ota-update-prompt"
 import { ExpoTVFocus } from "expo-tv-focus"
 
@@ -140,15 +141,17 @@ export default function RootLayout() {
                     <StatusBar style={isDarkColorScheme ? "light" : "dark"} />
                     <JotaiProvider store={store}>
                         <QueryClientProvider client={queryClient}>
-                            <WebsocketProvider>
-                                <ServerUrlWrapper>
-                                    {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                    {!isTVDev && <OtaUpdatePrompt />}
-                                    {!isTVDev && <AppReleaseUpdatePrompt />}
-                                    <Slot />
-                                    <PortalHost />
-                                </ServerUrlWrapper>
-                            </WebsocketProvider>
+                            <EpisodeTagsProvider>
+                                <WebsocketProvider>
+                                    <ServerUrlWrapper>
+                                        {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                        {!isTVDev && <OtaUpdatePrompt />}
+                                        {!isTVDev && <AppReleaseUpdatePrompt />}
+                                        <Slot />
+                                        <PortalHost />
+                                    </ServerUrlWrapper>
+                                </WebsocketProvider>
+                            </EpisodeTagsProvider>
                         </QueryClientProvider>
                     </JotaiProvider>
                     <Toast config={toastConfig} />

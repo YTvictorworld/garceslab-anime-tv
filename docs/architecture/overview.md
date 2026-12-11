@@ -17,15 +17,11 @@ a feature has moved, new code follows the current layout of the area it touches.
 | T-06 | The empty folders and their `README.md` | `src/features`, `src/shared`, `src/platform`, `src/composition` |
 | T-07 | Episode tags: the tag rules and Skip filler's plan (`domain/`), the public list (`contracts/`) and the pill (`presentation/`) | `src/features/episode-tags` ([episode-tags.md](../features/episode-tags.md#code-and-tests)) |
 | T-07 | The request limiter (a few requests at a time) | `src/shared/utils/request-limit.ts` |
+| T-07 | The folder rules for wiring a feature's data in (`src/composition/providers/`) | `tools/eslint-layers.mjs`, [folder rules](folder-rules.md) |
+| T-07 | Episode tags' data: the port (`application/ports.ts`), its context and the data hooks (`application/`), the server implementation (`infrastructure/`), the pill that fetches its own tags (`presentation/public.ts`), and the first provider | `src/features/episode-tags`, `src/composition/providers/episode-tags-provider.tsx` |
 
 Still outside the episode tags feature, on purpose:
 
-- **The API hook** (`src/api/hooks/episode-tags.hooks.ts`, `useEpisodeTags` and
-  `useEpisodeTag`). It belongs in the feature's `infrastructure/`, behind a port in
-  `application/`. The folder rules now say who wires an `infrastructure/` in
-  (`src/composition/providers/`, see [The rules](#the-rules)); it moves in the next T-07 step.
-- **The pill that fetches its own tags** (`src/components/tv/tv-episode-tag-for.tsx`, used by
-  the home hero), because it calls that hook and `presentation/` may not import `@/api`.
 - **Up next, the Skip filler and recaps setting and the chapter names** belong to the player
   (`src/lib/player`, `src/components/tv`); they use the feature through its root. Pure files
   that `node --test` loads directly (`next-episode-availability.ts`) import its `contracts/`

@@ -40,6 +40,7 @@ What may import what (checked by ESLint, `npm run lint`):
   folders that may import parked modules).
 - Relative paths stay inside `src/composition/`.
 
-Code moves here during the refactor (#60). See the
+The first provider is `providers/episode-tags-provider.tsx`, mounted in `app/_layout.tsx` with
+the app's other providers. Code moves here during the refactor (#60). See the
 [architecture overview](../../docs/architecture/overview.md) and the
 [folder rules](../../docs/architecture/folder-rules.md) that ESLint checks.
