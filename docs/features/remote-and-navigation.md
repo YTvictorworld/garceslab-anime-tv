@@ -43,19 +43,30 @@ card's "satellite", reached only with Down from it. In the player's controls, th
 
 The LG system keyboard hands its text to the page only when it closes, so the app has **its own
 keyboard**: a letter grid for the remote (A–Z, 0–9, Space, Delete, Clear). It is used for
-Discover › Search, the library search, profile names and PINs. A keyboard plugged into the TV
+search, profile names and PINs. A keyboard plugged into the TV
 types too.
 
 <img src="../images/tv-search.webp" alt="Search with the on-screen keyboard and suggestions" width="800"/>
 
-In **Discover › Search**, suggestions appear next to the keyboard and results below, updating as
+There is **one search screen**, opened from **Discover › Search anime** and from the round
+search button left of the nav bar on the **Anime** tab. It searches the whole AniList catalogue.
+Suggestions appear next to the keyboard and results below, updating as
 you type (250 ms after the last key, from two letters on). Suggestions come from the server's
 title index (`GET /api/v1/search/suggest`), which matches the start of any title or synonym:
 "ble" already suggests Bleach, and the line under a suggestion shows the synonym that matched.
 OK on a suggestion opens the anime. The results grid is AniList's search, which matches whole
 words. Without the index (older server, turned off), suggestions fall back to AniList.
 
-The library search (the round button left of the nav bar) searches the profile's own lists.
+Results that are in the profile's AniList lists show their status under the title, in lilac,
+before the year and format: "Watching · Ep 53", "Rewatching · Ep 4", "Paused · Ep 12",
+"Dropped · Ep 2", "Planning", "Completed" (the episode is the one reached, shown only when it
+says something). Every list counts, custom lists too. Titles that aren't in the lists are
+found all the same, just without that line. To search only your own lists, use the search box
+of **My Lists**.
+
+The Anime tab's button used to open a second screen that only filtered the
+server's library, which has just the titles with downloaded files plus the ones you are
+watching, so most searches found nothing (issue #76).
 
 ## Not yet verified on a TV
 
@@ -71,11 +82,11 @@ pointer mode, wheel step sizes). The list is in
 
 Search is the `src/features/search` feature (refactor step T-07):
 
-- `presentation/`: the two screens, `tv-search-screen.tsx` (Discover › Search) and
-  `tv-library-search-screen.tsx` (the library search).
+- `presentation/tv-search-screen.tsx`: the screen, used by both routes
+  (`app/(app)/(tabs)/discover/search.tsx` and `app/(app)/(tabs)/(library)/search.tsx`).
 - `domain/`: where suggestions come from and when the results use the first suggestion's
   full title (`search-suggestions.ts`), and the feature's own types for what the server sends
-  (`search-anime.ts`).
+  (`search-anime.ts`), and which results get a status line (`result-labels.ts`).
 - `application/`: the data hooks (`use-anime-search.ts`, `use-search-suggestions.ts`) and the
   port they ask through (`ports.ts`, read from `ports-context.ts`).
 - `infrastructure/search-api.ts`: the port with the server (`POST /api/v1/anilist/list-anime`,
@@ -83,5 +94,13 @@ Search is the `src/features/search` feature (refactor step T-07):
 - `src/composition/providers/search-provider.tsx` plugs it in, and opens the anime page when a
   result is chosen.
 
+The statuses come from the `src/features/my-lists` feature, through its root: the profile's
+raw AniList collection (`GET /api/v1/anilist/collection/raw`, the same cache entry as the My
+Lists screen) turned into a `mediaId → status` map (`useListStatusById`), and the label
+(`listStatusLabel`). For now that is all my-lists has; the My Lists screen moves there later
+(refactor step T-10). Its provider is `src/composition/providers/my-lists-provider.tsx`.
+
 Tests: `tests/search-suggestions.test.ts`, `tests/search-data.test.ts` (the data hooks with a
-fake port, and their cache keys).
+fake port, and their cache keys), `tests/search-anime-tab.test.ts` (#76: both buttons open the
+catalogue search, a title outside the lists is found, a title in them has its status),
+`tests/my-lists-status.test.ts` (the map, the labels and the data hook).

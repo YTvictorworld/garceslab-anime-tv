@@ -25,6 +25,7 @@ import type { BaseToastProps } from "react-native-toast-message"
 import "react-native-reanimated"
 import { useTVFocusLogger } from "@/components/tv/tv-focus"
 import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provider"
+import { MyListsProvider } from "@/composition/providers/my-lists-provider"
 import { SearchProvider } from "@/composition/providers/search-provider"
 import { TVOtaUpdatePrompt } from "@/components/tv/tv-ota-update-prompt"
 import { ExpoTVFocus } from "expo-tv-focus"
@@ -143,17 +144,19 @@ export default function RootLayout() {
                     <JotaiProvider store={store}>
                         <QueryClientProvider client={queryClient}>
                             <EpisodeTagsProvider>
-                                <SearchProvider>
-                                    <WebsocketProvider>
-                                        <ServerUrlWrapper>
-                                            {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                            {!isTVDev && <OtaUpdatePrompt />}
-                                            {!isTVDev && <AppReleaseUpdatePrompt />}
-                                            <Slot />
-                                            <PortalHost />
-                                        </ServerUrlWrapper>
-                                    </WebsocketProvider>
-                                </SearchProvider>
+                                <MyListsProvider>
+                                    <SearchProvider>
+                                        <WebsocketProvider>
+                                            <ServerUrlWrapper>
+                                                {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                                {!isTVDev && <OtaUpdatePrompt />}
+                                                {!isTVDev && <AppReleaseUpdatePrompt />}
+                                                <Slot />
+                                                <PortalHost />
+                                            </ServerUrlWrapper>
+                                        </WebsocketProvider>
+                                    </SearchProvider>
+                                </MyListsProvider>
                             </EpisodeTagsProvider>
                         </QueryClientProvider>
                     </JotaiProvider>

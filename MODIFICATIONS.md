@@ -80,6 +80,7 @@ with its date and the files it touched. This index is generated from those files
 ### home-and-navigation
 
 - 2026-12 · [Time zone setting for the schedule and airing times (#62)](modifications/home-and-navigation/2026-12-time-zone-setting.md)
+- 2026-12 · [The Anime tab's search finds any anime, and shows the status of the ones in your lists](modifications/home-and-navigation/2026-12-one-search-screen.md)
 - 2026-12 · [The two TV search screens move into their own feature folder (nothing changes for you)](modifications/home-and-navigation/2026-12-search-feature-folder.md)
 - 2026-11 · [Seasons row on the anime page (#49)](modifications/home-and-navigation/2026-11-seasons-row.md)
 - 2026-11 · [Library search opens from a round button next to the nav bar](modifications/home-and-navigation/2026-11-library-search-button.md)

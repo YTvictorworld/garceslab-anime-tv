@@ -11,8 +11,9 @@
 - **Upcoming** cards at the end of Continue watching for airing shows you're caught up on
   ("Next: Episode 8", the airing time in your [time zone](#time-zone) and a countdown). When it airs, the
   card turns into a *New episode* card that plays it.
-- A **Trending now** row, and the library search as a round **search button** left of the nav
-  bar.
+- A **Trending now** row, and a round **search button** left of the nav bar. It opens the same
+  search as Discover's: the whole AniList catalogue, not only your library
+  ([search](remote-and-navigation.md#on-screen-keyboard-and-search)).
 - Progress bars and resuming follow one rule: from 10 seconds in up to 90 %.
 
 ## Anime page

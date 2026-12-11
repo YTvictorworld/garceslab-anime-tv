@@ -91,7 +91,8 @@ type ContinueRowItem =
 
 /**
  * The library's search button, left of the nav bar and as tall as it: it
- * opens the library search (like Discover's "Search anime" opens its search).
+ * opens the TV's search screen, the same as Discover's "Search anime" (the
+ * whole catalogue; titles in your lists show their status).
  * It used to be a 480 px wide text field there, which ran into the centred
  * nav bar on the TV, whose font is wider than a desktop browser's. A round
  * button leaves room to spare whatever the font. It stays put and visible
@@ -112,7 +113,7 @@ function LibrarySearchButton() {
                 onFocus={focusState.focus}
                 onBlur={focusState.blur}
                 accessibilityRole="button"
-                accessibilityLabel="Search your anime library"
+                accessibilityLabel="Search anime"
             >
                 {({ focused }) => (
                     <Animated.View
