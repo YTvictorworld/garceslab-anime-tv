@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { completedSearchTitle, pickSuggestions, suggestionDetail, suggestionFromAnilist } from "../src/lib/search/search-suggestions.ts"
+import { completedSearchTitle, pickSuggestions, suggestionDetail, suggestionFromAnilist } from "../src/features/search/domain/search-suggestions.ts"
 
 const bleach = { mediaId: 269, title: "Bleach", year: 2004, format: "TV", episodes: 366 }
 const aot = { mediaId: 16498, title: "Shingeki no Kyojin", matched: "Attack on Titan", year: 2013, format: "TV" }

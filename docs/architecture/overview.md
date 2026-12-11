@@ -19,6 +19,7 @@ a feature has moved, new code follows the current layout of the area it touches.
 | T-07 | The request limiter (a few requests at a time) | `src/shared/utils/request-limit.ts` |
 | T-07 | The folder rules for wiring a feature's data in (`src/composition/providers/`) | `tools/eslint-layers.mjs`, [folder rules](folder-rules.md) |
 | T-07 | Episode tags' data: the port (`application/ports.ts`), its context and the data hooks (`application/`), the server implementation (`infrastructure/`), the pill that fetches its own tags (`presentation/public.ts`), and the first provider | `src/features/episode-tags`, `src/composition/providers/episode-tags-provider.tsx` |
+| T-07 | Search: the two TV search screens (`presentation/`), their data hooks and port (`application/`), the server implementation (`infrastructure/`), the suggestion rules (`domain/`), and its provider, which also opens the anime page from a result | `src/features/search`, `src/composition/providers/search-provider.tsx` ([remote-and-navigation.md](../features/remote-and-navigation.md#code-and-tests)) |
 
 Still outside the episode tags feature, on purpose:
 

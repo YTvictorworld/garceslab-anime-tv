@@ -1,4 +1,4 @@
-import type { AL_BaseAnime, TitleIndex_Suggestion } from "@/api/generated/types"
+import type { SearchAnime, TitleIndexSuggestion } from "./search-anime.ts"
 
 /** One suggestion row on the TV search screen, from the server's title index or from AniList. */
 export type SearchSuggestion = {
@@ -11,7 +11,7 @@ export type SearchSuggestion = {
     year?: number
 }
 
-export function suggestionFromTitleIndex(item: TitleIndex_Suggestion): SearchSuggestion {
+export function suggestionFromTitleIndex(item: TitleIndexSuggestion): SearchSuggestion {
     return {
         id: item.mediaId,
         title: item.title,
@@ -21,7 +21,7 @@ export function suggestionFromTitleIndex(item: TitleIndex_Suggestion): SearchSug
     }
 }
 
-export function suggestionFromAnilist(media: AL_BaseAnime): SearchSuggestion {
+export function suggestionFromAnilist(media: SearchAnime): SearchSuggestion {
     return {
         id: media.id,
         title: media.title?.userPreferred || media.title?.english || media.title?.romaji || "Untitled",
@@ -37,11 +37,11 @@ export function suggestionDetail(item: SearchSuggestion): string {
 
 export type SuggestionSources = {
     /** The title index's answer for the current query: undefined while it is still loading. */
-    index: TitleIndex_Suggestion[] | undefined
+    index: TitleIndexSuggestion[] | undefined
     /** True when the index request failed (e.g. an older server without the endpoint). */
     indexFailed: boolean
     /** The AniList results the screen already loads for the same query and filters. */
-    anilist: AL_BaseAnime[]
+    anilist: SearchAnime[]
 }
 
 /**

@@ -66,6 +66,22 @@ pointer mode, wheel step sizes). The list is in
 ## Code and tests
 
 `src/lib/webos/spatial-navigation.ts`, `remote.ts`, `remote-input.ts`,
-`src/components/tv/tv-on-screen-keyboard.tsx`, `tv-search-screen.tsx`. Tests:
-`tests/webos-remote-input.test.ts`, `tests/tv-keyboard.test.ts`, `tests/search-suggestions.test.ts`,
-`tests/key-batcher.test.ts`.
+`src/components/tv/tv-on-screen-keyboard.tsx`. Tests:
+`tests/webos-remote-input.test.ts`, `tests/tv-keyboard.test.ts`, `tests/key-batcher.test.ts`.
+
+Search is the `src/features/search` feature (refactor step T-07):
+
+- `presentation/`: the two screens, `tv-search-screen.tsx` (Discover › Search) and
+  `tv-library-search-screen.tsx` (the library search).
+- `domain/`: where suggestions come from and when the results use the first suggestion's
+  full title (`search-suggestions.ts`), and the feature's own types for what the server sends
+  (`search-anime.ts`).
+- `application/`: the data hooks (`use-anime-search.ts`, `use-search-suggestions.ts`) and the
+  port they ask through (`ports.ts`, read from `ports-context.ts`).
+- `infrastructure/search-api.ts`: the port with the server (`POST /api/v1/anilist/list-anime`,
+  `GET /api/v1/search/suggest`) and the translation of the generated types.
+- `src/composition/providers/search-provider.tsx` plugs it in, and opens the anime page when a
+  result is chosen.
+
+Tests: `tests/search-suggestions.test.ts`, `tests/search-data.test.ts` (the data hooks with a
+fake port, and their cache keys).

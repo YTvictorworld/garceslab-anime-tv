@@ -1,4 +1,3 @@
-import type { AL_BaseAnime } from "@/api/generated/types"
 import { TV, TVButton, TVInput, TVMediaGrid, TVToolbar, tvSize } from "@/components/tv"
 import { TVOnScreenKeyboard } from "@/components/tv/tv-on-screen-keyboard"
 import { useAnimeLibraryCollection } from "@/hooks/use-anime-library-collection"
@@ -7,6 +6,7 @@ import Ionicons from "@expo/vector-icons/Ionicons"
 import { router } from "expo-router"
 import * as React from "react"
 import { Text, TVFocusGuideView, View } from "react-native"
+import { useSearchPorts } from "../application/ports-context"
 
 /**
  * Garceslab Anime: search the anime library (the profile's AniList lists),
@@ -18,13 +18,15 @@ export function TVLibrarySearchScreen() {
     const [input, setInput] = React.useState("")
     const query = React.useDeferredValue(input).trim()
     const { libraryCollectionList } = useAnimeLibraryCollection()
+    const { openAnime } = useSearchPorts()
+    const openMedia = React.useCallback((item: { id: number }) => openAnime(item.id), [openAnime])
 
     const entries = React.useMemo(() => libraryCollectionList.flatMap(list => list?.entries ?? []), [libraryCollectionList])
     const media = React.useMemo(() => {
         if (!query) return []
         return filterEntriesByTitle(entries, query)
             .map(item => item.media)
-            .filter((item): item is AL_BaseAnime => !!item)
+            .filter(item => !!item)
     }, [entries, query])
 
     const status = !query
@@ -38,6 +40,7 @@ export function TVLibrarySearchScreen() {
             <TVMediaGrid
                 media={media}
                 query={query}
+                onMediaPress={openMedia}
                 header={(
                     <View>
                         <TVToolbar>

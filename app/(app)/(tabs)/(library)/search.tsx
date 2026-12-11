@@ -1,4 +1,4 @@
-import { TVLibrarySearchScreen } from "@/components/tv/tv-library-search-screen"
+import { TVLibrarySearchScreen } from "@/features/search"
 import { Redirect } from "expo-router"
 import { Platform } from "react-native"
 
