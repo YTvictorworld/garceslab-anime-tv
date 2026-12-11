@@ -27,6 +27,7 @@ Commands you ran, and what you checked by hand (desktop Chromium at 1920×1080, 
 - **Found:** what you suspected while reviewing your diff ("nothing": say what you looked at).
 - **Reproduced and fixed:** each real bug, how you reproduced it and its regression test.
 - **Dismissed:** what you couldn't reproduce, and why.
+- **Feature roots:** for each feature touched, its root (`index.ts`) re-exports only `contracts/`, screens and `presentation/public.ts` ("n/a" if no feature is touched).
 
 ## Screenshots (UI changes, 1920×1080)
 
