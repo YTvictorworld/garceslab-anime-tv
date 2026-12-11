@@ -64,6 +64,8 @@ says something). Every list counts, custom lists too. Titles that aren't in the 
 found all the same, just without that line. To search only your own lists, use the search box
 of **My Lists**.
 
+<img src="../images/tv-search-list-status.webp" alt="Search results for One Piece: the one in your lists shows Watching · Ep 53 under its title" width="800"/>
+
 The Anime tab's button used to open a second screen that only filtered the
 server's library, which has just the titles with downloaded files plus the ones you are
 watching, so most searches found nothing (issue #76).
