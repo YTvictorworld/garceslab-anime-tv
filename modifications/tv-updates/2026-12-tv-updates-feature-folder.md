@@ -1,4 +1,4 @@
-# The TV update banner moves into its own feature folder (nothing changes for you)
+# The TV update banner moves into its own feature folder (nothing changes for you) (#114)
 
 Date: 2026-12
 Files: `src/features/tv-updates/`, `src/composition/providers/tv-updates-provider.tsx`, `app/_layout.tsx`, `app/(app)/_layout.tsx`, `app/(app)/(tabs)/_layout.tsx`, `app/(app)/tv-update-changes.tsx`, `src/components/tv/tv-settings-screen.tsx`, `src/components/tv/tv-update-banner.tsx`, `src/components/tv/tv-update-changes-screen.tsx`, `src/api/hooks/tv-updates.hooks.ts`, `src/lib/tv-updates/tv-updates.ts`, `tests/tv-updates.test.ts`, `tests/tv-updates-data.test.ts`
