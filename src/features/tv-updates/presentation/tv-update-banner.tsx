@@ -1,10 +1,10 @@
+import { useTVUpdatesSupported } from "../application/ports-context"
 import {
-    TV_UPDATES_SUPPORTED,
     tvUpdateInstallAtom,
     useTVUpdateActions,
     useTVUpdateInstallWatcher,
     useTVUpdates,
-} from "@/api/hooks/tv-updates.hooks"
+} from "../application/use-tv-updates"
 import { getStoredString, setStoredString } from "@/atoms/storage"
 import { TVConfirmDrawer } from "@/components/tv/tv-confirm-drawer"
 import { TVButton } from "@/components/tv/tv-focus"
@@ -18,7 +18,7 @@ import {
     bannerMayAppear,
     type TVUpdatePending,
     updateBannerDecision,
-} from "@/lib/tv-updates/tv-updates"
+} from "../domain/tv-updates"
 import { focusElement, focusInitial, moveFocus } from "@/lib/webos/spatial-navigation"
 import { Image } from "expo-image"
 import { router, useSegments } from "expo-router"
@@ -158,7 +158,7 @@ function Banner({ content, onAction, nodeRef }: BannerProps) {
  *   See what's new or Settings, it shows the progress instead.
  */
 export function useTVUpdateBanner(): React.ReactNode {
-    const enabled = TV_UPDATES_SUPPORTED
+    const enabled = useTVUpdatesSupported()
     const { data: state } = useTVUpdates()
     const request = useAtomValue(tvUpdateInstallAtom)
     const actions = useTVUpdateActions()
@@ -304,6 +304,7 @@ function TVUpdateHost() {
 
 /** The host, only where TV updates exist (the LG webOS build). */
 export function TVUpdateHostMount() {
-    if (!TV_UPDATES_SUPPORTED) return null
+    const supported = useTVUpdatesSupported()
+    if (!supported) return null
     return <TVUpdateHost />
 }
