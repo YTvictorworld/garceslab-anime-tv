@@ -239,12 +239,14 @@ the app asks **"Who's watching?"** on every cold launch, after the server connec
   without the endpoint keep the TV's preferences as before.
 - The avatar grid ends with the licence line and the credits the CC BY 4.0 avatars need.
 
-## Home: library search and scrolling
+## Home: search button and scrolling
 
-- The Anime tab's library search is a round **search button** left of the nav bar (it used to
+- The Anime tab's search is a round **search button** left of the nav bar (it used to
   be a 480 px text field there, which ran into the centred bar on the TV, whose font is wider
-  than a desktop browser's). OK opens the library search, laid out like Discover's: Back, the
-  text field, the on-screen keyboard, then the matching titles of the profile's lists.
+  than a desktop browser's). OK opens the same search screen as Discover's: the whole AniList
+  catalogue, with "Watching · Ep 53" (or Planning, Completed...) under the titles that are in
+  the profile's lists. It used to open a second screen that only filtered the server's library
+  and so found almost nothing (#76).
 - Up and Down move through the page's rows before they reach the floating nav bar or the
   search button (a row scrolled out of sight above used to lose to the bar on screen), and
   focusing anything on the first screen of a page scrolls it back to the very top, so the hero

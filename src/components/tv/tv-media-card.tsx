@@ -49,6 +49,12 @@ type TVMediaCardProps = {
     onPressMedia?: (media: AL_BaseAnime) => void
     preferred?: boolean
     badge?: string
+    /**
+     * Garceslab Anime: a short line under the title, before the year and
+     * format (search: the list status, "Watching · Ep 53"). Text, not a badge
+     * on the art, so it never covers the scores in the corners.
+     */
+    caption?: string
     listData?: Anime_EntryListData
     libraryData?: Anime_EntryLibraryData
     nakamaLibraryData?: Anime_NakamaEntryLibraryData
@@ -64,6 +70,7 @@ export const TVMediaCard = React.memo(function TVMediaCard({
     onPressMedia,
     preferred,
     badge,
+    caption,
     listData: listProp,
     libraryData: libraryProp,
     nakamaLibraryData: nakamaProp,
@@ -79,6 +86,7 @@ export const TVMediaCard = React.memo(function TVMediaCard({
     const library = syncedLibrary?.libraryData ?? libraryProp
     const nakama = syncedLibrary?.nakamaLibraryData ?? nakamaProp
     const title = mediaTitle(media)
+    const meta = [media.seasonYear, media.format?.replaceAll("_", " ")].filter(Boolean).join(" · ")
     const preferLarge = Platform.OS === "web" && width <= LARGE_COVER_MAX_CARD_WIDTH
     const image = (preferLarge ? media.coverImage?.large : undefined)
         ?? media.coverImage?.extraLarge
@@ -104,7 +112,7 @@ export const TVMediaCard = React.memo(function TVMediaCard({
             hasTVPreferredFocus={isPreferred}
             scrollSnapAlign="start"
             accessibilityRole="button"
-            accessibilityLabel={title}
+            accessibilityLabel={caption ? `${title}, ${caption}` : title}
             style={{ width }}
         >
             <TVFocusScaleView style={focusState.style}>
@@ -277,7 +285,8 @@ export const TVMediaCard = React.memo(function TVMediaCard({
                         ? { marginTop: tvSize(3), fontSize: tvSize(17), lineHeight: tvSize(22) }
                         : { marginTop: tvSize(2), fontSize: tvSize(18) }}
                 >
-                    {[media.seasonYear, media.format?.replaceAll("_", " ")].filter(Boolean).join(" · ")}
+                    {caption ? <Text style={{ color: "#c9c3ff" }}>{caption}{meta ? " · " : ""}</Text> : null}
+                    {meta}
                 </Text>
             </TVFocusScaleView>
         </Pressable>
