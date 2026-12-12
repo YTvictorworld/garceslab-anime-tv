@@ -1,5 +1,4 @@
 import { useDebridCancelStream } from "@/api/hooks/debrid.hooks"
-import { useTorrentstreamStopStream } from "@/api/hooks/torrentstream.hooks"
 import { ProfileSubpageHeader } from "@/components/features/profile/profile-menu"
 import { Surface } from "@/components/shared/surface"
 import { Button } from "@/components/ui/button"
@@ -35,10 +34,9 @@ export default function ActiveStreamScreen() {
     const [, setTorrentLoadingTorrentName] = useAtom(torrentStreamLoadingTorrentNameAtom)
     const [, setTorrentIsLoaded] = useAtom(torrentStreamIsLoadedAtom)
     const [, setDebridStreamState] = useAtom(debridStreamStateAtom)
-    const stopTorrentStream = useTorrentstreamStopStream()
     const cancelDebridStream = useDebridCancelStream()
     const isConnected = connectionState === "connected"
-    const isStopping = stopTorrentStream.isPending || cancelDebridStream.isPending
+    const isStopping = cancelDebridStream.isPending
 
     const clearLocalStreamState = React.useCallback(() => {
             setActiveStream(null)
@@ -71,9 +69,8 @@ export default function ActiveStreamScreen() {
                 return
             }
 
-            stopTorrentStream.mutate(undefined, {
-                onSuccess: clearLocalStreamState,
-            })
+            // Only debrid streams run on the server (its torrent streaming is parked): nothing else to stop there.
+            clearLocalStreamState()
         }
 
         // React Native Web's Alert shows nothing, so the button stops it directly there.
@@ -90,7 +87,7 @@ export default function ActiveStreamScreen() {
                 { text: "Stop", style: "destructive", onPress: stop },
             ],
         )
-    }, [activeStream, cancelDebridStream, clearLocalStreamState, isConnected, isStopping, stopTorrentStream])
+    }, [activeStream, cancelDebridStream, clearLocalStreamState, isConnected, isStopping])
 
     const statusLabel = activeStream ? getStatusLabel(activeStream.status) : "No stream"
     const statusDetail = React.useMemo(() => {

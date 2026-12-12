@@ -3,12 +3,6 @@ import { tvKeyAction } from "@/components/tv/tv-native"
 import type { Anime_Episode, Onlinestream_VideoSource } from "@/api/generated/types"
 import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import {
-    useGetTorrentstreamSettings,
-    useTorrentstreamDropTorrent,
-    useTorrentstreamStartStream,
-    useTorrentstreamStopStream,
-} from "@/api/hooks/torrentstream.hooks"
-import {
     animeEntryPlaybackIntentAtom,
     createAnimeEntryPlaybackIntent,
     tvReturnFocusAtom,
@@ -149,11 +143,6 @@ function isAssSubtitleCodec(codec?: string) {
     return normalizedCodec === "ass" || normalizedCodec === "ssa"
 }
 
-function isTorrentSource(source: MobilePlaybackSource | null | undefined) {
-    return source?.id.startsWith("torrentstream-")
-        || source?.nextEpisodeAction?.startsWith("torrentstream-")
-}
-
 type Handlers = Record<string, ((...args: any[]) => unknown) | undefined>
 
 /**
@@ -177,14 +166,8 @@ function useStableHandlers<T extends Handlers>(handlers: T): T {
 /** The streams whose next episode the TV player starts itself; a manual pick needs the show page's picker. */
 function streamRequestFor(action: MobilePlaybackSource["nextEpisodeAction"], mediaId: number, episodeNumber: number): NextStreamRequest | null {
     switch (action) {
-        case "torrentstream-auto-select":
-            return { kind: "auto-select", mode: "torrent", mediaId, episodeNumber }
-        case "torrentstream-previous-batch":
-            return { kind: "previous-batch", mode: "torrent", mediaId, episodeNumber }
         case "debridstream-auto-select":
             return { kind: "auto-select", mode: "debrid", mediaId, episodeNumber }
-        case "debridstream-previous-batch":
-            return { kind: "previous-batch", mode: "debrid", mediaId, episodeNumber }
         default:
             return null
     }
@@ -216,8 +199,6 @@ function PlayerScreenInner() {
     const cleanupSession = useCleanupPlaybackSession()
     const serverUrl = useServerUrl()
     const isServerConnected = useIsServerConnected()
-    const { mutateAsync: stopTorrentStream } = useTorrentstreamStopStream()
-    const { mutateAsync: dropTorrent } = useTorrentstreamDropTorrent()
 
     useKeepAwake()
     useLandscapeOrientationLock()
@@ -466,32 +447,6 @@ function PlayerScreenInner() {
         : !source || source.episodeNumber <= 1
             ? null
             : source.episodeNumber - 1
-    const canPreloadTorrent = source?.nextEpisodeAction === "torrentstream-auto-select"
-    const { data: torrentstreamSettings } = useGetTorrentstreamSettings(canPreloadTorrent)
-    const { mutate: preloadTorrentStream } = useTorrentstreamStartStream({ muteError: true })
-    const preloadedEpisodeRef = React.useRef<string | null>(null)
-
-    React.useEffect(() => {
-        if (!source || !nextEpisode?.aniDBEpisode || !canPreloadTorrent || !isServerConnected) return
-        if (!torrentstreamSettings?.preloadNextStream || state.duration <= 0) return
-        if (state.currentTime / state.duration < 0.5) return
-
-        const key = `${source.id}:${nextEpisode.episodeNumber}`
-        if (preloadedEpisodeRef.current === key) return
-        preloadedEpisodeRef.current = key
-
-        preloadTorrentStream({
-            mediaId: source.mediaId,
-            episodeNumber: nextEpisode.episodeNumber,
-            aniDBEpisode: nextEpisode.aniDBEpisode,
-            autoSelect: true,
-            playbackType: "externalPlayerLink",
-            clientId: getClientIdentity().clientId,
-            preload: true,
-        })
-    }, [canPreloadTorrent, isServerConnected, nextEpisode, preloadTorrentStream, source, state.currentTime, state.duration,
-        torrentstreamSettings?.preloadNextStream])
-
     const nextLocalPlaybackSource = React.useMemo(() => {
         if (!source || source.nextEpisodeAction !== "local-file" || !nextEpisode) return null
 
@@ -916,26 +871,6 @@ function PlayerScreenInner() {
         })
     }, [setReturnFocus, source])
 
-    const stopTVTorrent = React.useCallback(() => {
-        // A direct stream (webOS) keeps running when the player closes, so the
-        // episode can be picked up again (kept-direct-stream.ts); it ends with
-        // the player's "video-terminated". Dropping here would also drop a
-        // preloaded next episode.
-        if (!Platform.isTV || !isTorrentSource(source) || source?.directStreamPlaybackId) return
-
-        void (async () => {
-            try {
-                await stopTorrentStream()
-            } catch {
-            }
-
-            try {
-                await dropTorrent()
-            } catch {
-            }
-        })()
-    }, [dropTorrent, source, stopTorrentStream])
-
     const handleBack = React.useCallback(() => {
         saveReturnFocus()
         // Back while the next stream starts cancels it.
@@ -952,12 +887,10 @@ function PlayerScreenInner() {
             if (failed && source?.directStreamPlaybackId) endKeptStream("terminate", source.directStreamPlaybackId)
         }
         player.stop()
-        stopTVTorrent()
         if (canGoBack()) back()
-    }, [back, canGoBack, error, flushContinuity, nextStream, player, saveReturnFocus, setReturnFocus, source?.directStreamPlaybackId, state.status,
-        stopTVTorrent])
+    }, [back, canGoBack, error, flushContinuity, nextStream, player, saveReturnFocus, setReturnFocus, source?.directStreamPlaybackId, state.status])
 
-    // webOS: Back leaves at once, without asking. A torrent or debrid stream
+    // webOS: Back leaves at once, without asking. A debrid stream
     // keeps running on the server, so playing the episode again resumes it.
     const exitViewRef = React.useRef<React.ComponentRef<typeof View>>(null)
     const leavingRef = React.useRef(false)
@@ -1216,11 +1149,7 @@ function PlayerScreenInner() {
     const canPlayNext = React.useMemo(() => {
         if (!source) return false
         if (source.nextEpisodeAction === "local-file") return Boolean(nextLocalPlaybackSource)
-        if (source.nextEpisodeAction === "torrentstream-auto-select"
-            || source.nextEpisodeAction === "torrentstream-previous-batch"
-            || source.nextEpisodeAction === "torrentstream-manual"
-            || source.nextEpisodeAction === "debridstream-auto-select"
-            || source.nextEpisodeAction === "debridstream-previous-batch"
+        if (source.nextEpisodeAction === "debridstream-auto-select"
             || source.nextEpisodeAction === "debridstream-manual"
             || source.nextEpisodeAction === "onlinestream-play") {
             return nextEpisodeNumber !== null
@@ -1253,12 +1182,11 @@ function PlayerScreenInner() {
         && (source?.nextEpisodeAction !== "local-file" || previousEpisode !== null)
 
     const canAutoAdvance = canPlayNext
-        && source?.nextEpisodeAction !== "torrentstream-manual"
         && source?.nextEpisodeAction !== "debridstream-manual"
     const remainingTime = Math.max(0, state.duration - state.currentTime)
 
     /**
-     * TV: the next torrent or debrid episode starts from here. The player shows
+     * TV: the next debrid episode starts from here. The player shows
      * its loading screen until the stream is ready and then plays it, instead
      * of going back to the show page to start it there.
      */
@@ -1280,13 +1208,14 @@ function PlayerScreenInner() {
     /** Leaves the loading screen for the show page, which starts the episode itself when `withIntent`. */
     const leaveNextStreamToEntry = React.useCallback((withIntent: boolean) => {
         if (!nextStream) return
-        const { kind, mode, mediaId, episodeNumber, entryView } = nextStream
+        const { kind, mediaId, episodeNumber, entryView } = nextStream
         setNextStream(null)
         setLoadingMessage(null)
         setReturnFocus({ mediaId, episodeNumber, view: entryView })
         if (withIntent) {
             setPlaybackIntent(createAnimeEntryPlaybackIntent({
-                kind: `${mode === "debrid" ? "debridstream" : "torrentstream"}-${kind === "retry-relay" || kind === "retry-direct" ? "auto-select" : kind}`, mediaId, episodeNumber,
+                // Retries come back as an auto-selected start on the show page.
+                kind: `debridstream-${kind === "retry-relay" || kind === "retry-direct" ? "auto-select" : kind}`, mediaId, episodeNumber,
             }))
         }
         if (canGoBack()) {
@@ -1453,34 +1382,9 @@ function PlayerScreenInner() {
             return
         }
 
-        if (source.nextEpisodeAction === "torrentstream-auto-select") {
-            setPlaybackIntent(createAnimeEntryPlaybackIntent({
-                kind: "torrentstream-auto-select", mediaId: source.mediaId, episodeNumber,
-            }))
-            closePlayerToEntry(source.entryView ?? "torrentstream", source.mediaId)
-            return
-        }
-        if (source.nextEpisodeAction === "torrentstream-previous-batch") {
-            setPlaybackIntent(createAnimeEntryPlaybackIntent({
-                kind: "torrentstream-previous-batch", mediaId: source.mediaId, episodeNumber,
-            }))
-            closePlayerToEntry(source.entryView ?? "torrentstream", source.mediaId)
-            return
-        }
-        if (source.nextEpisodeAction === "torrentstream-manual") {
-            closePlayerToEntry(source.entryView ?? "torrentstream", source.mediaId)
-            return
-        }
         if (source.nextEpisodeAction === "debridstream-auto-select") {
             setPlaybackIntent(createAnimeEntryPlaybackIntent({
                 kind: "debridstream-auto-select", mediaId: source.mediaId, episodeNumber,
-            }))
-            closePlayerToEntry(source.entryView ?? "torrentstream", source.mediaId)
-            return
-        }
-        if (source.nextEpisodeAction === "debridstream-previous-batch") {
-            setPlaybackIntent(createAnimeEntryPlaybackIntent({
-                kind: "debridstream-previous-batch", mediaId: source.mediaId, episodeNumber,
             }))
             closePlayerToEntry(source.entryView ?? "torrentstream", source.mediaId)
             return
@@ -1575,7 +1479,7 @@ function PlayerScreenInner() {
         autoNext.cancelAutoNext()
         controls.clearHideTimer()
 
-        if (source.nextEpisodeAction === "torrentstream-manual" || source.nextEpisodeAction === "debridstream-manual") {
+        if (source.nextEpisodeAction === "debridstream-manual") {
             setNextEpisodePrompt({
                 title: "Choose next episode source?",
                 description: `Continuing to ${nextEpisodeText} will return you to the source picker.`,
@@ -1619,7 +1523,7 @@ function PlayerScreenInner() {
         const label = previousEpisode?.displayTitle ?? `Episode ${previousEpisodeNumber}`
         const play = () => playEpisodeSelection(previousEpisode, previousEpisodeNumber)
         const card = { kicker: "Previous episode", episodeName: label, image: episodeCardInfo(previousEpisode, previousEpisodeNumber).image }
-        if (source.nextEpisodeAction === "torrentstream-manual" || source.nextEpisodeAction === "debridstream-manual") {
+        if (source.nextEpisodeAction === "debridstream-manual") {
             setNextEpisodePrompt({
                 title: "Choose previous episode source?",
                 description: `Going back to ${label} will return you to the source picker.`,

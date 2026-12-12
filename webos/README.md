@@ -120,7 +120,7 @@ before the library lists:
   the server's steps as they come ("Selecting best torrent...", "Awaiting stream: 100%",
   "Loading metadata...") with *Back to cancel*, and the player opens when the stream is
   ready; Back from the player comes back here. The start is the show page's own: the
-  same press as in its episode list, so auto-select (or the previous batch), a stream
+  same press as in its episode list, so auto-select, a stream
   the player left running, the TV's audio checks and resume positions all apply. While
   one card is starting, other cards don't start anything. Back cancels the start and
   ends the server's stream. If it fails (no release, a server error, no news from the
@@ -377,7 +377,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
 - **Seeking (scrubbing).** Left/right don't seek the video on every press: they move a
   target on the seek bar, shown with its time and how far it is from where you were
   (`+30s`), and Tenji seeks once, about 0.7 s after the last press, or at once on OK.
-  Each seek of a torrent stream makes the server fetch from a new spot and restart its
+  Each seek of a stream sent through the server makes it fetch from a new spot and restart its
   subtitle reading, so ten quick presses are one seek. Holding left/right moves the
   target faster the longer it is held (a full episode in about eight seconds at top
   speed). Back while a target is showing drops it and does nothing else. With the
@@ -388,7 +388,9 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
 - **Torrent stream stats.** With the controls up, a pill at the top right shows the
   download speed, how much of the file is downloaded, the seeders and how far ahead of
   playback the video is buffered. It is shown only for torrent streams, once the
-  server has sent its first stats.
+  server has sent its first stats, so it no longer shows: the server's torrent streaming
+  (from peers) is parked and the TV streams through debrid only
+  ([docs/features/streaming.md](../docs/features/streaming.md)).
 - **Playback stats** (Info key) show the mode (`html5 · direct play`, or
   `html5+hls.js · transcode`), the file's codecs, why it is transcoded, and the TV model.
 - **Chapters** of library files come from the server, so the seek bar shows them (and the
@@ -427,9 +429,8 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   what the server is doing (searching, the chosen release, debrid status), and plays the
   new stream when it is ready. The old stream ends as the new one starts. Back on that
   screen cancels the start and returns to the show page. It goes to the show page instead
-  when the picker is needed (a hand-picked release, or a previous batch whose file for the
-  episode isn't known), for online streams, and after a failed start (with a toast).
-- **Torrent and debrid streams keep running** after you leave the player, in case Back was
+  when the picker is needed (a hand-picked release), for online streams, and after a failed start (with a toast).
+- **Debrid streams keep running** after you leave the player, in case Back was
   pressed by accident. The server goes on downloading the episode's file (it marks the whole
   file for download) and Tenji keeps the subtitle lines it sends meanwhile. Playing that
   episode again (its card, *Play*, or *Resume* on the card the Torrents tab shows, which has
@@ -444,8 +445,8 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     app, standby: a suspended TV runs no timers) and when it closes (sent as the page
     unloads, so not guaranteed). Stopping the stream on the server ends it too, and so does
     connecting to another server. Without a websocket at that moment (e.g. right after
-    standby), the stream is stopped over HTTP instead (`/api/v1/torrentstream/stop` or
-    `/api/v1/debrid/stream/cancel`), but only after a HEAD request shows the server still
+    standby), the stream is stopped over HTTP instead (`/api/v1/debrid/stream/cancel`; the
+    server's torrent streaming is parked, so the TV never calls its routes), but only after a HEAD request shows the server still
     serves it: that request stops whatever the server streams, and a TV that slept through
     another device starting a stream would otherwise stop that one.
   - Leaving the player gives up the server's player slot while the stream runs on. The
@@ -493,7 +494,8 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     handled yet.
   - **Debrid streams play directly** on the TV by default (see *Direct play of debrid
     streams* below); the TV reads their subtitles itself.
-  - **Torrent streams** (and debrid streams sent through the server) use the server's
+  - **Debrid streams sent through the server** (and, before it was parked, the server's own
+    torrent streaming) use the server's
     *direct stream*, the same mode the
     Seanime web player uses: the server serves the file with a type the TV accepts and
     reads its subtitle lines as it goes, sending them over the websocket once the player
@@ -746,8 +748,9 @@ are released, so a long seek doesn't continue when you come back.
 Debrid (TorBox) streams play **directly**: the server only resolves the link and the
 TV's `<video>` plays it, with the MKV's own subtitles read on the TV. This is what lets
 **up to three TVs watch at the same time** (the server keeps one *viewing slot* per
-device; see `docs/features/phase2-direct-play.md` in the server repository, and [docs/features/direct-play.md](../docs/features/direct-play.md)). Torrent streams,
-library files and online streams play as before. Build with `EXPO_PUBLIC_DIRECT_PLAY=0`
+device; see `docs/features/phase2-direct-play.md` in the server repository, and [docs/features/direct-play.md](../docs/features/direct-play.md)). Library
+files and online streams play as before; the server's own torrent streaming is parked
+([docs/features/streaming.md](../docs/features/streaming.md)). Build with `EXPO_PUBLIC_DIRECT_PLAY=0`
 to send every debrid stream through the server instead.
 
 The phase 1.5 test build still builds side by side, with the loud failure dialog:

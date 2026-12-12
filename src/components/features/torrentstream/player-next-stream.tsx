@@ -7,7 +7,7 @@ import { logger } from "@/lib/utils/logger"
 import { useAtomValue, useSetAtom } from "jotai"
 import * as React from "react"
 import { Text } from "react-native"
-import { type StreamMode, useTorrentStreamController } from "./use-torrent-stream-controller"
+import { useTorrentStreamController } from "./use-torrent-stream-controller"
 
 /** The next episode's stream, started from the player instead of the show page. */
 export type NextStreamRequest = {
@@ -16,8 +16,9 @@ export type NextStreamRequest = {
      * retry-direct: a fresh direct link to the release and file the failed one
      * played (no auto-select), after `delayMs`.
      */
-    kind: "auto-select" | "previous-batch" | "retry-relay" | "retry-direct"
-    mode: StreamMode
+    kind: "auto-select" | "retry-relay" | "retry-direct"
+    /** Always debrid: the server no longer streams torrents from peers. */
+    mode: "debrid"
     mediaId: number
     episodeNumber: number
     delayMs?: number
@@ -41,8 +42,8 @@ type PlayerNextStreamProps = {
 const START_TIMEOUT_MS = 2000
 
 /**
- * Starts the next torrent or debrid episode with the show page's own stream
- * logic (webOS release checks, previous batches, kept streams). The player
+ * Starts the next debrid episode with the show page's own stream
+ * logic (webOS release checks, kept streams). The player
  * stays open on its loading screen; the stream's "ready" event then hands it
  * the new source.
  */
@@ -120,11 +121,10 @@ function Starter({ entry, request, onNeedsEntry, onFailed, cancelRef }: PlayerNe
             if (nextEpisodeAction) setPendingInfo(info => info && { ...info, nextEpisodeAction })
             return
         }
-        if (request.kind === "auto-select") torrentStream.startAutoSelectedStream(episode, request.mode)
-        else torrentStream.startPreviousBatchStream(episode, request.mode)
+        torrentStream.startAutoSelectedStream(episode, request.mode)
     }, [onFailed, onNeedsEntry, request, setPendingInfo, started, torrentStream, waited])
 
-    // A previous batch whose file isn't known asks for the picker, which lives on the show page.
+    // A start that asks for the picker needs the show page, where the picker lives.
     React.useEffect(() => {
         if (!torrentStream.pickerOpen) return
         torrentStream.setPickerOpen(false)

@@ -270,12 +270,8 @@ export function ServerDownloadModal({ entry, open, onOpenChange }: ServerDownloa
                 onDownloadFile={handleDownloadFile}
                 isDownloading={isDownloading}
                 hasTorrentClient={hasTorrentClient}
-                canChooseFile={torrentStream.canChooseFile}
                 canDownloadMissing={torrentStream.streamMode === "torrent" && canDownloadMissingEpisodes(entry)}
-                batchHistory={torrentStream.batchHistory}
-                batchHistoryMetadata={torrentStream.batchHistory?.metadata}
                 bestRelease={torrentStream.bestRelease}
-                canUsePreviousBatch={torrentStream.canUsePreviousBatch}
                 episodes={torrentStream.episodes}
                 episodeCollectionHasMappingError={torrentStream.episodeCollection?.hasMappingError ?? false}
                 filePreviews={torrentStream.filePreviews}
@@ -294,7 +290,6 @@ export function ServerDownloadModal({ entry, open, onOpenChange }: ServerDownloa
                 onSelectTorrent={torrentStream.setSelectedTorrent}
                 onToggleBestRelease={() => torrentStream.setBestRelease(!torrentStream.bestRelease)}
                 onToggleSmartBatch={() => torrentStream.setSmartSearchBatch(!torrentStream.smartSearchBatch)}
-                onToggleUsePreviousBatch={() => torrentStream.setUsePreviousBatch(!torrentStream.usePreviousBatch)}
                 onUpdateSearchQuery={torrentStream.setSearchQuery}
                 open={torrentStream.pickerOpen}
                 pickerStage={torrentStream.sheetStage}
@@ -313,7 +308,6 @@ export function ServerDownloadModal({ entry, open, onOpenChange }: ServerDownloa
                 torrents={torrentStream.torrents}
                 torrentCache={torrentStream.torrentCache}
                 torrentMetadataByInfoHash={torrentStream.torrentMetadataByInfoHash}
-                usePreviousBatch={torrentStream.usePreviousBatch}
                 resolution={torrentStream.resolution}
                 searchAcrossProviders={torrentStream.searchAcrossProviders}
                 onToggleSearchAcrossProviders={() => torrentStream.setSearchAcrossProviders(!torrentStream.searchAcrossProviders)}

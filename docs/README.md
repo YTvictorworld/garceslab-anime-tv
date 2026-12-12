@@ -40,6 +40,7 @@ What the TV app does, and how each feature behaves.
 | [Profiles on the TV](features/profiles.md) | "Who's watching?", PINs, creating and editing profiles on the TV, the avatar switcher, per-profile player preferences, favourites |
 | [Remote, navigation and search](features/remote-and-navigation.md) | Remote keys, Magic Remote, the on-screen keyboard and search suggestions |
 | [Seasons on the anime page](features/seasons.md) | The seasons row on the anime page: seasons, movies and OVAs of a franchise with the profile's progress, moving between them on the remote, where the relations come from and their limits |
+| [Streaming: debrid only](features/streaming.md) | The TV streams episodes through the debrid service (TorBox) only and never calls the server's parked peer-to-peer torrent streaming |
 | [Subtitles: which track starts](features/subtitles.md) | Which subtitle track starts: preferred languages per profile, how tracks are matched (codes, regions, names, forced and signs & songs), the Spanish-first default and the one-time move from the old English default |
 | [TV updates: confirm before installing](features/tv-updates.md) | The update banner: installing a new build only after confirming on the TV, See what's new, Settings → Updates, the server API it uses |
 

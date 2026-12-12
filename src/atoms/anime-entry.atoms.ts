@@ -3,12 +3,9 @@ import type { AnimeEntryLaunchView } from "@/lib/player/types"
 
 export type AnimeEntryPlaybackIntentKind =
     | "play-local-episode"
-    | "torrentstream-auto-select"
-    | "torrentstream-previous-batch"
     | "debridstream-auto-select"
-    | "debridstream-previous-batch"
     | "onlinestream-play"
-    /** Torrent/debrid: as if the episode were pressed on the show's page (auto-select, previous batch or picker, per the settings). */
+    /** Debrid: as if the episode were pressed on the show's page (auto-select or picker, per the settings). */
     | "stream-episode-press"
 
 export type AnimeEntryPlaybackIntent = {

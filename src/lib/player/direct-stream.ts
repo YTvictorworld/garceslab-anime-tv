@@ -92,26 +92,27 @@ export function terminateDirectStream(playbackId: string, playbackType: string):
 /**
  * With no websocket to say "video-terminated" on (a TV waking from standby
  * before it reconnects), the stream is stopped over HTTP instead, or the
- * server would keep downloading the torrent until another stream starts.
+ * server would keep it until another stream starts.
  * That request stops whatever the server streams, so it only goes out while
  * the server still serves this playback: a TV that slept through another
- * device starting a stream would stop that one.
+ * device starting a stream would stop that one. Only debrid streams are
+ * stopped this way: the server's torrent streaming (from peers) is parked.
  */
 async function stopStreamOverHttp(source: MobilePlaybackSource, playbackType: string) {
+    if (playbackType !== "debrid") return
     const apiIndex = source.url.indexOf("/api/v1/")
     if (apiIndex < 0) return
     if (await probeStreamUrl(source.url) !== "alive") {
         log.info("Not stopping over HTTP: the server no longer serves this stream", { playbackType })
         return
     }
-    const debrid = playbackType === "debrid"
-    const endpoint = debrid ? API_ENDPOINTS.DEBRID.DebridCancelStream : API_ENDPOINTS.TORRENTSTREAM.TorrentstreamStopStream
+    const endpoint = API_ENDPOINTS.DEBRID.DebridCancelStream
     log.info("No websocket; stopping the stream over HTTP", { playbackType })
     void buildSeaQuery({
         serverUrl: source.url.slice(0, apiIndex),
         endpoint: endpoint.endpoint,
         method: endpoint.methods[0],
-        data: debrid ? {} : undefined,
+        data: {},
         muteError: true,
     }).catch(error => log.warning("Could not stop the stream over HTTP", error))
 }

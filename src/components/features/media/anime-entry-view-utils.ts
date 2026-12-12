@@ -13,8 +13,8 @@ export function autoEntryView(
     hasLibrary: boolean,
 ): AnimeEntryView {
     if (hasLibrary) return "library"
+    // "torrentstream" is the stream view, which streams through debrid only.
     if (status?.debridSettings?.enabled) return "torrentstream"
-    if (status?.torrentstreamSettings?.enabled) return "torrentstream"
     if (status?.settings?.library?.enableOnlinestream) return "onlinestream"
     return "library"
 }
@@ -30,7 +30,6 @@ export function defaultEntryView(
         if (source === "debridstream" && status?.debridSettings?.enabled) {
             return "torrentstream"
         }
-        if (source === "torrentstream" && status?.torrentstreamSettings?.enabled) return "torrentstream"
         if (source === "onlinestream" && status?.settings?.library?.enableOnlinestream) return "onlinestream"
     }
 
