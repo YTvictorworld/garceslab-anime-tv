@@ -47,7 +47,7 @@ export function usePlayableAutoRelease(params: Params) {
     const latest = React.useRef(params)
     latest.current = params
 
-    return React.useCallback(async (episodeNumber: number, mode: "torrent" | "debrid"): Promise<PlayableReleaseChoice<HibikeTorrent_AnimeTorrent> | null> => {
+    return React.useCallback(async (episodeNumber: number): Promise<PlayableReleaseChoice<HibikeTorrent_AnimeTorrent> | null> => {
         const { entry, serverStatus, providerExtensions } = latest.current
         const media = entry.media
         if (Platform.OS !== "web" || !serverUrl || !media || !providerExtensions?.length) return null
@@ -62,9 +62,7 @@ export function usePlayableAutoRelease(params: Params) {
             // The server returns an empty profile (no dbId) when none was saved.
             const profile = saved?.dbId
                 ? saved
-                : defaultAutoSelectProfile(mode === "debrid"
-                    ? serverStatus?.debridSettings?.streamPreferredResolution
-                    : serverStatus?.torrentstreamSettings?.preferredResolution)
+                : defaultAutoSelectProfile(serverStatus?.debridSettings?.streamPreferredResolution)
 
             const byId = new Map(providerExtensions.map(extension => [extension.id, extension]))
             const defaultId = serverStatus?.settings?.library?.torrentProvider
@@ -91,12 +89,11 @@ export function usePlayableAutoRelease(params: Params) {
                 episodeNumber,
                 profile,
             })
-            const cached = mode === "debrid" ? results.cached : undefined
+            const cached = results.cached
             const ranked = rankLikeAutoSelect(results.torrents, results.metadata, profile, cached)
             const choice = choosePlayableRelease(ranked, cached)
             log.info("Checked the release auto-select would pick", {
                 episodeNumber,
-                mode,
                 candidates: ranked.length,
                 top: ranked[0]?.torrent.name,
                 instead: choice?.torrent.name,

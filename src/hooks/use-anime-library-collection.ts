@@ -123,6 +123,8 @@ export function useAnimeLibraryCollection() {
     }, [data, params, serverStatus?.settings?.anilist?.enableAdultContent, watchHistory])
 
     const continueWatchingList = React.useMemo(() => {
+        // Still read although torrent streaming is parked: it decides whether these episodes
+        // open on the stream view, which plays them through debrid.
         const fallbackStreamView: ContinueWatchingItem["sourceView"] =
             serverStatus?.torrentstreamSettings?.includeInLibrary
                 ? "torrentstream"

@@ -29,11 +29,7 @@ export type AnimeEntryLaunchView = "library" | "torrentstream" | "onlinestream" 
 
 export type PlayerNextEpisodeAction =
     | "local-file"
-    | "torrentstream-auto-select"
-    | "torrentstream-previous-batch"
-    | "torrentstream-manual"
     | "debridstream-auto-select"
-    | "debridstream-previous-batch"
     | "debridstream-manual"
     | "onlinestream-play"
 

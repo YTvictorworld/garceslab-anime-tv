@@ -6,7 +6,6 @@ import {
     Habari_Metadata,
     HibikeTorrent_AnimeProviderSmartSearchFilter,
     HibikeTorrent_AnimeTorrent,
-    Torrentstream_BatchHistoryResponse,
     Torrentstream_FilePreview,
 } from "@/api/generated/types"
 import { LabeledSwitch } from "@/components/shared/labeled-switch"
@@ -28,10 +27,7 @@ import { getFileSelectionValue } from "./torrent-stream-picker-utils"
 
 
 type TorrentStreamPickerSheetProps = {
-    batchHistory?: Torrentstream_BatchHistoryResponse
-    batchHistoryMetadata?: Habari_Metadata
     bestRelease: boolean
-    canUsePreviousBatch: boolean
     episodes: Anime_Episode[]
     episodeCollectionHasMappingError: boolean
     filePreviews?: Array<Torrentstream_FilePreview | DebridClient_FilePreview>
@@ -50,7 +46,6 @@ type TorrentStreamPickerSheetProps = {
     onSelectTorrent: (torrent: HibikeTorrent_AnimeTorrent | null) => void
     onToggleBestRelease: () => void
     onToggleSmartBatch: () => void
-    onToggleUsePreviousBatch: () => void
     onUpdateSearchQuery: (value: string) => void
     open: boolean
     pickerStage: TorrentSheetStage
@@ -69,7 +64,6 @@ type TorrentStreamPickerSheetProps = {
     torrents: HibikeTorrent_AnimeTorrent[]
     torrentCache?: Record<string, Debrid_TorrentItemInstantAvailability>
     torrentMetadataByInfoHash?: Record<string, Habari_Metadata | undefined>
-    usePreviousBatch: boolean
     resolution: TorrentResolution
     mode?: "stream" | "download"
     onDownloadTorrent?: (torrent: HibikeTorrent_AnimeTorrent, smartSelect: boolean) => void
@@ -92,10 +86,7 @@ type TorrentStreamPickerSheetProps = {
 
 export function TorrentStreamPickerSheet(props: TorrentStreamPickerSheetProps) {
     const {
-        batchHistory,
-        batchHistoryMetadata,
         bestRelease,
-        canUsePreviousBatch,
         episodes,
         episodeCollectionHasMappingError,
         filePreviews,
@@ -114,7 +105,6 @@ export function TorrentStreamPickerSheet(props: TorrentStreamPickerSheetProps) {
         onSelectTorrent,
         onToggleBestRelease,
         onToggleSmartBatch,
-        onToggleUsePreviousBatch,
         onUpdateSearchQuery,
         open,
         pickerStage,
@@ -133,7 +123,6 @@ export function TorrentStreamPickerSheet(props: TorrentStreamPickerSheetProps) {
         torrents,
         torrentCache,
         torrentMetadataByInfoHash,
-        usePreviousBatch,
         resolution,
         mode = "stream",
         onDownloadTorrent,
@@ -325,10 +314,7 @@ export function TorrentStreamPickerSheet(props: TorrentStreamPickerSheetProps) {
 
                 {pickerStage === "torrents" ? (
                     <TorrentSelectionStage
-                        batchHistory={batchHistory}
-                        batchHistoryMetadata={batchHistoryMetadata}
                         bestRelease={bestRelease}
-                        canUsePreviousBatch={canUsePreviousBatch}
                         episodes={episodes}
                         episodeCollectionHasMappingError={episodeCollectionHasMappingError}
                         isSearching={isSearching}
@@ -339,7 +325,6 @@ export function TorrentStreamPickerSheet(props: TorrentStreamPickerSheetProps) {
                         onSelectTorrent={onSelectTorrent}
                         onToggleBestRelease={onToggleBestRelease}
                         onToggleSmartBatch={onToggleSmartBatch}
-                        onToggleUsePreviousBatch={onToggleUsePreviousBatch}
                         onUpdateSearchQuery={onUpdateSearchQuery}
                         providerExtensions={providerExtensions}
                         resolution={resolution}
@@ -354,7 +339,6 @@ export function TorrentStreamPickerSheet(props: TorrentStreamPickerSheetProps) {
                         torrents={torrents}
                         torrentCache={torrentCache}
                         torrentMetadataByInfoHash={torrentMetadataByInfoHash}
-                        usePreviousBatch={usePreviousBatch}
                         searchAcrossProviders={searchAcrossProviders}
                         onToggleSearchAcrossProviders={onToggleSearchAcrossProviders}
                         extraProviderIds={extraProviderIds}
@@ -410,10 +394,7 @@ export function isTorrentCached(hash: string | null | undefined, cache: Readonly
 }
 
 type TorrentSelectionStageProps = {
-    batchHistory?: Torrentstream_BatchHistoryResponse
-    batchHistoryMetadata?: Habari_Metadata
     bestRelease: boolean
-    canUsePreviousBatch: boolean
     episodes: Anime_Episode[]
     episodeCollectionHasMappingError: boolean
     isSearching: boolean
@@ -424,7 +405,6 @@ type TorrentSelectionStageProps = {
     onSelectTorrent: (torrent: HibikeTorrent_AnimeTorrent | null) => void
     onToggleBestRelease: () => void
     onToggleSmartBatch: () => void
-    onToggleUsePreviousBatch: () => void
     onUpdateSearchQuery: (value: string) => void
     providerExtensions: ExtensionRepo_AnimeTorrentProviderExtensionItem[]
     resolution: TorrentResolution
@@ -439,7 +419,6 @@ type TorrentSelectionStageProps = {
     torrents: HibikeTorrent_AnimeTorrent[]
     torrentCache?: Record<string, Debrid_TorrentItemInstantAvailability>
     torrentMetadataByInfoHash?: Record<string, Habari_Metadata | undefined>
-    usePreviousBatch: boolean
     searchAcrossProviders: boolean
     onToggleSearchAcrossProviders: () => void
     extraProviderIds: string[]
@@ -456,10 +435,7 @@ type TorrentSelectionStageProps = {
 function TorrentSelectionStage(props: TorrentSelectionStageProps) {
     const [isFiltersExpanded, setIsFiltersExpanded] = React.useState(false)
     const {
-        batchHistory,
-        batchHistoryMetadata,
         bestRelease,
-        canUsePreviousBatch,
         episodes,
         episodeCollectionHasMappingError,
         isSearching,
@@ -470,7 +446,6 @@ function TorrentSelectionStage(props: TorrentSelectionStageProps) {
         onSelectTorrent,
         onToggleBestRelease,
         onToggleSmartBatch,
-        onToggleUsePreviousBatch,
         onUpdateSearchQuery,
         providerExtensions,
         resolution,
@@ -485,7 +460,6 @@ function TorrentSelectionStage(props: TorrentSelectionStageProps) {
         torrents,
         torrentCache,
         torrentMetadataByInfoHash,
-        usePreviousBatch,
         searchAcrossProviders,
         onToggleSearchAcrossProviders,
         extraProviderIds,
@@ -734,31 +708,6 @@ function TorrentSelectionStage(props: TorrentSelectionStageProps) {
                             )}
                         </View>
                     )}
-                </View>
-            )}
-
-            {!!batchHistory?.torrent && (
-                <View className="gap-2">
-                    <View className="flex-row justify-between items-center">
-                        <FormSectionLabel>Previous Selection</FormSectionLabel>
-                        {usePreviousBatch && mode !== "download" && (
-                            <Text className="text-xs text-white/35">Auto-selected on episode tap</Text>
-                        )}
-                    </View>
-                    <Pressable
-                        onPress={() => onSelectTorrent(selectedTorrent?.infoHash === batchHistory.torrent?.infoHash
-                            ? null
-                            : batchHistory.torrent ?? null)}
-                        className="rounded-2xl border-2 border-transparent focus:border-brand-100"
-                    >
-                        <TorrentCard
-                            torrent={batchHistory.torrent!}
-                            episodes={episodes}
-                            metadata={batchHistoryMetadata}
-                            isSelected={selectedTorrent?.infoHash === batchHistory.torrent?.infoHash}
-                            isCached={isTorrentCached(batchHistory.torrent.infoHash, cacheSet)}
-                        />
-                    </Pressable>
                 </View>
             )}
 

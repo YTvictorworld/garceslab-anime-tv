@@ -306,7 +306,8 @@ export function TVAnimeEntryScreen({
     const statusLabel = listStatus(entry.listData?.status)
     const hideAudienceScore = serverStatus?.settings?.anilist?.hideAudienceScore ?? false
 
-    const hasTorrentStream = (serverStatus?.torrentstreamSettings?.enabled || serverStatus?.debridSettings?.enabled) && isConnected
+    // The stream tab streams through debrid only (the server's torrent streaming is parked).
+    const hasTorrentStream = serverStatus?.debridSettings?.enabled && isConnected
     const hasOnlineStream = serverStatus?.settings?.library?.enableOnlinestream && isConnected
     const hasServerLocal = !!serverLocalIdentity && !!serverLocalEntry && !isConnected
 

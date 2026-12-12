@@ -91,6 +91,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### player
 
+- 2026-12 · [The TV no longer talks to the server's peer-to-peer torrent streaming](modifications/player/2026-12-no-torrent-streaming.md)
 - 2026-11 · [Direct play starts faster (#55)](modifications/player/2026-11-direct-play-faster-start.md)
 - 2026-11 · [Up next card for airing shows, and chapter names (#42)](modifications/player/2026-11-up-next-card-and-chapter-names.md)
 - 2026-11 · [Card starts never get stuck; direct play retried three times before the server](modifications/player/2026-11-card-starts-never-stuck-and-direct-play-retries.md)

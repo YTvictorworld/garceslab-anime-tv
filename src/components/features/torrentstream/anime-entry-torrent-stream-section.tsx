@@ -258,10 +258,7 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
     React.useEffect(() => {
         if (!playbackIntent || playbackIntent.mediaId !== entry.mediaId) return
         if (
-            playbackIntent.kind !== "torrentstream-auto-select"
-            && playbackIntent.kind !== "torrentstream-previous-batch"
-            && playbackIntent.kind !== "debridstream-auto-select"
-            && playbackIntent.kind !== "debridstream-previous-batch"
+            playbackIntent.kind !== "debridstream-auto-select"
             && playbackIntent.kind !== "stream-episode-press"
         ) return
         if (torrentStream.isLoadingEpisodeCollection || torrentStream.episodes.length === 0) return
@@ -279,20 +276,14 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
             return
         }
 
-        const playbackMode = playbackIntent.kind.startsWith("debridstream") ? "debrid" : "torrent"
         handledPlaybackIntentRef.current = playbackIntent.id
         setPlaybackIntent(current => current?.id === playbackIntent.id ? null : current)
-        torrentStream.setStreamMode(playbackMode)
+        torrentStream.setStreamMode("debrid")
 
         const targetEpisode = torrentStream.episodes.find(episode => episode.episodeNumber === playbackIntent.episodeNumber)
         if (!targetEpisode) return
 
-        if (playbackIntent.kind === "torrentstream-auto-select" || playbackIntent.kind === "debridstream-auto-select") {
-            torrentStream.startAutoSelectedStream(targetEpisode, playbackMode)
-            return
-        }
-
-        torrentStream.startPreviousBatchStream(targetEpisode, playbackMode)
+        torrentStream.startAutoSelectedStream(targetEpisode, "debrid")
     }, [entry.mediaId, playbackIntent, pressEpisodeOnCard, setPlaybackIntent, torrentStream])
 
     return (
@@ -444,7 +435,6 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
             ) : torrentStream.episodes.length > 0 ? (
                 <TorrentStreamView
                     entry={entry}
-                    availableModes={torrentStream.availableModes}
                     continueEpisodes={continueEpisodes}
                     episodes={torrentStream.episodes}
                     progress={progress}
@@ -457,11 +447,8 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
                     autoSelect={torrentStream.autoSelect}
                     autoSelectFile={torrentStream.autoSelectFile}
                     streamMode={torrentStream.streamMode}
-                    onSelectStreamMode={torrentStream.setStreamMode}
                     onToggleAutoSelect={() => torrentStream.setAutoSelect(!torrentStream.autoSelect)}
                     onToggleAutoSelectFile={() => torrentStream.setAutoSelectFile(!torrentStream.autoSelectFile)}
-                    onToggleUsePreviousBatch={() => torrentStream.setUsePreviousBatch(!torrentStream.usePreviousBatch)}
-                    usePreviousBatch={torrentStream.usePreviousBatch}
                     hasMappingError={torrentStream.episodeCollection?.hasMappingError ?? false}
                     playRef={playRef}
                     keptEpisodeNumber={keptStream?.episodeNumber ?? null}
@@ -487,10 +474,7 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
 
             {!Platform.isTV && (
                 <TorrentStreamPickerSheet
-                    batchHistory={torrentStream.batchHistory}
-                    batchHistoryMetadata={torrentStream.batchHistory?.metadata}
                     bestRelease={torrentStream.bestRelease}
-                    canUsePreviousBatch={torrentStream.canUsePreviousBatch}
                     episodes={torrentStream.episodes}
                     episodeCollectionHasMappingError={torrentStream.episodeCollection?.hasMappingError ?? false}
                     filePreviews={torrentStream.filePreviews}
@@ -509,7 +493,6 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
                     onSelectTorrent={torrentStream.setSelectedTorrent}
                     onToggleBestRelease={() => torrentStream.setBestRelease(!torrentStream.bestRelease)}
                     onToggleSmartBatch={() => torrentStream.setSmartSearchBatch(!torrentStream.smartSearchBatch)}
-                    onToggleUsePreviousBatch={() => torrentStream.setUsePreviousBatch(!torrentStream.usePreviousBatch)}
                     onUpdateSearchQuery={torrentStream.setSearchQuery}
                     open={torrentStream.pickerOpen}
                     pickerStage={torrentStream.sheetStage}
@@ -528,7 +511,6 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
                     torrents={torrentStream.torrents}
                     torrentCache={torrentStream.torrentCache}
                     torrentMetadataByInfoHash={torrentStream.torrentMetadataByInfoHash}
-                    usePreviousBatch={torrentStream.usePreviousBatch}
                     resolution={torrentStream.resolution}
                     searchAcrossProviders={torrentStream.searchAcrossProviders}
                     onToggleSearchAcrossProviders={() => torrentStream.setSearchAcrossProviders(!torrentStream.searchAcrossProviders)}

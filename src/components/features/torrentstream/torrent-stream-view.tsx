@@ -4,12 +4,10 @@ import { useServerStatus } from "@/atoms/server.atoms"
 import { EpisodeCardList } from "@/components/features/anime/episode-card-list"
 import { AnimeEpisodeSection } from "@/components/features/media/anime-entry-library-view"
 import { LabeledSwitch } from "@/components/shared/labeled-switch"
-import { SegmentedControl } from "@/components/shared/segmented-control"
 import { Surface } from "@/components/shared/surface"
 import { getEpisodeSpoilerState, getSequentialContinueWatchingSpoilerActive } from "@/lib/anime-spoilers"
 import * as React from "react"
 import { Platform, Pressable, Text, TVFocusGuideView, View } from "react-native"
-import Ionicons from "@expo/vector-icons/Ionicons"
 import type { StreamMode } from "./use-torrent-stream-controller"
 
 import { TVEpisodeGrid, TVEpisodePlayButton, TVPillButton, tvSize } from "@/components/tv"
@@ -24,18 +22,14 @@ type TorrentStreamViewProps = {
     episodes: Anime_Episode[]
     selectedEpisodeNumber: number
     continueEpisodes: Anime_Episode[]
-    availableModes: StreamMode[]
     onEpisodePress: (episode: Anime_Episode) => void
     isEpisodeSelectionLocked: boolean
     loadingEpisodeNumber: number | null
     autoSelect: boolean
     autoSelectFile: boolean
     streamMode: StreamMode
-    onSelectStreamMode: (mode: StreamMode) => void
     onToggleAutoSelect: () => void
     onToggleAutoSelectFile: () => void
-    onToggleUsePreviousBatch: () => void
-    usePreviousBatch: boolean
     hasMappingError: boolean
     playRef?: React.Ref<React.ElementRef<typeof Pressable>>
     /** webOS: the episode whose stream the player left running; playing it resumes. */
@@ -57,18 +51,13 @@ function TVTorrentStreamView({
     progress,
     episodes,
     selectedEpisodeNumber,
-    availableModes,
     onEpisodePress,
     isEpisodeSelectionLocked,
     loadingEpisodeNumber,
     autoSelect,
     autoSelectFile,
-    streamMode,
-    onSelectStreamMode,
     onToggleAutoSelect,
     onToggleAutoSelectFile,
-    onToggleUsePreviousBatch,
-    usePreviousBatch,
     hasMappingError,
     playRef,
     keptEpisodeNumber,
@@ -149,30 +138,13 @@ function TVTorrentStreamView({
                 gap: tvSize(10),
             }}
         >
-            {availableModes.length > 1 ? (
-                <TVPillButton
-                    label={streamMode === "debrid" ? "Debrid streaming" : "Torrent streaming"}
-                    active
-                    icon={<Ionicons name="swap-horizontal" size={tvSize(22)} color="#e6b0fd" />}
-                    onPress={() => onSelectStreamMode(streamMode === "debrid" ? "torrent" : "debrid")}
-                />
-            ) : null}
-
             <TVPillButton
                 label={"Auto-select torrent"}
                 active={autoSelect}
                 onPress={onToggleAutoSelect}
             />
 
-            {!autoSelect && usePreviousBatch ? (
-                <TVPillButton
-                    label="Reuse previous batch"
-                    active
-                    onPress={onToggleUsePreviousBatch}
-                />
-            ) : null}
-
-            {!autoSelect && !usePreviousBatch ? (
+            {!autoSelect ? (
                 <TVPillButton
                     label="Auto-select file"
                     active={autoSelectFile}
@@ -216,18 +188,14 @@ function MobileTorrentStreamView({
     episodes,
     selectedEpisodeNumber,
     continueEpisodes,
-    availableModes,
     onEpisodePress,
     isEpisodeSelectionLocked,
     loadingEpisodeNumber,
     autoSelect,
     autoSelectFile,
     streamMode,
-    onSelectStreamMode,
     onToggleAutoSelect,
     onToggleAutoSelectFile,
-    onToggleUsePreviousBatch,
-    usePreviousBatch,
     hasMappingError,
 }: TorrentStreamViewProps) {
     const serverStatus = useServerStatus()
@@ -246,17 +214,6 @@ function MobileTorrentStreamView({
         <>
             <View className="px-4 mb-5">
                 <Surface variant="muted" className="p-3.5 gap-3.5">
-                    {availableModes.length > 1 && (
-                        <SegmentedControl
-                            options={[
-                                { value: "torrent", label: "Torrent" },
-                                { value: "debrid", label: "Debrid" },
-                            ]}
-                            value={streamMode}
-                            onChange={onSelectStreamMode}
-                        />
-                    )}
-
                     {hasMappingError && (
                         <Text className="text-yellow-200 text-xs leading-relaxed">
                             AniDB mapping is missing for this title. Manual release selection may be required.
@@ -272,16 +229,7 @@ function MobileTorrentStreamView({
                             : "Automatically pick the best torrent and file for the episode."}
                     />
 
-                    {!autoSelect && usePreviousBatch && (
-                        <LabeledSwitch
-                            label="Reuse previous batch"
-                            checked={usePreviousBatch}
-                            onToggle={onToggleUsePreviousBatch}
-                            helper="Reuse the previously selected batch torrent for subsequent episodes when possible."
-                        />
-                    )}
-
-                    {!autoSelect && !usePreviousBatch && (
+                    {!autoSelect && (
                         <LabeledSwitch
                             label="Auto-select file"
                             checked={autoSelectFile}

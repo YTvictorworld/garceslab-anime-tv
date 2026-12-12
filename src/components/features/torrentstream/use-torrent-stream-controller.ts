@@ -7,21 +7,13 @@ import {
     Habari_Metadata,
     HibikeTorrent_AnimeTorrent,
     HibikeTorrent_BatchEpisodeFiles,
-    Status,
 } from "@/api/generated/types"
 import { useGetAnimeEpisodeCollection } from "@/api/hooks/anime.hooks"
 import { useDebridCancelStream, useDebridGetTorrentFilePreviews, useDebridStartStream } from "@/api/hooks/debrid.hooks"
 import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useSearchTorrent } from "@/api/hooks/torrent_search.hooks"
-import {
-    useGetTorrentstreamBatchHistory,
-    useGetTorrentstreamTorrentFilePreviews,
-    useTorrentstreamStartStream,
-    useTorrentstreamStopStream,
-} from "@/api/hooks/torrentstream.hooks"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { torrentSearchAcrossProvidersAtom, torrentSearchExtraProviderIdsAtom } from "@/atoms/torrent-search.atoms"
-import { getDefaultPlaybackSource } from "@/lib/default-playback-source"
 import { rememberDebridStart } from "@/lib/player/direct-play-mode"
 import { profileErrorMessage } from "@/lib/profile/profile-errors"
 import { streamPlaybackType } from "@/lib/player/direct-stream"
@@ -51,7 +43,6 @@ import {
     type StreamFilePreview,
     torrentConfirmAction,
 } from "./torrent-stream-picker-utils"
-import { batchAction } from "./previous-batch"
 import { usePlayableAutoRelease } from "./use-playable-auto-release"
 
 const log = logger("torrent-stream")
@@ -60,11 +51,15 @@ export const NONE_PROVIDER = "none"
 export const TORRENT_RESOLUTIONS = ["2160", "1080", "720", "540", "480"] as const
 const TORBOX_DEBRID_PROVIDER = "torbox"
 
+/**
+ * "debrid" is the only way to stream: the server's own torrent streaming (from
+ * peers) is parked. "torrent" is left only for the download modal, where it
+ * means the server's torrent client, offered when no debrid service is set up.
+ */
 export type StreamMode = "torrent" | "debrid"
 export type TorrentResolution = (typeof TORRENT_RESOLUTIONS)[number] | undefined
 export type TorrentSearchMode = "smart" | "simple"
 export type TorrentSheetStage = "torrents" | "files" | "providers"
-export type StreamEpisodeLaunchMode = "manual" | "previous-batch"
 
 /**
  * What pressing an episode (or starting a stream) did. `blocked` starts
@@ -79,13 +74,8 @@ export type StreamStartResult =
 
 const STARTED: StreamStartResult = { kind: "started" }
 const PICKER: StreamStartResult = { kind: "picker" }
-
-type PreviousBatchSelection = {
-    torrent: HibikeTorrent_AnimeTorrent
-    fileId: string
-    fileIndex: number | null
-    batchEpisodeFiles?: HibikeTorrent_BatchEpisodeFiles
-}
+/** Why a stream can't start without a debrid service (the server no longer streams torrents from peers). */
+export const NO_DEBRID_SERVICE_MESSAGE = "Streaming needs a debrid service set up on the Garceslab Anime server."
 
 type UseTorrentStreamControllerParams = {
     entry: Anime_Entry
@@ -101,21 +91,13 @@ function streamErrorMessage(error: unknown) {
 
 export function useTorrentStreamController({ entry, mode = "stream" }: UseTorrentStreamControllerParams) {
     const serverStatus = useServerStatus()
-    const preferredStreamMode = React.useMemo(() => getDefaultStreamMode(serverStatus), [serverStatus])
-    const hasTorrentStreaming = React.useMemo(
-        () => !!serverStatus?.torrentstreamSettings?.enabled,
-        [serverStatus?.torrentstreamSettings?.enabled],
-    )
     const hasDebridService = React.useMemo(
         () => !!serverStatus?.debridSettings?.enabled && !!serverStatus?.debridSettings?.provider,
         [serverStatus?.debridSettings?.enabled, serverStatus?.debridSettings?.provider],
     )
-    const availableModes = React.useMemo<StreamMode[]>(() => {
-        const modes: StreamMode[] = []
-        if (hasTorrentStreaming) modes.push("torrent")
-        if (hasDebridService) modes.push("debrid")
-        return modes.length > 0 ? modes : ["torrent"]
-    }, [hasDebridService, hasTorrentStreaming])
+    // Debrid only; "torrent" (the download modal's torrent client) when no debrid service is set up.
+    const preferredStreamMode: StreamMode = hasDebridService ? "debrid" : "torrent"
+    const availableModes = React.useMemo<StreamMode[]>(() => [preferredStreamMode], [preferredStreamMode])
 
     const [pickerOpen, setPickerOpen] = React.useState(false)
     const [sheetStage, setSheetStage] = React.useState<TorrentSheetStage>("torrents")
@@ -130,17 +112,14 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const [searchQuery, setSearchQuery] = React.useState("")
     const deferredSearchQuery = React.useDeferredValue(searchQuery)
     const [smartSearchBatch, setSmartSearchBatch] = React.useState(false)
-    const [torrentResolution, setTorrentResolutionState] = React.useState<TorrentResolution>(
-        toMobileResolution(serverStatus?.torrentstreamSettings?.preferredResolution) ?? "1080",
-    )
+    const [torrentResolution, setTorrentResolutionState] = React.useState<TorrentResolution>("1080")
     const [debridResolution, setDebridResolutionState] = React.useState<TorrentResolution>(
         toMobileResolution(serverStatus?.debridSettings?.streamPreferredResolution) ?? "1080",
     )
     const [bestRelease, setBestRelease] = React.useState(false)
-    const [torrentAutoSelect, setTorrentAutoSelect] = React.useState(serverStatus?.torrentstreamSettings?.autoSelect ?? false)
+    const [torrentAutoSelect, setTorrentAutoSelect] = React.useState(false)
     const [debridAutoSelect, setDebridAutoSelect] = React.useState(serverStatus?.debridSettings?.streamAutoSelect ?? false)
     const [autoSelectFile, setAutoSelectFile] = React.useState(true)
-    const [usePreviousBatchPreference, setUsePreviousBatchPreference] = React.useState(false)
 
     const pendingStreamInfo = useAtomValue(torrentStreamPendingInfoAtom)
     const isLiveConnected = useAtomValue(websocketConnectedAtom)
@@ -162,7 +141,6 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
 
     const resolution = streamMode === "debrid" ? debridResolution : torrentResolution
     const autoSelect = streamMode === "debrid" ? debridAutoSelect : torrentAutoSelect
-    const canChooseFile = streamMode === "torrent" && hasTorrentStreaming
 
     const { data: episodeCollection, isLoading: isLoadingEpisodeCollection } = useGetAnimeEpisodeCollection(entry.mediaId)
     const { data: providerExtensions } = useAnimeListTorrentProviderExtensions()
@@ -175,10 +153,6 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     }, [availableModes, preferredStreamMode])
 
     React.useEffect(() => {
-        setTorrentResolutionState(toMobileResolution(serverStatus?.torrentstreamSettings?.preferredResolution) ?? "1080")
-    }, [serverStatus?.torrentstreamSettings?.preferredResolution])
-
-    React.useEffect(() => {
         setDebridResolutionState(toMobileResolution(serverStatus?.debridSettings?.streamPreferredResolution) ?? "1080")
     }, [serverStatus?.debridSettings?.streamPreferredResolution])
 
@@ -189,12 +163,10 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             return
         }
 
-        setTorrentAutoSelect(serverStatus?.torrentstreamSettings?.autoSelect ?? false)
         setDebridAutoSelect(serverStatus?.debridSettings?.streamAutoSelect ?? false)
     }, [
         episodeCollection?.hasMappingError,
         serverStatus?.debridSettings?.streamAutoSelect,
-        serverStatus?.torrentstreamSettings?.autoSelect,
     ])
 
     const streamEpisodes = React.useMemo(() => episodeCollection?.episodes ?? [], [episodeCollection?.episodes])
@@ -320,20 +292,6 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         pickerOpen && sheetStage === "torrents" && !!selectedEpisode && selectedProviderId !== NONE_PROVIDER,
     )
 
-    const { data: batchHistory } = useGetTorrentstreamBatchHistory(mediaId, !!mediaId)
-    const hasPreviousBatch = !!batchHistory?.torrent?.isBatch
-
-    const supportsPreviousBatch = React.useCallback((mode: StreamMode) => {
-        if (mode !== "debrid") {
-            return true
-        }
-
-        return supportsIndexedDebridHistory
-    }, [supportsIndexedDebridHistory])
-
-    const canUsePreviousBatch = hasPreviousBatch && supportsPreviousBatch(streamMode)
-    const usePreviousBatch = usePreviousBatchPreference && canUsePreviousBatch
-
     const torrentMetadataByInfoHash = React.useMemo<Record<string, Habari_Metadata | undefined>>(() => {
         const metadata = searchData?.torrentMetadata
         if (!metadata) return {}
@@ -342,22 +300,6 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             Object.entries(metadata).map(([infoHash, value]) => [infoHash, value?.metadata]),
         )
     }, [searchData?.torrentMetadata])
-
-    React.useEffect(() => {
-        setUsePreviousBatchPreference(hasPreviousBatch)
-    }, [hasPreviousBatch])
-
-    const {
-        data: torrentFilePreviews,
-        isLoading: isLoadingTorrentFilePreviews,
-    } = useGetTorrentstreamTorrentFilePreviews(
-        {
-            torrent: selectedTorrent ?? undefined,
-            episodeNumber: selectedEpisode?.episodeNumber ?? defaultEpisodeNumber,
-            media: entry.media ?? undefined,
-        },
-        pickerOpen && sheetStage === "files" && !!selectedTorrent && streamMode === "torrent",
-    )
 
     const {
         data: debridFilePreviews,
@@ -371,22 +313,17 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         pickerOpen && sheetStage === "files" && !!selectedTorrent && streamMode === "debrid",
     )
 
+    // Only debrid lists a torrent's files (the torrent streaming one is parked on the server).
     const filePreviews = React.useMemo<StreamFilePreview[]>(() => {
-        return streamMode === "debrid"
-            ? (debridFilePreviews ?? [])
-            : (torrentFilePreviews ?? [])
-    }, [debridFilePreviews, streamMode, torrentFilePreviews])
+        return streamMode === "debrid" ? (debridFilePreviews ?? []) : []
+    }, [debridFilePreviews, streamMode])
 
-    const isLoadingFilePreviews = streamMode === "debrid"
-        ? isLoadingDebridFilePreviews
-        : isLoadingTorrentFilePreviews
+    const isLoadingFilePreviews = streamMode === "debrid" && isLoadingDebridFilePreviews
 
-    const { mutate: startTorrentStream, isPending: isStartingTorrent } = useTorrentstreamStartStream()
-    const { mutate: stopTorrentStream, isPending: isStoppingTorrent } = useTorrentstreamStopStream()
     const { mutate: startDebridStream, isPending: isStartingDebrid } = useDebridStartStream()
     const { mutate: cancelDebridStream, isPending: isStoppingDebrid } = useDebridCancelStream()
-    const isStarting = streamMode === "debrid" ? isStartingDebrid : isStartingTorrent
-    const isStopping = streamMode === "debrid" ? isStoppingDebrid : isStoppingTorrent
+    const isStarting = isStartingDebrid
+    const isStopping = isStoppingDebrid
     const isCurrentEntryStreamPending = pendingStreamInfo?.mediaId === entry.mediaId
     const isEpisodeSelectionLocked = isCurrentEntryStreamPending && (isStarting || isPreparingStream || loadingState !== null)
     const loadingEpisodeNumber = isEpisodeSelectionLocked
@@ -442,10 +379,9 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     }, [resetPicker])
 
     const setStreamMode = React.useCallback((mode: StreamMode) => {
-        if (mode === "debrid" && !hasDebridService) return
-        if (mode === "torrent" && !hasTorrentStreaming) return
+        if (!availableModes.includes(mode)) return
         setStreamModeState(mode)
-    }, [hasDebridService, hasTorrentStreaming])
+    }, [availableModes])
 
     const setAutoSelect = React.useCallback((value: boolean) => {
         if (streamMode === "debrid") {
@@ -465,18 +401,6 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         setTorrentResolutionState(value)
     }, [streamMode])
 
-    const setUsePreviousBatch = React.useCallback((value: boolean) => {
-        if (!value) {
-            setUsePreviousBatchPreference(false)
-            return
-        }
-
-        if (!canUsePreviousBatch) {
-            return
-        }
-
-        setUsePreviousBatchPreference(true)
-    }, [canUsePreviousBatch])
 
     const openKeptStream = useOpenKeptStream()
     const resumingRef = React.useRef(false)
@@ -578,6 +502,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     }, [mediaId, openKeptStream])
 
     const startAutoSelectedStream = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode): StreamStartResult => {
+        if (mode !== "debrid") return blockedStart(NO_DEBRID_SERVICE_MESSAGE, { mediaId, episodeNumber: episode.episodeNumber, step: "auto-select" })
         const aniDBEpisode = episode.aniDBEpisode
         const blocked = startBlockReason({ hasAniDBEpisode: !!aniDBEpisode, mediaId }) ?? ensureLiveConnection()
         if (blocked || !aniDBEpisode) return blockedStart(blocked ?? "No AniDB episode", { mediaId, episodeNumber: episode.episodeNumber, step: "auto-select" })
@@ -601,72 +526,40 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             episode,
             entryListData: entry.listData ?? undefined,
             entryView: "torrentstream",
-            nextEpisodeAction: mode === "debrid" ? "debridstream-auto-select" : "torrentstream-auto-select",
+            nextEpisodeAction: "debridstream-auto-select",
         })
         setActiveStreamSession(toActiveStreamSession(mode,
             entry,
             episode,
-            mode === "debrid" ? "Selecting best torrent..." : "Preparing stream..."))
+            "Selecting best torrent..."))
         setStreamSessionMode(mode)
         setIsPreparing(true)
-        if (mode === "debrid") {
-            setLoadingState(null)
-            setDebridStreamState({
-                status: "started",
-                torrentName: "-",
-                message: "Selecting best torrent...",
-            })
+        setLoadingState(null)
+        setDebridStreamState({
+            status: "started",
+            torrentName: "-",
+            message: "Selecting best torrent...",
+        })
 
-            rememberDebridStart({ mediaId, episodeNumber: episode.episodeNumber, episode, kind: "auto-select" })
-            startDebridStream(
-                {
-                    mediaId,
-                    episodeNumber: episode.episodeNumber,
-                    aniDBEpisode,
-                    autoSelect: true,
-                    fileId: "",
-                    playbackType: streamPlaybackType("debrid"),
-                    clientId: getClientIdentity().clientId,
-                },
-                {
-                    onSuccess: () => {
-                        log.success("Debrid stream request accepted", { mediaId, episodeNumber: episode.episodeNumber })
-                        setIsPreparing(true)
-                        resetPicker()
-                    },
-                    onError: error => {
-                        log.error("Debrid stream request failed", {
-                            mediaId,
-                            episodeNumber: episode.episodeNumber,
-                        }, error)
-                        setStreamStartError(streamErrorMessage(error))
-                        clearPendingStreamState()
-                    },
-                },
-            )
-            return STARTED
-        }
-
-        setDebridStreamState(null)
-        setLoadingState("LOADING")
-
-        startTorrentStream(
+        rememberDebridStart({ mediaId, episodeNumber: episode.episodeNumber, episode, kind: "auto-select" })
+        startDebridStream(
             {
                 mediaId,
                 episodeNumber: episode.episodeNumber,
                 aniDBEpisode,
                 autoSelect: true,
-                playbackType: streamPlaybackType(),
+                fileId: "",
+                playbackType: streamPlaybackType("debrid"),
                 clientId: getClientIdentity().clientId,
             },
             {
                 onSuccess: () => {
-                    log.success("Torrent stream request accepted", { mediaId, episodeNumber: episode.episodeNumber })
+                    log.success("Debrid stream request accepted", { mediaId, episodeNumber: episode.episodeNumber })
                     setIsPreparing(true)
                     resetPicker()
                 },
                 onError: error => {
-                    log.error("Torrent stream request failed", {
+                    log.error("Debrid stream request failed", {
                         mediaId,
                         episodeNumber: episode.episodeNumber,
                     }, error)
@@ -678,7 +571,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         return STARTED
     },
         [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, mediaId, resetPicker, setActiveStreamSession, setDebridStreamState,
-            setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, startTorrentStream, streamMode])
+            setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
 
     const startManualStream = React.useCallback((params: {
         episode: Anime_Episode
@@ -686,12 +579,12 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         fileId?: string
         fileIndex?: number
         batchEpisodeFiles?: HibikeTorrent_BatchEpisodeFiles
-        launchMode?: StreamEpisodeLaunchMode
     }, mode: StreamMode = streamMode): StreamStartResult => {
+        if (mode !== "debrid") return blockedStart(NO_DEBRID_SERVICE_MESSAGE, { mediaId, episodeNumber: params.episode.episodeNumber, step: "manual" })
         const aniDBEpisode = params.episode.aniDBEpisode
         const blocked = startBlockReason({ hasAniDBEpisode: !!aniDBEpisode, mediaId }) ?? ensureLiveConnection()
         if (blocked || !aniDBEpisode) {
-            return blockedStart(blocked ?? "No AniDB episode", { mediaId, episodeNumber: params.episode.episodeNumber, step: params.launchMode ?? "manual" })
+            return blockedStart(blocked ?? "No AniDB episode", { mediaId, episodeNumber: params.episode.episodeNumber, step: "manual" })
         }
         cancelResume()
         endKeptStream("terminate")
@@ -700,7 +593,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         log.info(`Starting ${mode} stream`, {
             mediaId,
             episodeNumber: params.episode.episodeNumber,
-            selection: params.launchMode ?? "manual",
+            selection: "manual",
             isBatch: !!params.torrent.isBatch,
             hasFileSelection: params.fileId !== undefined || params.fileIndex !== undefined,
         })
@@ -713,89 +606,47 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             episode: params.episode,
             entryListData: entry.listData ?? undefined,
             entryView: "torrentstream",
-            nextEpisodeAction: mode === "debrid"
-                ? (params.launchMode === "previous-batch" ? "debridstream-previous-batch" : "debridstream-manual")
-                : (params.launchMode === "previous-batch" ? "torrentstream-previous-batch" : "torrentstream-manual"),
+            nextEpisodeAction: "debridstream-manual",
         })
         setActiveStreamSession(toActiveStreamSession(
             mode,
             entry,
             params.episode,
-            mode === "debrid"
-                ? (params.fileId ? "Preparing selected file..." : "Analyzing selected torrent...")
-                : "Preparing stream...",
+            params.fileId ? "Preparing selected file..." : "Analyzing selected torrent...",
             params.torrent.name,
         ))
         setStreamSessionMode(mode)
         setIsPreparing(true)
-        if (mode === "debrid") {
-            setLoadingState(null)
-            setDebridStreamState({
-                status: "started",
-                torrentName: params.torrent.name,
-                message: params.fileId ? "Preparing selected file..." : "Analyzing selected torrent...",
-            })
+        setLoadingState(null)
+        setDebridStreamState({
+            status: "started",
+            torrentName: params.torrent.name,
+            message: params.fileId ? "Preparing selected file..." : "Analyzing selected torrent...",
+        })
 
-            rememberDebridStart({
-                mediaId,
-                episodeNumber: params.episode.episodeNumber,
-                episode: params.episode,
-                kind: "manual",
-                manual: { torrent: params.torrent, fileId: params.fileId, fileIndex: params.fileIndex, batchEpisodeFiles: params.batchEpisodeFiles },
-            })
-            startDebridStream(
-                {
-                    mediaId,
-                    episodeNumber: params.episode.episodeNumber,
-                    aniDBEpisode,
-                    autoSelect: false,
-                    torrent: params.torrent,
-                    fileId: params.fileId ?? "",
-                    fileIndex: params.fileIndex,
-                    batchEpisodeFiles: params.batchEpisodeFiles,
-                    playbackType: streamPlaybackType("debrid"),
-                    clientId: getClientIdentity().clientId,
-                },
-                {
-                    onSuccess: () => {
-                        log.success("Debrid stream request accepted", {
-                            mediaId,
-                            episodeNumber: params.episode.episodeNumber,
-                        })
-                        setIsPreparing(true)
-                        resetPicker()
-                    },
-                    onError: error => {
-                        log.error("Debrid stream request failed", {
-                            mediaId,
-                            episodeNumber: params.episode.episodeNumber,
-                        }, error)
-                        setStreamStartError(streamErrorMessage(error))
-                        clearPendingStreamState()
-                    },
-                },
-            )
-            return STARTED
-        }
-
-        setDebridStreamState(null)
-        setLoadingState("LOADING")
-
-        startTorrentStream(
+        rememberDebridStart({
+            mediaId,
+            episodeNumber: params.episode.episodeNumber,
+            episode: params.episode,
+            kind: "manual",
+            manual: { torrent: params.torrent, fileId: params.fileId, fileIndex: params.fileIndex, batchEpisodeFiles: params.batchEpisodeFiles },
+        })
+        startDebridStream(
             {
                 mediaId,
                 episodeNumber: params.episode.episodeNumber,
                 aniDBEpisode,
                 autoSelect: false,
                 torrent: params.torrent,
+                fileId: params.fileId ?? "",
                 fileIndex: params.fileIndex,
                 batchEpisodeFiles: params.batchEpisodeFiles,
-                playbackType: streamPlaybackType(),
+                playbackType: streamPlaybackType("debrid"),
                 clientId: getClientIdentity().clientId,
             },
             {
                 onSuccess: () => {
-                    log.success("Torrent stream request accepted", {
+                    log.success("Debrid stream request accepted", {
                         mediaId,
                         episodeNumber: params.episode.episodeNumber,
                     })
@@ -803,7 +654,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                     resetPicker()
                 },
                 onError: error => {
-                    log.error("Torrent stream request failed", {
+                    log.error("Debrid stream request failed", {
                         mediaId,
                         episodeNumber: params.episode.episodeNumber,
                     }, error)
@@ -815,13 +666,13 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         return STARTED
     },
         [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, mediaId, resetPicker, setActiveStreamSession, setDebridStreamState,
-            setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, startTorrentStream, streamMode])
+            setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
 
     // Web TVs (LG, Samsung) don't reliably play FLAC in a video and the server can't transcode
     // a stream, so a comparable release without it is started instead.
     const choosePlayableAutoRelease = usePlayableAutoRelease({ entry, serverStatus, providerExtensions })
     const startPlayableAutoSelectedStream = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode): StreamStartResult => {
-        if (Platform.OS !== "web") return startAutoSelectedStream(episode, mode)
+        if (Platform.OS !== "web" || mode !== "debrid") return startAutoSelectedStream(episode, mode)
         const blocked = startBlockReason({ checkingRelease: checkingReleaseRef.current, hasAniDBEpisode: !!episode.aniDBEpisode, mediaId })
             ?? ensureLiveConnection()
         if (blocked) return blockedStart(blocked, { mediaId, episodeNumber: episode.episodeNumber, step: "release check" })
@@ -834,7 +685,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         log.info("Checking the release auto-select would pick", { mediaId, episodeNumber: episode.episodeNumber, mode, startId })
         setActiveStreamSession(toActiveStreamSession(mode, entry, episode, "Selecting best torrent..."))
         setIsPreparing(true)
-        void choosePlayableAutoRelease(episode.episodeNumber, mode).then((choice) => {
+        void choosePlayableAutoRelease(episode.episodeNumber).then((choice) => {
             checkingReleaseRef.current = false
             if (!streamStarts.isCurrent(startId)) {
                 log.info("Release check finished after its start was cancelled or replaced", { mediaId, episodeNumber: episode.episodeNumber, startId })
@@ -852,7 +703,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             // Still an auto-selected episode: the next one is auto-selected too.
             setPendingInfo(info => info && {
                 ...info,
-                nextEpisodeAction: mode === "debrid" ? "debridstream-auto-select" : "torrentstream-auto-select",
+                nextEpisodeAction: "debridstream-auto-select",
             })
         })
         return STARTED
@@ -883,22 +734,6 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         }
     }, [streamMode, supportsIndexedDebridHistory])
 
-    const guessPreviousBatchFileIndex = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode) => {
-        if (!batchHistory?.batchEpisodeFiles) return null
-        if (mode === "debrid" && !supportsIndexedDebridHistory) return null
-
-        if (batchHistory.batchEpisodeFiles.currentAniDBEpisode === episode.aniDBEpisode) {
-            return batchHistory.batchEpisodeFiles.current
-        }
-
-        const offset = episode.episodeNumber - batchHistory.batchEpisodeFiles.currentEpisodeNumber
-        const file = batchHistory.batchEpisodeFiles.files?.find(
-            item => item.index === (batchHistory.batchEpisodeFiles?.current || 0) + offset,
-        )
-
-        return file?.index ?? null
-    }, [batchHistory?.batchEpisodeFiles, streamMode, supportsIndexedDebridHistory])
-
     const openPickerForEpisode = React.useCallback((episode: Anime_Episode, stage: TorrentSheetStage = "torrents", mode: StreamMode = streamMode) => {
         setStreamMode(mode)
         setSelectedEpisodeNumber(episode.episodeNumber)
@@ -907,27 +742,6 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         setSheetStage(stage)
         setPickerOpen(true)
     }, [setStreamMode, streamMode])
-
-    const getPreviousBatchSelection = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode): PreviousBatchSelection | null => {
-        if (!batchHistory?.torrent || !supportsPreviousBatch(mode)) return null
-
-        const guessedFileIndex = guessPreviousBatchFileIndex(episode, mode)
-
-        return {
-            torrent: batchHistory.torrent,
-            fileId: guessedFileIndex !== null ? String(guessedFileIndex) : "",
-            fileIndex: guessedFileIndex,
-            batchEpisodeFiles: guessedFileIndex !== null && batchHistory.batchEpisodeFiles
-                && (mode !== "debrid" || supportsIndexedDebridHistory)
-                ? {
-                    ...batchHistory.batchEpisodeFiles,
-                    current: guessedFileIndex,
-                    currentAniDBEpisode: episode.aniDBEpisode ?? batchHistory.batchEpisodeFiles.currentAniDBEpisode,
-                    currentEpisodeNumber: episode.episodeNumber,
-                }
-                : undefined,
-        }
-    }, [batchHistory, guessPreviousBatchFileIndex, streamMode, supportsIndexedDebridHistory, supportsPreviousBatch])
 
     const handleEpisodePressRef = React.useRef<(episode: Anime_Episode) => StreamStartResult>(() => PICKER)
     const handleEpisodePress = React.useCallback((episode: Anime_Episode): StreamStartResult => {
@@ -945,16 +759,6 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         const sMode = streamMode
 
         if (mode === "download") {
-            if (canChooseFile && usePreviousBatch && batchHistory?.torrent && episode.aniDBEpisode) {
-                const previousBatchSelection = getPreviousBatchSelection(episode, sMode)
-                if (previousBatchSelection) {
-                    setSelectedTorrent(previousBatchSelection.torrent)
-                    setSheetStage("files")
-                    setSelectedFileId(previousBatchSelection.fileId || null)
-                    setPickerOpen(true)
-                    return PICKER
-                }
-            }
             openPickerForEpisode(episode, "torrents", sMode)
             return PICKER
         }
@@ -963,72 +767,15 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             return startPlayableAutoSelectedStream(episode, sMode)
         }
 
-        if (usePreviousBatch && batchHistory?.torrent && episode.aniDBEpisode) {
-            const previousBatchSelection = getPreviousBatchSelection(episode, sMode)
-
-            if (!previousBatchSelection) {
-                openPickerForEpisode(episode, "torrents", sMode)
-                return PICKER
-            }
-
-            if (batchAction(autoSelectFile, previousBatchSelection.fileIndex) === "start") {
-                return startManualStream({
-                    episode,
-                    torrent: previousBatchSelection.torrent,
-                    fileId: previousBatchSelection.fileId,
-                    fileIndex: previousBatchSelection.fileIndex ?? undefined,
-                    batchEpisodeFiles: previousBatchSelection.batchEpisodeFiles,
-                    launchMode: "previous-batch",
-                }, sMode)
-            }
-
-            setSelectedTorrent(previousBatchSelection.torrent)
-            setSheetStage("files")
-            setSelectedFileId(previousBatchSelection.fileId || null)
-            setPickerOpen(true)
-            return PICKER
-        }
-
         openPickerForEpisode(episode, "torrents", sMode)
         return PICKER
     },
-        [autoSelect, autoSelectFile, batchHistory?.torrent, blockedStart, canChooseFile, episodeCollection?.hasMappingError, failStartedStream, getPreviousBatchSelection, hasOwnStartInFlight,
-            mediaId, openPickerForEpisode, resumeKeptStream, startPlayableAutoSelectedStream, startManualStream, streamMode, usePreviousBatch, mode])
+        [autoSelect, blockedStart, episodeCollection?.hasMappingError, failStartedStream, hasOwnStartInFlight,
+            mediaId, openPickerForEpisode, resumeKeptStream, startPlayableAutoSelectedStream, streamMode, mode])
 
     React.useEffect(() => {
         handleEpisodePressRef.current = handleEpisodePress
     }, [handleEpisodePress])
-
-    const startPreviousBatchStream = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode) => {
-        if (!episode.aniDBEpisode) {
-            openPickerForEpisode(episode, "torrents", mode)
-            return
-        }
-
-        const previousBatchSelection = getPreviousBatchSelection(episode, mode)
-
-        if (!previousBatchSelection) {
-            openPickerForEpisode(episode, "torrents", mode)
-            return
-        }
-
-        if (batchAction(autoSelectFile, previousBatchSelection.fileIndex) === "start") {
-            startManualStream({
-                episode,
-                torrent: previousBatchSelection.torrent,
-                fileId: previousBatchSelection.fileId,
-                fileIndex: previousBatchSelection.fileIndex ?? undefined,
-                batchEpisodeFiles: previousBatchSelection.batchEpisodeFiles,
-                launchMode: "previous-batch",
-            }, mode)
-            return
-        }
-
-        setSelectedTorrent(previousBatchSelection.torrent)
-        setSelectedFileId(null)
-        setSheetStage("files")
-        setPickerOpen(true)
-    }, [autoSelectFile, getPreviousBatchSelection, openPickerForEpisode, startManualStream, streamMode])
 
     const handleConfirmTorrentSelection = React.useCallback(() => {
         if (!selectedEpisode) return
@@ -1111,15 +858,10 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             return
         }
 
-        stopTorrentStream(undefined, {
-            onSuccess: () => {
-                log.success("Torrent stream stopped")
-                clearPendingStreamState()
-                setSelectedTorrent(null)
-            },
-            onError: error => log.error("Failed to stop torrent stream", error),
-        })
-    }, [cancelDebridStream, clearPendingStreamState, stopTorrentStream, streamMode])
+        // Nothing runs on the server without a debrid service: only this screen's state is cleared.
+        clearPendingStreamState()
+        setSelectedTorrent(null)
+    }, [cancelDebridStream, clearPendingStreamState, streamMode])
 
     return {
         availableModes,
@@ -1128,11 +870,8 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         hasOwnStartInFlight,
         autoSelect,
         autoSelectFile,
-        batchHistory,
-        canChooseFile,
         closePicker,
         hasDebridService,
-        hasTorrentStreaming,
         filePreviews,
         handleConfirmFileSelection,
         handleConfirmTorrentSelection,
@@ -1171,21 +910,16 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         setSelectedTorrent,
         setSheetStage,
         setSmartSearchBatch,
-        setUsePreviousBatch,
         sheetStage,
         smartSearchBatch,
         stopCurrentStream,
         startAutoSelectedStream: startPlayableAutoSelectedStream,
-        startPreviousBatchStream,
         /** A given torrent (and file) at once, with no picker (the direct-play test's "Retry via server"). */
         startManualStream,
         streamMode,
         torrents: searchData?.torrents ?? [],
         torrentCache: searchData?.debridInstantAvailability,
         torrentMetadataByInfoHash,
-        torrentstreamSettings: serverStatus?.torrentstreamSettings,
-        canUsePreviousBatch,
-        usePreviousBatch,
         bestRelease,
         episodeCollection,
         episodes: streamEpisodes,
@@ -1207,25 +941,6 @@ function toMobileResolution(value?: string | null): TorrentResolution {
         return clean as TorrentResolution
     }
     return undefined
-}
-
-function getDefaultStreamMode(serverStatus: Status | null | undefined): StreamMode {
-    const hasTorrentStreaming = !!serverStatus?.torrentstreamSettings?.enabled
-    const hasDebridService = !!serverStatus?.debridSettings?.enabled && !!serverStatus?.debridSettings?.provider
-    const defaultSource = getDefaultPlaybackSource(serverStatus)
-
-    if (defaultSource === "debridstream" && hasDebridService) {
-        return "debrid"
-    }
-
-    if (defaultSource === "torrentstream" && hasTorrentStreaming) {
-        return "torrent"
-    }
-
-    if (hasDebridService) return "debrid"
-    if (hasTorrentStreaming) return "torrent"
-
-    return "torrent"
 }
 
 function toActiveStreamSession(
