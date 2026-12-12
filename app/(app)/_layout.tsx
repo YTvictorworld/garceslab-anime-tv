@@ -4,7 +4,7 @@ import { useDownloadQueueResumeService } from "@/lib/downloads/download-queue-re
 import { useDownloadSnapshotRefreshService, useOfflineSyncService, useServerLocalSyncService } from "@/lib/offline"
 import { TVEpisodeActionsHost } from "@/components/tv/tv-episode-actions"
 import { TVEntryRouteTracker } from "@/components/tv/tv-focus"
-import { TVUpdateHostMount } from "@/components/tv/tv-update-banner"
+import { TVUpdateHostMount } from "@/features/tv-updates"
 import { tvStackScreenLayout } from "@/components/tv/tv-screen-transition"
 import { usePlayerEventListener } from "@/lib/player"
 import { useCompletionSaveService } from "@/lib/player/completion-save"

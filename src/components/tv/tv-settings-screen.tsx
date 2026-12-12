@@ -8,10 +8,20 @@ import {
 } from "@/api/components/websocket-provider"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { avatarImageUrl } from "@/api/hooks/profiles.hooks"
-import { TV_UPDATES_SUPPORTED, tvUpdateInstallAtom, useTVUpdateActions, useTVUpdates } from "@/api/hooks/tv-updates.hooks"
 import { useProfileSession } from "@/atoms/profile.atoms"
 import { useCurrentUser, useServerStatus, useServerUrl } from "@/atoms/server.atoms"
 import { useProfileSwitch } from "@/lib/profile/use-profile-switch"
+import {
+    buildDescription,
+    lastResultLabel,
+    pendingSummary,
+    settingsUpdateRows,
+    tvUpdateInstallAtom,
+    type UpdatesRow,
+    useTVUpdateActions,
+    useTVUpdates,
+    useTVUpdatesSupported,
+} from "@/features/tv-updates"
 import { TVConfirmDrawer } from "@/components/tv/tv-confirm-drawer"
 import { TVDebugLogReceiverDrawer } from "@/components/tv/tv-debug-log-receiver-drawer"
 import { usePreferredFocus, useTVFocus } from "@/components/tv/tv-focus"
@@ -29,7 +39,6 @@ import {
     setOfflineLoggingEnabled,
 } from "@/lib/offline-logger"
 import { checkForOtaUpdateManually, getOtaVersionInfo } from "@/lib/ota/updates"
-import { buildDescription, lastResultLabel, pendingSummary, settingsUpdateRows, type UpdatesRow } from "@/lib/tv-updates/tv-updates"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
 import { useDeviceSummary } from "@/lib/webos/use-device-summary"
@@ -610,6 +619,7 @@ export function TVSettingsScreen() {
         ? formatBuildLabel(embeddedBuildIdentity(version.appVersion))
         : `v${version.appVersion} · ${version.otaVersion}`, [version])
     const deviceSummary = useDeviceSummary()
+    const updatesSupported = useTVUpdatesSupported()
     const socketState = useAtomValue(websocketConnectionStateAtom)
     const socketLastClose = useAtomValue(websocketLastCloseAtom)
     const socketTransport = useAtomValue(websocketTransportAtom)
@@ -794,7 +804,7 @@ export function TVSettingsScreen() {
                         />
                     </SectionCard>
 
-                    {TV_UPDATES_SUPPORTED && <UpdatesSection />}
+                    {updatesSupported && <UpdatesSection />}
 
                     <DiagnosticsSection onClearLogs={() => setConfirm("clear-logs")} />
 

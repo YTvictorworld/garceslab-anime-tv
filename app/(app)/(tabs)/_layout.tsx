@@ -1,7 +1,7 @@
 import { useCurrentUser } from "@/atoms/server.atoms"
 import { AppTabConfig, TabBar } from "@/components/layout/tabs"
 import { TVNavBar } from "@/components/tv/tv-nav-bar"
-import { useTVUpdateBanner } from "@/components/tv/tv-update-banner"
+import { useTVUpdateBanner } from "@/features/tv-updates"
 import { useTVTabTransition } from "@/components/tv/tv-screen-transition"
 import { useSegments } from "expo-router"
 import { Tabs } from "expo-router/js-tabs"

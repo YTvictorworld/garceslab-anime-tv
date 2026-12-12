@@ -116,6 +116,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### tv-updates
 
+- 2026-12 · [The TV update banner moves into its own feature folder (nothing changes for you) (#114)](modifications/tv-updates/2026-12-tv-updates-feature-folder.md)
 - 2026-11 · [TV update banner: confirm before installing (#27)](modifications/tv-updates/2026-11-confirm-before-installing.md)
 
 ### webos-platform
