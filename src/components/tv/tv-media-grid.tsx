@@ -11,6 +11,8 @@ type Props = {
     loadingMore?: boolean
     onEndReached?: () => void
     onMediaPress?: (media: AL_BaseAnime) => void
+    /** Garceslab Anime: a line under some cards' titles, by media id (search: the list status). */
+    captionById?: ReadonlyMap<number, string>
     showAudienceScore?: boolean
     emptyTitle?: string
     emptyText?: string
@@ -25,6 +27,7 @@ export function TVMediaGrid({
     loadingMore,
     onEndReached,
     onMediaPress,
+    captionById,
     showAudienceScore,
     emptyTitle,
     emptyText,
@@ -53,10 +56,11 @@ export function TVMediaGrid({
             media={item}
             width={cardWidth}
             preferred={index === 0}
+            caption={captionById?.get(item.id)}
             showAudienceScore={showAudienceScore}
             onPressMedia={open}
         />
-    ), [cardWidth, open, showAudienceScore])
+    ), [captionById, cardWidth, open, showAudienceScore])
 
     return (
         <FlatList

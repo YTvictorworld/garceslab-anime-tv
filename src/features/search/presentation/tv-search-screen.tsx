@@ -1,6 +1,3 @@
-import type { AL_BaseAnime } from "@/api/generated/types"
-import { useSearchSuggestions } from "@/api/hooks/search-suggestions.hooks"
-import { useInfiniteAnimeSearch } from "@/api/hooks/search.hooks"
 import {
     TVButton,
     TVInput,
@@ -12,13 +9,13 @@ import {
     useTVFocus,
 } from "@/components/tv"
 import { TVOnScreenKeyboard } from "@/components/tv/tv-on-screen-keyboard"
+import { listStatusLabel, useListStatusById } from "@/features/my-lists"
 import {
     getActiveFiltersCount,
     isSearchActive,
     searchParamsAtom,
     type SearchParams,
 } from "@/lib/search/search.atoms"
-import { completedSearchTitle, type SearchSuggestion, suggestionDetail } from "@/lib/search/search-suggestions"
 import { SEARCH_DEBOUNCE_MS, searchQueryFor } from "@/lib/tv-keyboard"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import { router } from "expo-router"
@@ -32,12 +29,21 @@ import {
     TVFocusGuideView,
     View,
 } from "react-native"
+import { useSearchPorts } from "../application/ports-context"
+import { useInfiniteAnimeSearch } from "../application/use-anime-search"
+import { useSearchSuggestions } from "../application/use-search-suggestions"
+import { resultLabels } from "../domain/result-labels"
+import { completedSearchTitle, type SearchSuggestion, suggestionDetail } from "../domain/search-suggestions"
 
 /**
  * Search as you type: the on-screen keyboard changes the text with every
  * key, and the search runs 250 ms after the last one (from two letters on;
  * a newer query cancels the one still running). The TV's own keyboard only
  * hands its text over when it closes, so it stays as a fallback in the bar.
+ *
+ * Garceslab Anime: the TV's one search screen, opened from Discover and from
+ * the Anime tab's search button. It searches the whole AniList catalogue, and
+ * results in the profile's lists carry their status ("Watching · Ep 53").
  */
 export function TVSearchScreen() {
     const [params, setParams] = useAtom(searchParamsAtom)
@@ -60,7 +66,7 @@ export function TVSearchScreen() {
         shouldQuery
             ? primary.data?.pages
                 .flatMap(page => page?.Page?.media ?? [])
-                .filter(Boolean) as AL_BaseAnime[] ?? []
+                .filter(Boolean) ?? []
             : []
     ), [primary.data?.pages, shouldQuery])
     const activeFilters = getActiveFiltersCount(params)
@@ -84,9 +90,15 @@ export function TVSearchScreen() {
     const search = completion ? completed : primary
     const media = React.useMemo(() => (
         completion
-            ? completed.data?.pages.flatMap(page => page?.Page?.media ?? []).filter(Boolean) as AL_BaseAnime[] ?? []
+            ? completed.data?.pages.flatMap(page => page?.Page?.media ?? []).filter(Boolean) ?? []
             : primaryMedia
     ), [completion, completed.data?.pages, primaryMedia])
+
+    const listStatus = useListStatusById()
+    const labels = React.useMemo(() => resultLabels(media, id => {
+        const entry = listStatus.get(id)
+        return entry ? listStatusLabel(entry) : undefined
+    }), [media, listStatus])
 
     const loadMore = React.useCallback(() => {
         if (search.hasNextPage && !search.isFetchingNextPage) {
@@ -98,9 +110,10 @@ export function TVSearchScreen() {
         setParams({ ...next, type: "anime", title: searchQueryFor(input) })
     }, [input, setParams])
 
+    const { openAnime } = useSearchPorts()
     const openMedia = React.useCallback((item: { id: number }) => {
-        router.push(`/(app)/entry/anime/${item.id}`)
-    }, [])
+        openAnime(item.id)
+    }, [openAnime])
 
     return (
         <View className="flex-1 bg-background">
@@ -110,6 +123,8 @@ export function TVSearchScreen() {
                 showAudienceScore
                 loadingMore={search.isFetchingNextPage}
                 onEndReached={loadMore}
+                onMediaPress={openMedia}
+                captionById={labels}
                 header={(
                     <View>
                         <TVToolbar>
