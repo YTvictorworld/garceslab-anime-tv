@@ -1,4 +1,4 @@
-# The TV no longer talks to the server's peer-to-peer torrent streaming
+# The TV no longer talks to the server's peer-to-peer torrent streaming (#112)
 
 Date: 2026-12
 Files: `app/(app)/(media)/player.tsx`, `app/(app)/(tabs)/(profile)/active-stream.tsx`, `src/api/hooks/torrentstream.hooks.ts`, `src/api/components/websocket-event-router.ts`, `src/atoms/anime-entry.atoms.ts`, `src/components/features/torrentstream/use-torrent-stream-controller.ts`, `src/components/features/torrentstream/player-next-stream.tsx`, `src/components/features/torrentstream/previous-batch.ts`, `src/components/features/torrentstream/anime-entry-torrent-stream-section.tsx`, `src/components/features/torrentstream/torrent-stream-view.tsx`, `src/components/features/torrentstream/torrent-stream-picker-sheet.tsx`, `src/components/features/torrentstream/use-playable-auto-release.ts`, `src/components/features/media/server-download-modal.tsx`, `src/components/features/media/anime-entry-view-utils.ts`, `src/components/tv/tv-anime-entry-screen.tsx`, `src/hooks/use-anime-library-collection.ts`, `src/lib/player/direct-stream.ts`, `src/lib/player/types.ts`, `tests/no-torrentstream.test.ts`
