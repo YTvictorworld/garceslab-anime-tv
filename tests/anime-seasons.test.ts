@@ -8,7 +8,7 @@ import {
     franchiseProgressLabel,
     planFranchiseFetches,
     slimFranchiseRelations,
-} from "../src/lib/anime-seasons/franchise.ts"
+} from "../src/features/seasons/domain/franchise.ts"
 
 type Spec = { format?: string; year?: number; month?: number; adult?: boolean; type?: string; episodes?: number }
 
