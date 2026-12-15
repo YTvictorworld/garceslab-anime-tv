@@ -161,12 +161,15 @@ the update UI instead of showing an error. The banner's "seen" build is the pend
 
 | File | What |
 |---|---|
-| `src/lib/tv-updates/tv-updates.ts` | Pure logic: parsing the answers, grouping and counting changes, the banner's content (lines and buttons) and the screens it may show on, its summary line, human build descriptions, the rows Settings shows, the banner's visibility rules and timing, polling intervals, the install watch |
-| `src/api/hooks/tv-updates.hooks.ts` | The status query, install / skip requests, the shared install state |
-| `src/components/tv/tv-update-banner.tsx` | The banner (`useTVUpdateBanner`, rendered by the TV tabs layout `app/(app)/(tabs)/_layout.tsx`) and the host with the install confirmation (`app/(app)/_layout.tsx`) |
-| `src/components/tv/tv-update-changes-screen.tsx` | See what's new (`app/(app)/tv-update-changes.tsx`) |
-| `src/components/tv/tv-settings-screen.tsx` | Settings → Updates |
+| `src/features/tv-updates/domain/tv-updates.ts` | Pure logic: parsing the answers, grouping and counting changes, the banner's content (lines and buttons) and the screens it may show on, its summary line, human build descriptions, the rows Settings shows, the banner's visibility rules and timing, polling intervals, the install watch |
+| `src/features/tv-updates/application/` | The port (`ports.ts`: status, install, skip this build, whether this build shows update UI, a message on screen), its context (`ports-context.ts`), and the data hooks (`use-tv-updates.ts`): the status query, install / skip, the shared install state |
+| `src/features/tv-updates/infrastructure/tv-updates-api.ts` | The three requests to the server; a server without the routes (404) counts as not configured |
+| `src/composition/providers/tv-updates-provider.tsx` | Plugs the feature into the connected server and the app's messages, and shows update UI only on the LG webOS build; mounted in `app/_layout.tsx` |
+| `src/features/tv-updates/presentation/tv-update-banner.tsx` | The banner (`useTVUpdateBanner`, rendered by the TV tabs layout `app/(app)/(tabs)/_layout.tsx`) and the host with the install confirmation (`app/(app)/_layout.tsx`), exported by `presentation/public.ts` |
+| `src/features/tv-updates/presentation/tv-update-changes-screen.tsx` | See what's new (`app/(app)/tv-update-changes.tsx`) |
+| `src/components/tv/tv-settings-screen.tsx` | Settings → Updates (uses `@/features/tv-updates`; it stays with Settings because it is built from Settings' own rows and cards) |
 | `tests/tv-updates.test.ts` | Parsing, grouping and counting, the summary line with and without a change list or date, only-new / only-fixes builds, non-empty groups, Settings rows (unknown installed build, no install yet, up to date, installing), banner content and screens, banner rules (not configured, unreachable, no pending, pending, seen, during playback, installing), timing, polling and install outcomes |
+| `tests/tv-updates-data.test.ts` | The data hooks with a fake port: the status cache key, polling and refetch options, nothing asked without a server or on a build without update UI, Install and Skip this build |
 
 ## Check on a real TV
 

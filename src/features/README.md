@@ -20,7 +20,7 @@ src/features/<name>/
 - A feature doesn't wire its own `infrastructure/`: `src/composition/providers/` does, by
   putting it in the feature's context (see [src/composition](../composition/README.md)).
 
-Features move here one by one during the refactor (#60); the first were `episode-tags`, `search`
-and the start of `my-lists`. See the
+Features move here one by one during the refactor (#60); the first were `episode-tags`, `search`,
+the start of `my-lists` and `tv-updates`. See the
 [architecture overview](../../docs/architecture/overview.md) and the
 [folder rules](../../docs/architecture/folder-rules.md) that ESLint checks.

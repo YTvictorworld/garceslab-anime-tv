@@ -27,7 +27,7 @@ import {
     type TVUpdatesState,
     updateBannerDecision,
     watchInstall,
-} from "../src/lib/tv-updates/tv-updates.ts"
+} from "../src/features/tv-updates/domain/tv-updates.ts"
 
 const PENDING_SHA = "0eff7761111111111111111111111111111111aa"
 const INSTALLED_SHA = "808b9ee2222222222222222222222222222222bb"
