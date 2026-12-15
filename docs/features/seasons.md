@@ -75,12 +75,24 @@ offline, and the row is hidden then. Cycles and branches meeting again are walke
 
 ## Code and tests
 
-- `src/lib/anime-seasons/franchise.ts`: the walk plan, grouping, order and the progress line
+The row is the `seasons` feature, `src/features/seasons/` (see the
+[architecture overview](../architecture/overview.md)); other code uses it only through
+`@/features/seasons`.
+
+- `domain/franchise.ts`: the walk plan, grouping, order and the progress line
   (pure). Tests: `tests/anime-seasons.test.ts` (chains, branches, cycles, PARENT, movies and
   OVAs, missing dates, adult entries, caps, progress labels).
-- `src/api/hooks/anime-franchise.hooks.ts`: the lazy, capped walk over react-query.
-- `src/components/tv/tv-seasons-row.tsx`: the row; `tv-anime-entry-screen.tsx` places it and
-  opens another entry.
+- `application/use-anime-franchise.ts`: the lazy, capped walk over react-query, which reaches
+  the server through the feature's port (`application/ports.ts`: one entry's relations, and the
+  same relations when the Details tab already has the entry), read from its own context
+  (`application/ports-context.ts`). Test: `tests/seasons-data.test.ts` (cache keys and options,
+  two requests at a time, reuse of the Details tab's entry, nothing asked offline).
+- `infrastructure/seasons-api.ts`: the `media-details/{id}` request and the translation of the
+  server's generated type into the feature's own; `src/composition/providers/seasons-provider.tsx`
+  plugs it in for the connected server and is mounted in `app/_layout.tsx`.
+- `presentation/tv-seasons-row.tsx`: the row, exported by `presentation/public.ts`;
+  `src/components/tv/tv-anime-entry-screen.tsx` places it and opens another entry (the anime
+  page itself moves later, with the `anime-entry` feature).
 
 The web interface's anime page doesn't have this row yet; it is a follow-up in the server
 repository (`seanime-web`).
