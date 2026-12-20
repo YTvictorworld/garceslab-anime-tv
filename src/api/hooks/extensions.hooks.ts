@@ -156,15 +156,6 @@ export function useListMangaProviderExtensions() {
     })
 }
 
-export function useListOnlinestreamProviderExtensions() {
-    return useServerQuery<Array<ExtensionRepo_OnlinestreamProviderExtensionItem>>({
-        endpoint: API_ENDPOINTS.EXTENSIONS.ListOnlinestreamProviderExtensions.endpoint,
-        method: API_ENDPOINTS.EXTENSIONS.ListOnlinestreamProviderExtensions.methods[0],
-        queryKey: [API_ENDPOINTS.EXTENSIONS.ListOnlinestreamProviderExtensions.key],
-        enabled: true,
-    })
-}
-
 export function useListCustomSourceExtensions() {
     return useServerQuery<Array<ExtensionRepo_CustomSourceExtensionItem>>({
         endpoint: API_ENDPOINTS.EXTENSIONS.ListCustomSourceExtensions.endpoint,

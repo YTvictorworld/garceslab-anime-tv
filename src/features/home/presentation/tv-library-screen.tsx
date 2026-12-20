@@ -322,8 +322,6 @@ export function TVLibraryScreen() {
         }
         if (view === "library" && hasLocalFile) {
             openEntry(mediaId, view, "play-local-episode", episodeNumber)
-        } else if (CONTINUE_PLAYS && view === "onlinestream") {
-            openEntry(mediaId, view, "onlinestream-play", episodeNumber)
         } else {
             openEntry(mediaId, view)
         }

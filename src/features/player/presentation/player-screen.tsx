@@ -5,7 +5,6 @@ import {
     tvReturnFocusAtom,
 } from "@/atoms/anime-entry.atoms"
 import { serverStatusAtom, useServerUrl } from "@/atoms/server.atoms"
-import { selectedQualityAtom, selectedServerAtom } from "@/components/features/onlinestream/use-onlinestream-controller"
 import { NEXT_EPISODE_CONFIRM_PROGRESS_THRESHOLD, NEXT_EPISODE_CONFIRM_REMAINING_SECONDS, TV_CONTROLS_HIDE_DELAY } from "./constants"
 import { clamp, formatTime, getBackPanel, getChapterAtTime, getFillZoomScale, getSourceVideoAspectRatio } from "./helpers"
 import { useAutoNextEpisode } from "./hooks/use-auto-next-episode"
@@ -227,8 +226,6 @@ function PlayerScreenInner() {
     const [, setSource] = useAtom(currentPlaybackSourceAtom)
     const [, setPlaybackIntent] = useAtom(animeEntryPlaybackIntentAtom)
     const [, setReturnFocus] = useAtom(tvReturnFocusAtom)
-    const [, setOnlineServer] = useAtom(selectedServerAtom)
-    const [, setOnlineQuality] = useAtom(selectedQualityAtom)
     const [loadingMessage, setLoadingMessage] = useAtom(playerLoadingMessageAtom)
     const [error, setPlayerError] = useAtom(playerErrorAtom)
     const [nextEpisodePrompt, setNextEpisodePrompt] = React.useState<NextEpisodePrompt | null>(null)
@@ -1640,8 +1637,6 @@ function PlayerScreenInner() {
     function handleVideoSource(videoSource: Onlinestream_VideoSource) {
         if (!source || videoSource.url === source.onlineSource?.url) return
 
-        setOnlineServer(videoSource.server)
-        setOnlineQuality(videoSource.quality)
         setSource(switchOnlineSource(source, videoSource, state.currentTime))
     }
 

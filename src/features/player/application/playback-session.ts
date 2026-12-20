@@ -31,28 +31,6 @@ const log = logger("player-session")
 type KeptDirectStream = KeptStream<MobilePlaybackSource, KeptSession>
 
 /**
- * Start an online-stream playback session directly
- */
-export function useStartOnlineStreamPlayback() {
-    const [, setSource] = useAtom(currentPlaybackSourceAtom)
-    const [, setPlayerOpen] = useAtom(playerOpenAtom)
-    const [, setLoadingMessage] = useAtom(playerLoadingMessageAtom)
-    const [, setError] = useAtom(playerErrorAtom)
-    const router = useRouter()
-
-    return React.useCallback(
-        (source: MobilePlaybackSource) => {
-            setError(null)
-            setLoadingMessage(null)
-            setSource(source)
-            setPlayerOpen(true)
-            router.push("/(app)/(media)/player" as never)
-        },
-        [router, setSource, setPlayerOpen, setLoadingMessage, setError],
-    )
-}
-
-/**
  * Opens the player on the stream it left (webOS), from where it was: the
  * server streams it still, so nothing is downloaded again.
  */

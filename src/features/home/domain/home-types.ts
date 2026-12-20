@@ -77,7 +77,7 @@ export type HomeEpisode = {
 /** A show to continue watching: its next episode, and where it plays from (ContinueWatchingItem). */
 export type HomeContinueItem = {
     episode: HomeEpisode
-    sourceView: "library" | "torrentstream" | "onlinestream"
+    sourceView: "library" | "torrentstream"
 }
 
 /** One anime of a library list (Anime_LibraryCollectionEntry), the fields home reads. */

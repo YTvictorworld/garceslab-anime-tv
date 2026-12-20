@@ -20,7 +20,7 @@ entry you are on is lilac.
 ## On the remote
 
 - **Left / Right** move along the row (it doesn't let focus escape sideways); **Down** goes to
-  the tabs (Library, Torrents, Online, Details) and then the episodes; **Up** goes back to *Edit
+  the tabs (Library, Torrents, Details) and then the episodes; **Up** goes back to *Edit
   entry*.
 - **OK** on another entry opens that entry's page **in place of** the current one, on the same
   tab, with focus on that entry in the row. Its episodes, episode tags, Up next and Continue

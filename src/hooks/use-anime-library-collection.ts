@@ -123,11 +123,8 @@ export function useAnimeLibraryCollection() {
         // Still read although torrent streaming is parked: it decides whether these episodes
         // open on the stream view, which plays them through debrid.
         const fallbackStreamView: ContinueWatchingItem["sourceView"] =
-            serverStatus?.torrentstreamSettings?.includeInLibrary
-                ? "torrentstream"
-                : serverStatus?.settings?.library?.enableOnlinestream
-                    ? "onlinestream"
-                    : "library"
+            // Online streaming is parked (src/parked/onlinestream): never "onlinestream".
+            serverStatus?.torrentstreamSettings?.includeInLibrary ? "torrentstream" : "library"
 
         return buildContinueWatchingList({
             libraryEpisodes: data?.continueWatchingList,
@@ -145,7 +142,6 @@ export function useAnimeLibraryCollection() {
         continueWatchingDefaultSorting,
         serverStatus?.settings?.anilist?.blurAdultContent,
         serverStatus?.settings?.anilist?.enableAdultContent,
-        serverStatus?.settings?.library?.enableOnlinestream,
         serverStatus?.torrentstreamSettings?.includeInLibrary,
         watchHistory,
     ])

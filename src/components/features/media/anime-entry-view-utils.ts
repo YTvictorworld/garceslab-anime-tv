@@ -1,11 +1,13 @@
 import type { Status } from "@/api/generated/types"
 import type { AnimeEntryView } from "@/components/features/media/anime-entry-view-switcher"
+import type { AnimeEntryLaunchView } from "@/lib/player/types"
 import { getDefaultPlaybackSource, isPluginPlaybackSource } from "@/lib/default-playback-source"
 
 type ServerStatus = Status | null | undefined
 
-export function tvEntryView(view: AnimeEntryView): AnimeEntryView {
-    return view === "downloaded" ? "library" : view
+/** The TV's tab for a view: no Downloads tab, and online streaming is parked (src/parked/onlinestream). */
+export function tvEntryView(view: AnimeEntryView | AnimeEntryLaunchView): AnimeEntryView {
+    return view === "downloaded" || view === "onlinestream" ? "library" : view
 }
 
 export function autoEntryView(
@@ -15,7 +17,6 @@ export function autoEntryView(
     if (hasLibrary) return "library"
     // "torrentstream" is the stream view, which streams through debrid only.
     if (status?.debridSettings?.enabled) return "torrentstream"
-    if (status?.settings?.library?.enableOnlinestream) return "onlinestream"
     return "library"
 }
 
@@ -30,7 +31,6 @@ export function defaultEntryView(
         if (source === "debridstream" && status?.debridSettings?.enabled) {
             return "torrentstream"
         }
-        if (source === "onlinestream" && status?.settings?.library?.enableOnlinestream) return "onlinestream"
     }
 
     return autoEntryView(status, hasLibrary)

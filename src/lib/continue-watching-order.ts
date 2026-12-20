@@ -9,7 +9,7 @@ import type { ContinueWatchingSorting } from "@/lib/theme-settings"
 // Pure (no react-native, no lodash) so the order of the Continue watching row and the hero
 // can be tested with node:test (tests/continue-watching-order.test.ts).
 
-export type ContinueWatchingSourceView = "library" | "torrentstream" | "onlinestream"
+export type ContinueWatchingSourceView = "library" | "torrentstream"
 
 export type ContinueWatchingItem = {
     episode: Anime_Episode

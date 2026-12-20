@@ -37,7 +37,6 @@ import { useIsServerConnected, useServerConnectionState, useServerLocalAnimeEntr
 import { usePlaybackCoordinator } from "@/lib/player"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { AnimeEntryTorrentStreamSection } from "./anime-entry-torrent-stream-section"
-import { AnimeEntryOnlinestreamSection } from "@/components/features/onlinestream/anime-entry-onlinestream-section"
 import { OfflineBanner } from "@/components/shared/offline-banner"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import { CenteredSpinner } from "@/components/shared/centered-spinner"
@@ -309,7 +308,6 @@ export function TVAnimeEntryScreen({
 
     // The stream tab streams through debrid only (the server's torrent streaming is parked).
     const hasTorrentStream = serverStatus?.debridSettings?.enabled && isConnected
-    const hasOnlineStream = serverStatus?.settings?.library?.enableOnlinestream && isConnected
     const hasServerLocal = !!serverLocalIdentity && !!serverLocalEntry && !isConnected
 
     const visibleTabs = React.useMemo(() => {
@@ -317,10 +315,9 @@ export function TVAnimeEntryScreen({
             !isOffline && { key: "library", label: "Library" },
             hasServerLocal && { key: "server-local", label: "On Server" },
             hasTorrentStream && { key: "torrentstream", label: "Torrents" },
-            hasOnlineStream && { key: "onlinestream", label: "Online" },
             { key: "info", label: "Details" },
         ].filter((tab): tab is { key: AnimeEntryView; label: string } => !!tab)
-    }, [hasOnlineStream, hasServerLocal, hasTorrentStream, isOffline])
+    }, [hasServerLocal, hasTorrentStream, isOffline])
 
     const franchise = useAnimeFranchise(entry.media, {
         enabled: isConnected && !!entry.media,
@@ -743,10 +740,6 @@ export function TVAnimeEntryScreen({
 
                     {activeView === "torrentstream" && (
                         <AnimeEntryTorrentStreamSection entry={entry} resumeRef={resumeRef} />
-                    )}
-
-                    {activeView === "onlinestream" && (
-                        <AnimeEntryOnlinestreamSection entry={entry} />
                     )}
 
                     {activeView === "info" && entry.media && (

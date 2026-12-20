@@ -130,7 +130,7 @@ before the library lists:
   one left (a stuck "preparing", an old status message), so it can't block the new
   start or show on its card; OK on it then opens the
   show to pick the episode or release by hand. With auto-select off, the show opens
-  on its release list. Library files and online streams still open the show and start
+  on its release list. Library files still open the show and start
   there. To open the show without playing, use the slide's *View details* button or
   its card in the *Currently watching* row.
 - **Progress bars on continue cards** (and the slide's *Resume* button and "Nm left")
@@ -514,6 +514,9 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     player keeps subtitles off for later episodes until a track is chosen again.
 - **Not available:** downloads and offline mode (as on the other TV builds), external
   players, picture-in-picture, audio delay.
+- **Online streaming is parked** (the anime page has no Online tab and Continue watching
+  never opens one, [src/parked/onlinestream](../src/parked/onlinestream/README.md)). The player
+  can still play an online source:
 - **Online streams** go through the Seanime server's proxy (`/api/v1/proxy`, the one the
   Seanime web player uses), video and subtitle files alike. A packaged webOS app can't
   send the `Referer` many hosts require, and most hosts don't answer its CORS requests;

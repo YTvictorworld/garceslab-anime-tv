@@ -14,7 +14,7 @@ import { router, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { Platform, Text, TouchableOpacity, View } from "react-native"
 
-const VALID_VIEWS = new Set<AnimeEntryView>(["library", "torrentstream", "onlinestream", "info", "downloaded", "server-local"])
+const VALID_VIEWS = new Set<AnimeEntryView>(["library", "torrentstream", "info", "downloaded", "server-local"])
 
 /**
  * The anime page's route content, phone and TV: loads the anime's entry (or the copy kept for

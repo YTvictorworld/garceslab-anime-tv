@@ -1,7 +1,7 @@
 # Unused features are parked: Nakama, manga, online streaming, downloads, offline mode (#122)
 
 Date: 2026-12
-Files: `src/parked/`, `src/api/hooks/nakama.hooks.ts`, `src/components/features/manga/`, `app/(app)/(tabs)/(manga)/`, `app/(app)/(tabs)/_layout.tsx`, `app/(app)/entry/manga/[id]/index.tsx`, `app/(app)/(media)/manga-reader.tsx`, `app/(app)/(media)/manga-downloads.tsx`, `app/(app)/(media)/manga-download-queue.tsx`, `src/hooks/use-manga-chapters.ts`, `src/hooks/use-manga-library-collection.ts`, `src/api/hooks/manga_download.hooks.ts`, `src/api/hooks/manga.hooks.ts`, `src/components/features/media/media-entry-card.tsx`, `src/components/features/media/media-entry-quick-info-sheet.tsx`, `src/lib/utils/filtering.ts`, `src/components/features/profile/mobile-profile-screen.tsx`, `src/components/shared/not-available-screen.tsx`, `docs/features/home-and-schedule.md`, `docs/architecture/overview.md`, `AGENTS.md`
+Files: `src/parked/`, `src/api/hooks/nakama.hooks.ts`, `src/components/features/manga/`, `app/(app)/(tabs)/(manga)/`, `app/(app)/(tabs)/_layout.tsx`, `app/(app)/entry/manga/[id]/index.tsx`, `app/(app)/(media)/manga-reader.tsx`, `app/(app)/(media)/manga-downloads.tsx`, `app/(app)/(media)/manga-download-queue.tsx`, `src/hooks/use-manga-chapters.ts`, `src/hooks/use-manga-library-collection.ts`, `src/api/hooks/manga_download.hooks.ts`, `src/api/hooks/manga.hooks.ts`, `src/components/features/media/media-entry-card.tsx`, `src/components/features/media/media-entry-quick-info-sheet.tsx`, `src/lib/utils/filtering.ts`, `src/components/features/profile/mobile-profile-screen.tsx`, `src/components/shared/not-available-screen.tsx`, `docs/features/home-and-schedule.md`, `src/components/features/onlinestream/`, `src/components/tv/tv-onlinestream-manual-match-drawer.tsx`, `src/components/tv/index.ts`, `src/api/hooks/onlinestream.hooks.ts`, `src/api/hooks/extensions.hooks.ts`, `src/features/anime-entry/presentation/tv-anime-entry-screen.tsx`, `src/components/features/media/anime-entry-screen.tsx`, `src/components/features/media/anime-entry-view-switcher.tsx`, `src/components/features/media/anime-entry-view-utils.ts`, `src/components/features/media/anime-entry-page.tsx`, `src/hooks/use-anime-library-collection.ts`, `src/lib/continue-watching-order.ts`, `src/features/home/domain/home-types.ts`, `src/features/home/presentation/tv-library-screen.tsx`, `src/lib/player/playback-coordinator.ts`, `src/features/player/application/playback-session.ts`, `src/features/player/contracts/hooks.ts`, `src/features/player/presentation/player-screen.tsx`, `webos/README.md`, `docs/features/seasons.md`, `docs/features/player-code.md`, `docs/architecture/overview.md`, `AGENTS.md`
 
 ## 2026-12 (parking, refactor step T-11)
 
@@ -17,3 +17,8 @@ TODO list and links to the old code (git tag `before-parking`, and the last comm
   are deleted; `src/parked/manga/`. Opening a manga title, which the phone still lists from
   AniList (My Lists, Discover, search), shows a "not available" screen
   (`src/components/shared/not-available-screen.tsx`).
+- **Online streaming**: the anime page's Online tab (TV and phone), its controller, the manual
+  match (phone sheet, TV drawer) and the server's online stream hooks are deleted;
+  `src/parked/onlinestream/`. The app behaves as with the server's online streaming setting
+  off: no Online tab (a request for it opens Library) and Continue watching never picks it. The
+  player can still play an online source; nothing starts one.

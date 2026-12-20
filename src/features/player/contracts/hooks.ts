@@ -2,7 +2,6 @@
 export {
     useCleanupPlaybackSession,
     useOpenKeptStream,
-    useStartOnlineStreamPlayback,
 } from "../application/playback-session"
 export { useCompletionSaveService } from "../application/use-completion-save-service"
 export { type EpisodeCompletionState, useContinuitySync } from "../application/use-continuity-sync"

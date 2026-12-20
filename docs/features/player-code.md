@@ -40,7 +40,7 @@ receives the server's data passes it in, so `npm run typecheck` checks that both
 
 | File | What it does |
 |---|---|
-| `playback-session.ts` | opens the player on a source or on the stream it kept (`useStartOnlineStreamPlayback`, `useOpenKeptStream`) and clears the session when the player route closes (`useCleanupPlaybackSession`) |
+| `playback-session.ts` | opens the player on the stream it kept (`useOpenKeptStream`) and clears the session when the player route closes (`useCleanupPlaybackSession`) |
 | `use-continuity-sync.ts` | `useContinuitySync`: while an episode plays, saves where it is (every 15 s, on pause, when the app goes to the background and on leaving), opens and ends the server's viewer session, and marks the episode watched when the rules of `domain/mark-watched.ts` say so (or when the user chose it with the eye) |
 | `use-completion-save-service.ts` | `useCompletionSaveService`, mounted once by the signed-in layout: sends the "watched" saves left from earlier |
 | `player-preferences.ts` | the player's settings on this device (subtitle and audio languages, sizes, seek steps, external player...), kept in the device storage, with `usePlayerPreferences` |
