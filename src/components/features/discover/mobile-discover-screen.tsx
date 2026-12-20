@@ -34,7 +34,7 @@ import Ionicons from "@expo/vector-icons/Ionicons"
 import { useIsFocused } from "expo-router"
 import { router } from "expo-router"
 import * as React from "react"
-import { ActivityIndicator, Platform, Pressable, Text, type ListViewToken, useWindowDimensions, View } from "react-native"
+import { ActivityIndicator, Pressable, Text, type ListViewToken, useWindowDimensions, View } from "react-native"
 import Animated, { useAnimatedScrollHandler, useSharedValue } from "react-native-reanimated"
 
 type DiscoverMode = "anime" | "manga"

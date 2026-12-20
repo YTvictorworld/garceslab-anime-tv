@@ -93,6 +93,19 @@ restores the earlier look). None of them uses blur or shadows on cards.
 
 ## Code and tests
 
+**The home screen** (the Anime tab) is its own feature, `src/features/home/` (refactor step T-10),
+used through `@/features/home`: the TV screen (`presentation/tv-library-screen.tsx`), the
+trending rules (`domain/tv-home-feed.ts`), its own copies of the server's anime, episode,
+Continue watching item and library list (`domain/home-types.ts`, which fit the server's both
+ways; `tests/home-types.test.ts`), the port to the watch history, the library with Continue
+watching and AniList's trending shows (`application/ports.ts`) and its implementation
+(`infrastructure/home-api.ts`, the same hooks as before), plugged in by
+`src/composition/providers/home-provider.tsx`. Its search button opens the search route,
+whose screen is `@/features/search`'s one search screen. The "On the server" row still reads
+the offline module (`src/lib/offline`), which T-11 parks. The route
+`app/(app)/(tabs)/(library)/index.tsx` only picks the TV screen or the phone's library
+(`src/components/features/anime/mobile-library-screen.tsx`, not built by CI).
+
 **Discover** is its own feature, `src/features/discover/` (refactor step T-10), used through
 `@/features/discover`: the TV screen (`presentation/tv-discover-screen.tsx`), the seasons of the
 "Top of" and "Best of" shelves (`domain/seasons.ts`), its own copy of the server's anime type
@@ -115,7 +128,7 @@ request as before), plugged in by `src/composition/providers/schedule-provider.t
 
 `src/components/tv/tv-hero-carousel.tsx`, `tv-continue-card.tsx`, `tv-episode-card.tsx`,
 `tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
-and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`,
+and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`, `tests/home-types.test.ts`,
 `tests/tv-upcoming-episodes.test.ts`, `tests/tv-continue-start.test.ts`,
 `tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/schedule-types.test.ts`, `tests/discover-types.test.ts`, `tests/tv-visual-flags.test.ts`,
 `tests/time-zone.test.ts`.

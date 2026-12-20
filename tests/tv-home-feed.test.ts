@@ -6,7 +6,7 @@ import {
     pickHomeTrending,
     pickTrendingHeroItems,
     trendingShelfIndex,
-} from "../src/components/tv/tv-home-feed.ts"
+} from "../src/features/home/domain/tv-home-feed.ts"
 
 type Media = { id: number; bannerImage?: string | null }
 

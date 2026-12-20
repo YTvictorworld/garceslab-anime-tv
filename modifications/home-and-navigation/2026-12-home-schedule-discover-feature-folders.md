@@ -1,7 +1,7 @@
 # Discover, Schedule and the home screen move into their feature folders (nothing changes for you) (#122)
 
 Date: 2026-12
-Files: `src/features/discover/`, `src/composition/providers/discover-provider.tsx`, `app/_layout.tsx`, `app/(app)/(tabs)/discover/index.tsx`, `app/(app)/(tabs)/discover/search.tsx`, `src/components/features/discover/discover-queries.ts`, `src/components/features/discover/mobile-discover-screen.tsx`, `src/components/tv/tv-discover-screen.tsx`, `tests/discover-types.test.ts`, `src/features/schedule/`, `src/composition/providers/schedule-provider.tsx`, `app/(app)/(tabs)/schedule/index.tsx`, `src/components/features/schedule/mobile-schedule-screen.tsx`, `src/components/tv/tv-schedule-screen.tsx`, `src/lib/tv/schedule-days.ts`, `tests/schedule-types.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/time-zone.test.ts`
+Files: `src/features/discover/`, `src/composition/providers/discover-provider.tsx`, `app/_layout.tsx`, `app/(app)/(tabs)/discover/index.tsx`, `app/(app)/(tabs)/discover/search.tsx`, `src/components/features/discover/discover-queries.ts`, `src/components/features/discover/mobile-discover-screen.tsx`, `src/components/tv/tv-discover-screen.tsx`, `tests/discover-types.test.ts`, `src/features/schedule/`, `src/composition/providers/schedule-provider.tsx`, `app/(app)/(tabs)/schedule/index.tsx`, `src/components/features/schedule/mobile-schedule-screen.tsx`, `src/components/tv/tv-schedule-screen.tsx`, `src/lib/tv/schedule-days.ts`, `tests/schedule-types.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/time-zone.test.ts`, `src/features/home/`, `src/composition/providers/home-provider.tsx`, `app/(app)/(tabs)/(library)/index.tsx`, `src/components/features/anime/mobile-library-screen.tsx`, `src/components/tv/tv-library-screen.tsx`, `src/components/tv/tv-home-feed.ts`, `tests/home-types.test.ts`, `tests/tv-home-feed.test.ts`, `tests/search-anime-tab.test.ts`
 
 ## 2026-12 (Discover, refactor step T-10)
 
@@ -31,4 +31,19 @@ Files: `src/features/discover/`, `src/composition/providers/discover-provider.ts
   (`tests/schedule-types.test.ts`).
 - **The route** only picks the TV screen or the phone's, which moves unchanged into
   `src/components/features/schedule/mobile-schedule-screen.tsx`.
+
+## 2026-12 (home screen, refactor step T-10)
+
+- **The TV's home screen** (`tv-library-screen.tsx`) moves with `git mv` from `src/components/tv/`
+  into `src/features/home/presentation/`, and its trending rules (`tv-home-feed.ts`) into `domain/`.
+- **A port** (`application/ports.ts`) for the watch history, the library with Continue watching
+  and AniList's trending shows, implemented by `infrastructure/home-api.ts` with the same hooks as
+  before and plugged in by `src/composition/providers/home-provider.tsx`.
+- **Own types** for the anime, episodes, Continue watching items and library lists that fit the
+  server's both ways (`tests/home-types.test.ts`); a list's anime drop missing entries with a typed
+  filter instead of a cast.
+- **The search button** still opens the search route, whose screen is `@/features/search`'s.
+- **The route** only picks the TV screen or the phone's library, which moves unchanged into
+  `src/components/features/anime/mobile-library-screen.tsx`.
+- Unused `Platform` imports removed from the three phone screens moved out of their routes.
 

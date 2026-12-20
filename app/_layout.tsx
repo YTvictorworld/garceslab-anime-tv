@@ -27,6 +27,7 @@ import { useTVFocusLogger } from "@/components/tv/tv-focus"
 import { DirectPlayProvider } from "@/composition/providers/direct-play-provider"
 import { DiscoverProvider } from "@/composition/providers/discover-provider"
 import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provider"
+import { HomeProvider } from "@/composition/providers/home-provider"
 import { MyListsProvider } from "@/composition/providers/my-lists-provider"
 import { PlayerProvider } from "@/composition/providers/player-provider"
 import { ProfilesProvider } from "@/composition/providers/profiles-provider"
@@ -162,15 +163,17 @@ export default function RootLayout() {
                                                             <StreamStartProvider>
                                                                 <DiscoverProvider>
                                                                     <ScheduleProvider>
-                                                                        <WebsocketProvider>
-                                                                            <ServerUrlWrapper>
-                                                                                {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                                                                {!isTVDev && <OtaUpdatePrompt />}
-                                                                                {!isTVDev && <AppReleaseUpdatePrompt />}
-                                                                                <Slot />
-                                                                                <PortalHost />
-                                                                            </ServerUrlWrapper>
-                                                                        </WebsocketProvider>
+                                                                        <HomeProvider>
+                                                                            <WebsocketProvider>
+                                                                                <ServerUrlWrapper>
+                                                                                    {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                                                                    {!isTVDev && <OtaUpdatePrompt />}
+                                                                                    {!isTVDev && <AppReleaseUpdatePrompt />}
+                                                                                    <Slot />
+                                                                                    <PortalHost />
+                                                                                </ServerUrlWrapper>
+                                                                            </WebsocketProvider>
+                                                                        </HomeProvider>
                                                                     </ScheduleProvider>
                                                                 </DiscoverProvider>
                                                             </StreamStartProvider>

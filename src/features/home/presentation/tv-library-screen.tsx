@@ -1,10 +1,7 @@
-import type { AL_BaseAnime, Anime_Episode, Continuity_WatchHistory } from "@/api/generated/types"
-import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { type AnimeEntryPlaybackIntent, animeEntryPlaybackIntentAtom, createAnimeEntryPlaybackIntent } from "@/atoms/anime-entry.atoms"
 import type { AnimeEntryView } from "@/components/features/media/anime-entry-view-switcher"
 import { defaultEntryView } from "@/components/features/media/anime-entry-view-utils"
 import { useServerStatus } from "@/atoms/server.atoms"
-import { useDiscoverTrendingAnime } from "@/components/features/discover/discover-queries"
 import {
     EPISODE_ROW_LAYOUT,
     ROW_OVERFLOW,
@@ -26,7 +23,7 @@ import {
     pickHomeTrending,
     pickTrendingHeroItems,
     trendingShelfIndex,
-} from "@/components/tv/tv-home-feed"
+} from "../domain/tv-home-feed.ts"
 import { useTVFocus } from "@/components/tv/tv-focus"
 import { SCRIM_SCROLL_THRESHOLD, TVNavScrim, useScrolledPast } from "@/components/tv/tv-nav-scrim"
 import type { TVMediaMeta } from "@/components/tv/tv-shelf"
@@ -36,13 +33,13 @@ import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
 import { toast } from "@/lib/utils/toast"
 import {
     type EpisodeProgressByMedia,
+    type WatchHistory,
     getSavedEpisodeMinutesLeft,
     getSavedEpisodePercent,
     getWatchHistoryResumePercent,
     useEpisodePositionsByMedia,
     WEB_TV_RESUME_RULE,
 } from "@/features/player"
-import { ContinueWatchingItem, useAnimeLibraryCollection } from "@/hooks/use-anime-library-collection"
 import { getContinueWatchingSpoilerActive, getEpisodeSpoilerState, getSpoilerSafeAnimeImage } from "@/lib/anime-spoilers"
 import { Ionicons } from "@/lib/icons/Ionicons"
 import { cleanHtml, mediaTitle } from "@/lib/media-metadata"
@@ -51,21 +48,23 @@ import { router, useFocusEffect, useIsFocused } from "expo-router"
 import { useAtomValue, useSetAtom } from "jotai"
 import * as React from "react"
 import { Animated, BackHandler, FlatList, Platform, Pressable, ScrollView, Text, TVFocusGuideView, View } from "react-native"
+import { useHomePorts } from "../application/ports-context"
+import { type HomeAnime, type HomeContinueItem, listMedia } from "../domain/home-types.ts"
 
 type Shelf = {
     key: string
     title: string
-    media: AL_BaseAnime[]
+    media: HomeAnime[]
     badgeById?: ReadonlyMap<number, string>
     metaById?: ReadonlyMap<number, TVMediaMeta>
     hideLibraryBadge?: boolean
     hideProgress?: boolean
     showAudienceScore?: boolean
-    onMediaPress?: (media: AL_BaseAnime) => void
+    onMediaPress?: (media: HomeAnime) => void
 }
 
-const NO_TRENDING: HomeTrendingItem<AL_BaseAnime>[] = []
-const NO_UPCOMING: UpcomingEpisode<AL_BaseAnime>[] = []
+const NO_TRENDING: HomeTrendingItem<HomeAnime>[] = []
+const NO_UPCOMING: UpcomingEpisode<HomeAnime>[] = []
 
 /**
  * webOS: continue watching plays the episode straight away instead of opening
@@ -83,7 +82,7 @@ const FAILED_SHOWN_MS = 15_000
  * playing the card resumes (from 10 s in to 90 %, see WEB_TV_RESUME_RULE);
  * elsewhere as before (5 % to 90 %). A watched episode has no bar.
  */
-function continuePercent(history: Continuity_WatchHistory | undefined, positions: EpisodeProgressByMedia | undefined, mediaId: number, episode: Anime_Episode) {
+function continuePercent(history: WatchHistory | undefined, positions: EpisodeProgressByMedia | undefined, mediaId: number, episode: { episodeNumber: number; progressNumber: number }) {
     return CONTINUE_PLAYS
         ? getWatchHistoryResumePercent(history, { mediaId, episodeNumber: episode.episodeNumber }, WEB_TV_RESUME_RULE, positions?.[mediaId])
         : getSavedEpisodePercent(history, { mediaId, episodeNumber: episode.progressNumber }, positions?.[mediaId])
@@ -95,8 +94,8 @@ type StreamStart =
 
 /** A row of episodes to continue, then the next episodes of shows the user is caught up with (webOS). */
 type ContinueRowItem =
-    | { kind: "continue"; item: ContinueWatchingItem }
-    | { kind: "upcoming"; item: UpcomingEpisode<AL_BaseAnime> }
+    | { kind: "continue"; item: HomeContinueItem }
+    | { kind: "upcoming"; item: UpcomingEpisode<HomeAnime> }
 
 /**
  * The library's search button, left of the nav bar and as tall as it: it
@@ -162,12 +161,13 @@ const LABELS: Record<string, string> = {
 }
 
 export function TVLibraryScreen() {
+    const home = useHomePorts()
     const serverStatus = useServerStatus()
     const isConnected = useIsServerConnected()
     const isFocused = useIsFocused()
     const setPlaybackIntent = useSetAtom(animeEntryPlaybackIntentAtom)
     const localRecords = useServerLocalAnimeRecords()
-    const { data: watchHistory } = useGetContinuityWatchHistory()
+    const watchHistory = home.useWatchHistory()
     // webOS: the nav scrim fades in past the top (a CSS transition, see useScrolledPast).
     const [scrolled, onWebScroll] = useScrolledPast(SCRIM_SCROLL_THRESHOLD)
     const {
@@ -176,7 +176,7 @@ export function TVLibraryScreen() {
         isLoading,
         refetch,
         hasNonLocalEpisodes,
-    } = useAnimeLibraryCollection()
+    } = home.useLibrary()
     // Each episode's own saved position, for the cards' bars (one request for the row).
     const continueMediaIds = React.useMemo(() => continueWatchingList
         .map(item => item.episode.baseAnime?.id)
@@ -188,7 +188,7 @@ export function TVLibraryScreen() {
     // It runs on every launch: when AniList fails, the trending slides and row are
     // just left out, without an error toast.
     const showTrending = Platform.OS === "web" && isConnected
-    const trending = useDiscoverTrendingAnime(showTrending, undefined, { muteError: true })
+    const trending = home.useTrendingAnime(showTrending)
     const hideScore = serverStatus?.settings?.anilist?.hideAudienceScore ?? false
     const trendingItems = React.useMemo(() => {
         if (!showTrending) return NO_TRENDING
@@ -196,10 +196,10 @@ export function TVLibraryScreen() {
             .map(item => item.episode.baseAnime?.id)
             .filter((id): id is number => typeof id === "number")
         return pickHomeTrending(
-            trending.data?.Page?.media as (AL_BaseAnime | null)[] | undefined,
+            trending.media,
             homeTrendingSkipIds(continueIds, libraryCollectionList),
         )
-    }, [continueWatchingList, libraryCollectionList, showTrending, trending.data?.Page?.media])
+    }, [continueWatchingList, libraryCollectionList, showTrending, trending.media])
     const trendingMedia = React.useMemo(() => trendingItems.map(item => item.media), [trendingItems])
 
     // webOS: the show page's code runs the first time it is required, which
@@ -223,7 +223,7 @@ export function TVLibraryScreen() {
         const items: Shelf[] = []
 
         for (const list of libraryCollectionList) {
-            const media = list?.entries?.map(entry => entry.media).filter(Boolean) as AL_BaseAnime[] ?? []
+            const media = list ? listMedia(list) : []
             if (!list?.type || media.length === 0) continue
             items.push({
                 key: list.type,
@@ -233,7 +233,7 @@ export function TVLibraryScreen() {
             })
         }
 
-        const localMedia: AL_BaseAnime[] = []
+        const localMedia: HomeAnime[] = []
         const localBadges = new Map<number, string>()
         const localMeta = new Map<number, TVMediaMeta>()
         for (const record of localRecords) {
@@ -369,7 +369,7 @@ export function TVLibraryScreen() {
     // A string, so the handlers below don't change on every server status refetch.
     const streamView = defaultEntryView(serverStatus, false)
 
-    const openContinue = React.useCallback((item: ContinueWatchingItem) => {
+    const openContinue = React.useCallback((item: HomeContinueItem) => {
         const episode = item.episode
         const mediaId = episode.baseAnime?.id
         if (!mediaId) return
@@ -398,7 +398,7 @@ export function TVLibraryScreen() {
         ...upcoming.map(item => ({ kind: "upcoming" as const, item })),
     ], [continueWatchingList, upcoming])
 
-    const pressUpcoming = React.useCallback((item: UpcomingEpisode<AL_BaseAnime>, aired: boolean) => {
+    const pressUpcoming = React.useCallback((item: UpcomingEpisode<HomeAnime>, aired: boolean) => {
         // Not out yet: the show's page, where the next episode isn't listed yet either.
         if (!aired) {
             if (streamStartRef.current?.phase === "starting") {
@@ -469,7 +469,7 @@ export function TVLibraryScreen() {
 
         return trendingSlides.length > 0 ? [...continueItems, ...trendingSlides] : continueItems
     }, [continueWatchingList, hideScore, openContinue, openMedia, serverStatus, startCardStatus, trendingItems, watchHistory, episodePositions])
-    const heroLoading = isLoading || (showTrending && continueWatchingList.length === 0 && trending.isLoading)
+    const heroLoading = isLoading || (showTrending && continueWatchingList.length === 0 && trending.status.isLoading)
 
     const renderContinue = React.useCallback(({ item: row, index }: { item: ContinueRowItem; index: number }) => {
         const mediaId = row.kind === "upcoming" ? row.item.media.id : row.item.episode.baseAnime?.id
@@ -498,7 +498,7 @@ export function TVLibraryScreen() {
 
     if (!shelves.length && !continueRow.length) {
         // webOS: trending is still loading and will fill the screen.
-        if (showTrending && trending.isLoading) {
+        if (showTrending && trending.status.isLoading) {
             return <TVPageSkeleton hero />
         }
 

@@ -56,7 +56,7 @@ list (credits or 85 %, see [episode progress](episode-progress.md)) is separate 
   root).
 - Server requests: `src/features/player/infrastructure/episode-progress-api.ts`; the batches and
   the older-server check in `episode-progress-request.ts`.
-- Used by `src/components/tv/tv-library-screen.tsx` (row and hero),
+- Used by `src/features/home/presentation/tv-library-screen.tsx` (row and hero),
   `src/components/tv/tv-anime-entry-screen.tsx`, `src/features/player/presentation/player-screen.tsx`
   and `src/lib/player/web-playback-plan.web.ts` (webOS direct play and library files start at
   the resume point).
