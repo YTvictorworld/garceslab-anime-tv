@@ -1,14 +1,9 @@
-import { getClientIdentity } from "@/api/client/client-identity"
-import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
-import { useUpdateContinuityWatchHistoryItem } from "@/api/hooks/continuity.hooks"
-import { usePlaybackCancelManualTracking, usePlaybackStartManualTracking } from "@/api/hooks/playback_manager.hooks"
 import { useIsServerConnected } from "@/lib/offline"
+import type { MobilePlaybackSource, PlayerState } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
 import React from "react"
-import { AppState, type AppStateStatus } from "react-native"
-import { flushCompletionSaves, getCompletionSaveQueue, saveEpisodeCompletion } from "./completion-save"
-import { autoCompletionDue, completionLogReason, type UserWatchedChoice } from "@/features/player"
-import type { MobilePlaybackSource, PlayerState } from "./types"
+import { autoCompletionDue, completionLogReason, type UserWatchedChoice } from "../domain/mark-watched.ts"
+import { usePlayerPorts } from "./ports-context.ts"
 
 const log = logger("continuity-sync")
 
@@ -28,10 +23,21 @@ export function useContinuitySync(
     endingStart?: number | null,
 ) {
     const isConnected = useIsServerConnected()
-    const { mutate: updateContinuity } = useUpdateContinuityWatchHistoryItem()
-    const { mutate: updateAnimeProgress } = useUpdateAnimeEntryProgress(source?.mediaId, source?.episodeNumber ?? 0, false)
-    const { mutate: startManualTracking } = usePlaybackStartManualTracking()
-    const { mutate: cancelManualTracking } = usePlaybackCancelManualTracking({})
+    const {
+        clientId,
+        flushCompletionSaves,
+        getCompletionSaveQueue,
+        saveEpisodeCompletion,
+        subscribeAppState,
+        useEndViewerSession,
+        useSaveEpisodeProgress,
+        useSaveWatchHistory,
+        useStartViewerSession,
+    } = usePlayerPorts()
+    const updateContinuity = useSaveWatchHistory()
+    const updateAnimeProgress = useSaveEpisodeProgress(source?.mediaId, source?.episodeNumber ?? 0)
+    const startManualTracking = useStartViewerSession()
+    const cancelManualTracking = useEndViewerSession()
 
     // Requested once per episode; the queue retries it until the server confirms it.
     const hasRequestedCompletion = React.useRef(false)
@@ -69,7 +75,7 @@ export function useContinuitySync(
         startManualTracking({
             mediaId,
             episodeNumber,
-            clientId: getClientIdentity().clientId,
+            clientId: clientId(),
         })
 
         return () => {
@@ -115,15 +121,14 @@ export function useContinuitySync(
 
     // Flush on app background
     React.useEffect(() => {
-        const handleAppState = (nextState: AppStateStatus) => {
+        const handleAppState = (nextState: string) => {
             if (nextState === "background" || nextState === "inactive") {
                 flushContinuity()
                 flushCompletionSaves("app background")
             }
         }
 
-        const sub = AppState.addEventListener("change", handleAppState)
-        return () => sub.remove()
+        return subscribeAppState(handleAppState)
     }, [flushContinuity])
 
     // Flush on unmount

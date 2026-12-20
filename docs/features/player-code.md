@@ -41,6 +41,8 @@ receives the server's data passes it in, so `npm run typecheck` checks that both
 | File | What it does |
 |---|---|
 | `playback-session.ts` | opens the player on a source or on the stream it kept (`useStartOnlineStreamPlayback`, `useOpenKeptStream`) and clears the session when the player route closes (`useCleanupPlaybackSession`) |
+| `use-continuity-sync.ts` | `useContinuitySync`: while an episode plays, saves where it is (every 15 s, on pause, when the app goes to the background and on leaving), opens and ends the server's viewer session, and marks the episode watched when the rules of `domain/mark-watched.ts` say so (or when the user chose it with the eye) |
+| `use-completion-save-service.ts` | `useCompletionSaveService`, mounted once by the signed-in layout: sends the "watched" saves left from earlier |
 | `use-player-events.ts` | `usePlayerEventListener`, mounted once by the signed-in layout: runs the port's server events |
 | `ports.ts`, `ports-context.ts` | what the player needs from outside (`PlayerPorts`) and the feature's context that holds it |
 
@@ -53,7 +55,8 @@ hooks.
 | File | What it does |
 |---|---|
 | `session.ts` | the server's playback and stream events over the WebSocket: stream loading steps, direct stream ready or failed, the torrent stats, opening the player (or an external player) |
-| `player-api.ts` | the port's implementation (`playerApi`) |
+| `completion-save.ts` | the queue of "watched" saves wired to the device storage, the server and the profile session, and the service that sends what is left |
+| `player-api.ts` | the port's implementation (`playerApi`): the server's own hooks for the watch history, the list progress and the viewer session, this TV's client id, the app state, and the completion saves |
 
 `src/composition/providers/player-provider.tsx` puts `playerApi` in the feature's context; the
 app mounts it in `app/_layout.tsx`.

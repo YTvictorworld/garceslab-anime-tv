@@ -46,7 +46,6 @@ export type {
 } from "./session-state"
 
 export { useMpvPlayer } from "./use-mpv-player"
-export { useContinuitySync } from "./use-continuity-sync"
 export { usePlaybackCoordinator } from "./playback-coordinator"
 export {
     usePlayerPreferences,

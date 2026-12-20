@@ -19,7 +19,7 @@ reaches **the start of its ending credits or 85 % of its runtime, whichever come
   the anime page) or "Mark as watched and continue".
 
 Rules: `completionPoint`, `hasReachedCompletion` and `autoCompletionDue` in
-`src/features/player/domain/mark-watched.ts`; the save: `src/lib/player/use-continuity-sync.ts`. The debug
+`src/features/player/domain/mark-watched.ts`; the save: `src/features/player/application/use-continuity-sync.ts`. The debug
 log says which point fired: `Episode completed (credits reached at 1100 s (78%))` or
 `Episode completed (85% reached at 1204 s)`.
 
