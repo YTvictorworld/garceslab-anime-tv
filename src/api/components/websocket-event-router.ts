@@ -113,6 +113,8 @@ const autoDownloaderRefreshKeys = [
 
 const playbackProgressRefreshKeys = [
     API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key,
+    API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.key,
+    API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.key,
 ] as const
 
 const chapterDownloadRefreshKeys = [

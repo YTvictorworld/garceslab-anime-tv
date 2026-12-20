@@ -14,6 +14,9 @@ export function useUpdateContinuityWatchHistoryItem() {
         mutationKey: [API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.key],
         onSuccess: async () => {
             await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] })
+            // Garceslab Anime: the same save writes the episode's own position (TV #122).
+            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.key] })
+            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.key] })
         },
     })
 }

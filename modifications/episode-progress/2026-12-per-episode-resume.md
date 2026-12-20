@@ -1,0 +1,22 @@
+# Each episode resumes from its own position, also after opening another episode of the show (#122)
+
+Date: 2026-12
+Files: `src/features/player/domain/resume-position.ts`, `src/features/player/application/ports.ts`, `src/features/player/application/use-episode-positions.ts`, `src/features/player/infrastructure/episode-progress-api.ts`, `src/features/player/infrastructure/episode-progress-request.ts`, `src/features/player/infrastructure/player-api.ts`, `src/features/player/contracts/index.ts`, `src/features/player/contracts/hooks.ts`, `src/features/player/presentation/player-screen.tsx`, `src/lib/player/web-playback-plan.web.ts`, `src/components/tv/tv-library-screen.tsx`, `src/components/tv/tv-anime-entry-screen.tsx`, `src/api/hooks/continuity.hooks.ts`, `src/api/components/websocket-event-router.ts`, `src/api/components/use-resync-on-reconnect.ts`, `src/api/generated`, `tests/episode-resume-positions.test.ts`
+
+## 2026-12 (per-episode resume position, item 3b of #122)
+
+- **The episode's own position** (`resume-position.ts`): the Continue watching cards and hero,
+  the anime page's episode list and the player read the position saved for that episode (the
+  server's `GET /api/v1/continuity/episodes`, server #360) and fall back to the show's single
+  watch history row when there is none, or when the server is older and answers 404. Before,
+  opening episode 5 for a few seconds replaced episode 6's position, so its card lost the bar and
+  started from the beginning.
+- **Watched:** an episode the server marked `completed`, or left at 90 % or more, has no bar and
+  starts from the beginning. The other thresholds (10 s / 2 % to resume, 5 % for the anime page's
+  bar) are unchanged.
+- **Requests** (`episode-progress-api.ts`): one request for the whole Continue watching row (up
+  to 100 shows per request), which also fills each show's answer for the player; one per anime
+  page. They are read again with the watch history (a saved position, the server's progress
+  events, a reconnection).
+- **API types** for the two routes (`src/api/generated`).
+- Tests in `tests/episode-resume-positions.test.ts`; doc in `docs/features/episode-resume.md`.

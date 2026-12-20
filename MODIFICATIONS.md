@@ -68,6 +68,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### episode-progress
 
+- 2026-12 · [Each episode resumes from its own position, also after opening another episode of the show (#122)](modifications/episode-progress/2026-12-per-episode-resume.md)
 - 2026-11 · [Marking episodes as watched (#51)](modifications/episode-progress/2026-11-marking-episodes-watched.md)
 - 2026-11 · [Watched saves retried until the server confirms them (#48)](modifications/episode-progress/2026-11-retried-watched-saves.md)
 

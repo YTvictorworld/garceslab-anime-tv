@@ -10,7 +10,8 @@ import type {
     AL_AnimeDetailsById_Media_Relations_Edges,
     AL_BaseAnime,
 } from "@/api/generated/types"
-import { getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import { getSavedEpisodePercent, useEpisodePositions } from "@/features/player"
 import { episodeTagFor, useEpisodeTags } from "@/features/episode-tags"
 import { tvReturnFocusAtom, tvSeasonsFocusAtom } from "@/atoms/anime-entry.atoms"
 import { type FranchiseEntry, TVSeasonsRow, useAnimeFranchise } from "@/features/seasons"
@@ -86,6 +87,8 @@ export function TVAnimeEntryScreen({
     const serverLocalIdentity = useServerLocalIdentity()
     const serverLocalEntry = useServerLocalAnimeEntry(entry.mediaId)
     const { data: watchHistory } = useGetContinuityWatchHistory()
+    // Each episode's own saved position (the watch history's when the server is older).
+    const episodePositions = useEpisodePositions(entry.mediaId)
     const episodeTags = useEpisodeTags(entry.mediaId)
     const [localView, setLocalView] = React.useState<AnimeEntryView>(() => tvEntryView(initialView))
     const [editOpen, setEditOpen] = React.useState(false)
@@ -224,7 +227,7 @@ export function TVAnimeEntryScreen({
                 ? `Episode ${item.episodeNumber}`
                 : item.episodeTitle || `Episode ${item.episodeNumber}`,
             subtitle: spoiler.hideTitle ? undefined : item.localFile?.name,
-            progressPercent: getEpisodePercentageComplete(watchHistory, entry.mediaId, item.progressNumber),
+            progressPercent: getSavedEpisodePercent(watchHistory, { mediaId: entry.mediaId, episodeNumber: item.progressNumber }, episodePositions),
             completed,
             filler: item.episodeMetadata?.isFiller,
             // Specials and NCs have their own numbering: only main episodes get a tag.
@@ -238,7 +241,7 @@ export function TVAnimeEntryScreen({
                 ? { mediaId: entry.mediaId, episodeNumber: item.progressNumber, progress: watchedProgress, totalEpisodes: entry.media?.episodes }
                 : undefined,
         }
-    }, [entry.media?.bannerImage, entry.media?.coverImage?.large, entry.media?.episodes, entry.media?.isAdult, entry.mediaId, episodeTags, progress, serverStatus, watchHistory])
+    }, [entry.media?.bannerImage, entry.media?.coverImage?.large, entry.media?.episodes, entry.media?.isAdult, entry.mediaId, episodeTags, episodePositions, progress, serverStatus, watchHistory])
 
     const renderEpisode = React.useCallback((item: Anime_Episode, index: number) => {
         const props = cardProps(item)

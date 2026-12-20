@@ -1,0 +1,63 @@
+# Resume position of each episode
+<!-- summary: Every episode resumes from its own saved position (Continue watching cards and hero, the anime page, the player), with the server's per-episode route and the watch history as the fallback for older servers; the progress bar and "watched" rules -->
+
+Every episode keeps **its own** saved position. Opening another episode of the same show no
+longer hides where you left the one before: the Continue watching card, the home hero, the
+anime page's episode list and the player all use the episode's own position.
+
+Example (a real case): episode 6 left at 11:13 of 23:18 (673 of 1398 s), then episode 5 opened
+for 30 seconds. Before, the episode 6 card lost its bar and started from the beginning, because
+the server's watch history keeps one position per show and it now pointed at episode 5. Now the
+episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 resumes at 0:30.
+
+## Where the positions come from
+
+| Server | What the TV uses |
+|---|---|
+| With the per-episode route (`GET /api/v1/continuity/episodes`, server #360) | The episode's own row; when the server has none for that episode (a position saved before it kept one per episode), the show's watch history if it is for that episode |
+| Older server (the route answers 404 or "not found") | The show's watch history, exactly as before |
+| Watch continuity off in the server settings | Nothing (both answers are empty), as before |
+
+- **Continue watching** (the row and the hero) asks for all its shows in **one request**
+  (`?mediaIds=1,2,3`, at most 100 shows per request; more are split). Each show's answer also
+  fills the per-show answer, so the player opened from a card has the position at once.
+- **The anime page** and **the player** ask for the show's episodes
+  (`/api/v1/continuity/episodes/{mediaId}`).
+- An older server's 404 is not an error for the viewer: no message, no retries, and the watch
+  history is used. Other errors are not shown either; the watch history is used meanwhile.
+- The positions are read again when the player saves a position (every 15 s, pause, leaving),
+  when the server says a server-side player saved one, and after the connection comes back.
+
+## The rules
+
+| | Rule |
+|---|---|
+| **Watched** | The server marked the episode `completed`, or it was left at **90 %** or more. A watched episode has **no progress bar** and plays **from the beginning**. `completed` stays set when an episode is watched again from the start, so a rewatch left halfway also starts from the beginning next time. |
+| **Resume point** (player) | webOS: from **10 s** in, up to 90 %. Phones, Android TV and tvOS: from **2 %**, up to 90 %. Otherwise from the beginning. Unchanged. |
+| **Continue watching bar** (webOS) | Shown exactly when playing the card resumes (the resume point above, at least 1 % wide), so the bar and *Resume* always agree. Unchanged. |
+| **Anime page bar** (and Continue watching off webOS) | From **5 %** to 90 %. Unchanged. |
+| **"N m left"** (hero) | From the same saved position. |
+
+These keep the thresholds the TV already had; only the position they read changed. The 90 %
+matches the server's `completed` flag and the resume rules. Marking an episode watched in the
+list (credits or 85 %, see [episode progress](episode-progress.md)) is separate and unchanged.
+
+## Code and tests
+
+- Rules: `src/features/player/domain/resume-position.ts` (`getSavedEpisodePosition`,
+  `getWatchHistoryResumePosition`, `getWatchHistoryResumePercent`, `getSavedEpisodePercent`,
+  `getSavedEpisodeMinutesLeft`; the existing functions keep their names and take the episode
+  list as an optional last argument).
+- Port: `useEpisodeProgress` and `useEpisodeProgressByMedia` in
+  `src/features/player/application/ports.ts`; hooks `useEpisodePositions` and
+  `useEpisodePositionsByMedia` (`application/use-episode-positions.ts`, exported by the player's
+  root).
+- Server requests: `src/features/player/infrastructure/episode-progress-api.ts`; the batches and
+  the older-server check in `episode-progress-request.ts`.
+- Used by `src/components/tv/tv-library-screen.tsx` (row and hero),
+  `src/components/tv/tv-anime-entry-screen.tsx`, `src/features/player/presentation/player-screen.tsx`
+  and `src/lib/player/web-playback-plan.web.ts` (webOS direct play and library files start at
+  the resume point).
+- Tests: `tests/episode-resume-positions.test.ts` (profile 3's case, the older server, the
+  fallback, watched, the display rules, the batches and the 404 check);
+  `tests/resume-position.test.ts` (the watch-history rules, unchanged).

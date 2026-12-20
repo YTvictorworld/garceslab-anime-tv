@@ -40,9 +40,17 @@ export { proxiedUrl } from "../domain/online-proxy.ts"
 export { createPlayerPrefsSync, type TVPlayerPrefs } from "../domain/player-prefs-sync.ts"
 export {
     DEFAULT_RESUME_RULE,
+    type EpisodePositions,
+    type EpisodeProgress,
+    type EpisodeProgressByMedia,
+    getSavedEpisodeMinutesLeft,
+    getSavedEpisodePercent,
+    getSavedEpisodePosition,
     getWatchHistoryResumePercent,
     getWatchHistoryResumePosition,
     type ResumeRule,
+    type SavedEpisodePosition,
+    WATCHED_RATIO,
     WEB_TV_RESUME_RULE,
     type WatchHistory,
     type WatchHistoryItem,

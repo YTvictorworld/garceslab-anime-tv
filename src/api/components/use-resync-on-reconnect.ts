@@ -18,6 +18,8 @@ export const RESYNC_QUERY_KEYS: readonly string[] = [
     API_ENDPOINTS.ANIME_COLLECTION.GetLibraryCollection.key,
     API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key,
     API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistoryItem.key,
+    API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.key,
+    API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.key,
     API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key,
     API_ENDPOINTS.ANIME.GetAnimeEpisodeCollection.key,
     API_ENDPOINTS.ANIME_ENTRIES.GetUpcomingEpisodes.key,

@@ -14,6 +14,33 @@ export type WatchHistoryItem = {
 export type WatchHistory = Record<number, WatchHistoryItem>
 
 /**
+ * The saved position of one episode, as the server's per-episode route
+ * answers it (the player's own copy of the server's Continuity_EpisodeProgress).
+ * Unlike the watch history, which keeps only the last episode opened of a
+ * series, every episode keeps its own row.
+ */
+export type EpisodeProgress = {
+    episodeNumber: number
+    positionSec: number
+    /** Seconds; 0 when the player didn't know it. */
+    duration: number
+    /** Watched to 90 % once; it stays true when the episode is watched again from the start. */
+    completed: boolean
+    /** Unix seconds. */
+    updatedAt: number
+}
+
+/** The per-episode positions by media id (the server's Continuity_EpisodeProgressByMedia). */
+export type EpisodeProgressByMedia = Record<number, EpisodeProgress[]>
+
+/**
+ * A series' per-episode positions: its list, or `null`/`undefined` when the
+ * server has none to give (an older server without the route, or not asked
+ * yet). Either way the watch history is used instead.
+ */
+export type EpisodePositions = readonly EpisodeProgress[] | null | undefined
+
+/**
  * When an episode resumes: from `minSeconds` (or `minRatio` of the episode)
  * in, and before `maxRatio`. Earlier or later, it starts from the beginning.
  */
@@ -25,22 +52,66 @@ export const DEFAULT_RESUME_RULE: ResumeRule = { minRatio: 0.02, maxRatio: 0.9 }
 export const WEB_TV_RESUME_RULE: ResumeRule = { minSeconds: 10, maxRatio: 0.9 }
 
 /**
- * Where "continue watching" picks up an episode: the watch history's
- * position when it is for this episode and within `rule`; otherwise null
- * (start from the beginning).
+ * From this far into an episode it counts as watched: no progress bar, and
+ * playing it starts from the beginning. The same 90 % as the server's
+ * `completed` flag and the resume rules' `maxRatio`.
+ */
+export const WATCHED_RATIO = 0.9
+
+/** The episode's saved position, and whether it counts as watched. */
+export type SavedEpisodePosition = { positionSec: number; duration: number; watched: boolean }
+
+/**
+ * Where an episode was left: its own row when the server gave one, otherwise
+ * the series' watch history when that is for this episode (an older server
+ * without the per-episode route, or a position saved before the server kept
+ * one per episode). null when nothing was saved for it.
+ *
+ * An episode counts as watched when the server marked it `completed` (even
+ * if it is being watched again from the start) or when it was left at 90 %
+ * or more.
+ */
+export function getSavedEpisodePosition(
+    watchHistory: WatchHistory | null | undefined,
+    source: { mediaId: number; episodeNumber: number },
+    episodes?: EpisodePositions,
+): SavedEpisodePosition | null {
+    const row = episodes?.find(item => item.episodeNumber === source.episodeNumber)
+    if (row) {
+        return {
+            positionSec: row.positionSec,
+            duration: row.duration,
+            watched: row.completed || reachedWatched(row.positionSec, row.duration),
+        }
+    }
+    const item = watchHistory?.[source.mediaId]
+    if (!item || item.episodeNumber !== source.episodeNumber) return null
+    return { positionSec: item.currentTime, duration: item.duration, watched: reachedWatched(item.currentTime, item.duration) }
+}
+
+function reachedWatched(positionSec: number, duration: number): boolean {
+    return duration > 0 && positionSec / duration >= WATCHED_RATIO
+}
+
+/**
+ * Where "continue watching" picks up an episode: its saved position (see
+ * getSavedEpisodePosition: its own row first, then the watch history) when
+ * it is within `rule` and the episode isn't watched; otherwise null (start
+ * from the beginning).
  */
 export function getWatchHistoryResumePosition(
     watchHistory: WatchHistory | null | undefined,
     source: { mediaId: number; episodeNumber: number },
     rule: ResumeRule = DEFAULT_RESUME_RULE,
+    episodes?: EpisodePositions,
 ): number | null {
-    const item = watchHistory?.[source.mediaId]
-    if (!item || item.episodeNumber !== source.episodeNumber || !(item.duration > 0)) return null
-    const ratio = item.currentTime / item.duration
+    const saved = getSavedEpisodePosition(watchHistory, source, episodes)
+    if (!saved || saved.watched || !(saved.duration > 0)) return null
+    const ratio = saved.positionSec / saved.duration
     if (ratio >= rule.maxRatio) return null
-    if (rule.minSeconds !== undefined && item.currentTime < rule.minSeconds) return null
+    if (rule.minSeconds !== undefined && saved.positionSec < rule.minSeconds) return null
     if (rule.minRatio !== undefined && ratio < rule.minRatio) return null
-    return item.currentTime
+    return saved.positionSec
 }
 
 /**
@@ -52,9 +123,38 @@ export function getWatchHistoryResumePercent(
     watchHistory: WatchHistory | null | undefined,
     source: { mediaId: number; episodeNumber: number },
     rule: ResumeRule = DEFAULT_RESUME_RULE,
+    episodes?: EpisodePositions,
 ): number {
-    const position = getWatchHistoryResumePosition(watchHistory, source, rule)
-    const duration = watchHistory?.[source.mediaId]?.duration ?? 0
+    const position = getWatchHistoryResumePosition(watchHistory, source, rule, episodes)
+    const duration = getSavedEpisodePosition(watchHistory, source, episodes)?.duration ?? 0
     if (position === null || duration <= 0) return 0
     return Math.max(1, Math.round((position / duration) * 100))
+}
+
+/**
+ * The progress bar of an episode card where it doesn't decide the resume
+ * (the anime page's episode list, and Continue watching off webOS): the
+ * saved position in percent, hidden (0) under 5 % and for a watched episode.
+ */
+export function getSavedEpisodePercent(
+    watchHistory: WatchHistory | null | undefined,
+    source: { mediaId: number; episodeNumber: number },
+    episodes?: EpisodePositions,
+): number {
+    const saved = getSavedEpisodePosition(watchHistory, source, episodes)
+    if (!saved || saved.watched || !saved.positionSec || !(saved.duration > 0)) return 0
+    const percent = Math.round((saved.positionSec / saved.duration) * 100)
+    if (percent > 90 || percent < 5) return 0
+    return percent
+}
+
+/** Whole minutes left from the saved position to the end, or 0 without one. */
+export function getSavedEpisodeMinutesLeft(
+    watchHistory: WatchHistory | null | undefined,
+    source: { mediaId: number; episodeNumber: number },
+    episodes?: EpisodePositions,
+): number {
+    const saved = getSavedEpisodePosition(watchHistory, source, episodes)
+    if (!saved || !saved.positionSec || !(saved.duration > 0)) return 0
+    return Math.round((saved.duration - saved.positionSec) / 60)
 }

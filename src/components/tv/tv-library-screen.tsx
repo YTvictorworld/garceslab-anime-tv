@@ -1,5 +1,5 @@
 import type { AL_BaseAnime, Anime_Episode, Continuity_WatchHistory } from "@/api/generated/types"
-import { getEpisodeMinutesRemaining, getEpisodePercentageComplete, useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { type AnimeEntryPlaybackIntent, animeEntryPlaybackIntentAtom, createAnimeEntryPlaybackIntent } from "@/atoms/anime-entry.atoms"
 import type { AnimeEntryView } from "@/components/features/media/anime-entry-view-switcher"
 import { defaultEntryView } from "@/components/features/media/anime-entry-view-utils"
@@ -34,7 +34,14 @@ import { pickUpcomingEpisodes, type UpcomingEpisode } from "@/components/tv/tv-u
 import { type ContinueStartResult, TVContinueStreamStarter, useStreamStartStatus } from "@/components/tv/tv-continue-stream-starter"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
 import { toast } from "@/lib/utils/toast"
-import { getWatchHistoryResumePercent, WEB_TV_RESUME_RULE } from "@/features/player"
+import {
+    type EpisodeProgressByMedia,
+    getSavedEpisodeMinutesLeft,
+    getSavedEpisodePercent,
+    getWatchHistoryResumePercent,
+    useEpisodePositionsByMedia,
+    WEB_TV_RESUME_RULE,
+} from "@/features/player"
 import { ContinueWatchingItem, useAnimeLibraryCollection } from "@/hooks/use-anime-library-collection"
 import { getContinueWatchingSpoilerActive, getEpisodeSpoilerState, getSpoilerSafeAnimeImage } from "@/lib/anime-spoilers"
 import { Ionicons } from "@/lib/icons/Ionicons"
@@ -70,14 +77,16 @@ const CONTINUE_PLAYS = Platform.OS === "web"
 const FAILED_SHOWN_MS = 15_000
 
 /**
- * The card's progress bar. webOS: shown exactly when playing the card
- * resumes (the watch history's position, from 10 s in to 90 %, see
- * WEB_TV_RESUME_RULE in resume-position.ts); elsewhere as before (5 % to 90 %).
+ * The card's progress bar, from the episode's own saved position (the
+ * watch history's when the server is older or has none for it, see
+ * getSavedEpisodePosition in resume-position.ts). webOS: shown exactly when
+ * playing the card resumes (from 10 s in to 90 %, see WEB_TV_RESUME_RULE);
+ * elsewhere as before (5 % to 90 %). A watched episode has no bar.
  */
-function continuePercent(history: Continuity_WatchHistory | undefined, mediaId: number, episode: Anime_Episode) {
+function continuePercent(history: Continuity_WatchHistory | undefined, positions: EpisodeProgressByMedia | undefined, mediaId: number, episode: Anime_Episode) {
     return CONTINUE_PLAYS
-        ? getWatchHistoryResumePercent(history, { mediaId, episodeNumber: episode.episodeNumber }, WEB_TV_RESUME_RULE)
-        : getEpisodePercentageComplete(history, mediaId, episode.progressNumber)
+        ? getWatchHistoryResumePercent(history, { mediaId, episodeNumber: episode.episodeNumber }, WEB_TV_RESUME_RULE, positions?.[mediaId])
+        : getSavedEpisodePercent(history, { mediaId, episodeNumber: episode.progressNumber }, positions?.[mediaId])
 }
 
 type StreamStart =
@@ -168,6 +177,11 @@ export function TVLibraryScreen() {
         refetch,
         hasNonLocalEpisodes,
     } = useAnimeLibraryCollection()
+    // Each episode's own saved position, for the cards' bars (one request for the row).
+    const continueMediaIds = React.useMemo(() => continueWatchingList
+        .map(item => item.episode.baseAnime?.id)
+        .filter((id): id is number => typeof id === "number"), [continueWatchingList])
+    const episodePositions = useEpisodePositionsByMedia(continueMediaIds)
 
     // webOS: the start screen also shows what is trending on AniList, after the
     // shows to continue. Same query as Discover's (no genre), so they share one result.
@@ -410,8 +424,11 @@ export function TVLibraryScreen() {
                     episodeNumber: episode.progressNumber || episode.episodeNumber,
                     spoilerActive,
                 })
-                const progressPercent = continuePercent(watchHistory, media.id, episode)
-                const minutesLeft = getEpisodeMinutesRemaining(watchHistory, media.id, episode.progressNumber)
+                const progressPercent = continuePercent(watchHistory, episodePositions, media.id, episode)
+                const minutesLeft = getSavedEpisodeMinutesLeft(watchHistory, {
+                    mediaId: media.id,
+                    episodeNumber: CONTINUE_PLAYS ? episode.episodeNumber : episode.progressNumber,
+                }, episodePositions?.[media.id])
                 return {
                     key: `${media.id}-${episode.progressNumber}`,
                     image: spoiler.hideThumbnail
@@ -451,7 +468,7 @@ export function TVLibraryScreen() {
             }))
 
         return trendingSlides.length > 0 ? [...continueItems, ...trendingSlides] : continueItems
-    }, [continueWatchingList, hideScore, openContinue, openMedia, serverStatus, startCardStatus, trendingItems, watchHistory])
+    }, [continueWatchingList, hideScore, openContinue, openMedia, serverStatus, startCardStatus, trendingItems, watchHistory, episodePositions])
     const heroLoading = isLoading || (showTrending && continueWatchingList.length === 0 && trending.isLoading)
 
     const renderContinue = React.useCallback(({ item: row, index }: { item: ContinueRowItem; index: number }) => {
@@ -467,13 +484,13 @@ export function TVLibraryScreen() {
                 item={item}
                 preferred={index === 0}
                 progressPercent={item.episode.baseAnime?.id
-                    ? continuePercent(watchHistory, item.episode.baseAnime.id, item.episode)
+                    ? continuePercent(watchHistory, episodePositions, item.episode.baseAnime.id, item.episode)
                     : 0}
                 onPressItem={openContinue}
                 status={status}
             />
         )
-    }, [openContinue, pressUpcoming, refetch, startCardStatus, watchHistory])
+    }, [openContinue, pressUpcoming, refetch, startCardStatus, watchHistory, episodePositions])
 
     if (isLoading && isConnected) {
         return <TVPageSkeleton hero />

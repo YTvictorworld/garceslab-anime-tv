@@ -25,7 +25,7 @@ No React, React Native, Expo or API imports; `node --test` loads these files dir
 | `mark-watched.ts` | when an episode counts as watched, the mark-watched prompt and the watched eye |
 | `online-proxy.ts` | which online stream URLs go through the server's proxy |
 | `player-prefs-sync.ts` | which player preferences follow the profile, and the sync with the server (with the player's copy of the server's type) |
-| `resume-position.ts` | where an episode resumes, from the watch history (the player's own copy of the server's watch history type) |
+| `resume-position.ts` | where an episode resumes and its card's progress bar, from the episode's own saved position or the watch history ([episode resume](episode-resume.md); the player's own copies of the server's types) |
 | `scrub.ts` | seeking with the remote (hold to scrub, commit) |
 | `stream-telemetry.ts` | the torrent stats line of the controls |
 | `subtitle-defaults.ts` | the default subtitle languages and the old-default migration |
@@ -33,7 +33,7 @@ No React, React Native, Expo or API imports; `node --test` loads these files dir
 | `up-next.ts`, `up-next-countdown.ts` | when the Up next card shows, and its countdown |
 
 The server's generated types stay out of `domain/`: where a rule needs one, it declares its own
-copy with the fields it reads (`WatchHistory`, `TorrentStatus`, `TVPlayerPrefs`), and the code that
+copy with the fields it reads (`WatchHistory`, `EpisodeProgress`, `TorrentStatus`, `TVPlayerPrefs`), and the code that
 receives the server's data passes it in, so `npm run typecheck` checks that both still match.
 
 ### `application/`: opening the player, and the port
@@ -44,6 +44,7 @@ receives the server's data passes it in, so `npm run typecheck` checks that both
 | `use-continuity-sync.ts` | `useContinuitySync`: while an episode plays, saves where it is (every 15 s, on pause, when the app goes to the background and on leaving), opens and ends the server's viewer session, and marks the episode watched when the rules of `domain/mark-watched.ts` say so (or when the user chose it with the eye) |
 | `use-completion-save-service.ts` | `useCompletionSaveService`, mounted once by the signed-in layout: sends the "watched" saves left from earlier |
 | `player-preferences.ts` | the player's settings on this device (subtitle and audio languages, sizes, seek steps, external player...), kept in the device storage, with `usePlayerPreferences` |
+| `use-episode-positions.ts` | `useEpisodePositions`, `useEpisodePositionsByMedia`: each episode's saved position for one anime or several (Continue watching), through the port; undefined on an older server |
 | `use-player-events.ts` | `usePlayerEventListener`, mounted once by the signed-in layout: runs the port's server events |
 | `ports.ts`, `ports-context.ts` | what the player needs from outside (`PlayerPorts`) and the feature's context that holds it |
 
@@ -80,6 +81,7 @@ page's episode actions, which `src/composition/providers/player-provider.tsx` co
 |---|---|
 | `session.ts` | the server's playback and stream events over the WebSocket: stream loading steps, direct stream ready or failed, the torrent stats, opening the player (or an external player) |
 | `completion-save.ts` | the queue of "watched" saves wired to the device storage, the server and the profile session, and the service that sends what is left |
+| `episode-progress-api.ts`, `episode-progress-request.ts` | the per-episode positions from the server (one anime, or several in groups of 100), with an older server's 404 read as "none" |
 | `player-api.ts` | the port's implementation (`playerApi`): the server's own hooks for the watch history, the list progress and the viewer session, this TV's client id, the app state, and the completion saves |
 
 `src/composition/providers/player-provider.tsx` puts `playerApi` in the feature's context; the
@@ -135,5 +137,3 @@ The rest is still in `src/lib/player/`, and moves in the next steps:
   isn't a pure rule; it needs a port.
 - **Which episode comes next** (`next-episode-availability.ts`) stays with its relative import of
   the episode tags feature's `contracts/` (node can't load another feature's root).
-- **The resume position of each episode** (`domain/resume-position.ts` keeps the same functions)
-  waits for the server route that gives each episode's own position.

@@ -14,7 +14,8 @@
 - A **Trending now** row, and a round **search button** left of the nav bar. It opens the same
   search as Discover's: the whole AniList catalogue, not only your library
   ([search](remote-and-navigation.md#on-screen-keyboard-and-search)).
-- Progress bars and resuming follow one rule: from 10 seconds in up to 90 %.
+- Progress bars and resuming follow one rule: from 10 seconds in up to 90 %, from **each
+  episode's own saved position** ([episode resume](episode-resume.md)).
 - **Order of Continue watching** (the row and the hero's first slides): the server theme's
   *Continue watching* order when it sets one; otherwise **most recently watched first**, so the
   show you were just watching is the first card, however old it is (before, the default was the

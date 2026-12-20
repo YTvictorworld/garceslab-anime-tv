@@ -70,6 +70,7 @@ import { episodeTagFor, describeEpisodeSkip, nextEpisodeLine, useEpisodeTags, ty
 import { DEFAULT_RESUME_RULE, getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "../domain/resume-position"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { useContinuitySync } from "../application/use-continuity-sync"
+import { useEpisodePositions } from "../application/use-episode-positions"
 import { useMpvPlayer } from "./hooks/use-mpv-player"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/utils/toast"
@@ -307,6 +308,7 @@ function PlayerScreenInner() {
     }, [player.viewRef, prefs.showStats, source?.id, state.isPiPActive])
 
     const { data: watchHistory } = useWatchHistory()
+    const episodePositions = useEpisodePositions(source?.mediaId)
     const resumeAppliedForRef = React.useRef<string | null>(null)
 
     React.useEffect(() => {
@@ -319,7 +321,7 @@ function PlayerScreenInner() {
             : null
 
         if (resumeTarget === null) {
-            resumeTarget = getWatchHistoryResumePosition(watchHistory, source, Platform.OS === "web" ? WEB_TV_RESUME_RULE : DEFAULT_RESUME_RULE)
+            resumeTarget = getWatchHistoryResumePosition(watchHistory, source, Platform.OS === "web" ? WEB_TV_RESUME_RULE : DEFAULT_RESUME_RULE, episodePositions)
         }
 
         if (resumeTarget === null) {
@@ -334,7 +336,7 @@ function PlayerScreenInner() {
 
         resumeAppliedForRef.current = source.id
         playerSeekTo(resumeTarget)
-    }, [playerSeekTo, source, state.currentTime, state.paused, state.status, watchHistory])
+    }, [playerSeekTo, source, state.currentTime, state.paused, state.status, watchHistory, episodePositions])
 
     const chapters = React.useMemo<PlayerChapter[]>(() => {
         return state.chapters.length > 0

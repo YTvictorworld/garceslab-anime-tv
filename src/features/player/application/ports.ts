@@ -1,6 +1,6 @@
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import type { CompletionSaveQueue, CompletionSaveRequest, CompletionSaveScope } from "../domain/completion-save-queue.ts"
-import type { WatchHistory } from "../domain/resume-position.ts"
+import type { EpisodeProgress, EpisodeProgressByMedia, WatchHistory } from "../domain/resume-position.ts"
 
 /** A message the server sent over the WebSocket. */
 export type ServerMessage = { type: string; payload?: unknown }
@@ -46,6 +46,13 @@ export type PlayerPorts = {
     subscribeServerMessages(listener: (message: ServerMessage) => void): () => void
     /** The watch history (where each series was left), for resuming. */
     useWatchHistory(): { data?: WatchHistory | undefined }
+    /**
+     * The saved position of each episode of one anime. Data: the list, or
+     * null when the server is older and has no per-episode positions.
+     */
+    useEpisodeProgress(mediaId: number | null | undefined): { data?: EpisodeProgress[] | null | undefined }
+    /** The same for several anime (Continue watching), by anime id; null on an older server. */
+    useEpisodeProgressByMedia(mediaIds: readonly number[]): { data?: EpisodeProgressByMedia | null | undefined }
     /** Saves where the episode is (the watch history). */
     useSaveWatchHistory(): (variables: { options: WatchHistoryUpdate }) => void
     /** Marks the episode watched in the list, without a toast (the offline path). */
