@@ -136,6 +136,24 @@ The rest is still in `src/lib/player/`, and moves in the next steps:
   they call the player (its preferences, its source type) and the player calls them, both ways,
   so moving them into `features/direct-play` needs ports in both directions first. The MKV
   reader goes with them rather than into the player's `infrastructure/`, so it moves once.
+  Checked again in T-08's last part and left for now, because none of it can move on its own
+  without breaking a folder rule or changing how playback starts:
+  - the player's screen imports the playback plan (through `hooks/use-mpv-player.ts`), and the
+    plan and the session read the player's preferences, its subtitle choice, the resume rules and
+    the kept stream. If `direct-play` imported `@/features/player` for them, the player's root
+    (which exports the screen) would close an import cycle, and the webOS bundle's `export *`
+    could then see undefined exports. Each of those reads has to become a port that the
+    composition fills, or a rule that moves into `direct-play`;
+  - the session, the plan and the direct stream call the server and the WebSocket directly
+    (`@/api`) inside their React hooks; in the feature that is `infrastructure/` behind a port, so
+    the hooks have to be split first;
+  - the MKV reader alone can't go first: legacy code may reach a feature only through its root,
+    which re-exports `contracts/`, and `contracts/` can't re-export `infrastructure/`;
+  - they all take the playback source type (`types.ts`), built from the server's generated types,
+    which a feature's inner layers can't import;
+  - this is the code that decides when the first frame and the first subtitles appear on webOS
+    (start-up timings, paced reads, the first-subtitles window), which can only be checked on a
+    TV. Moving it is a step of its own with a TV test, not a side effect of another step.
 - **Where a source comes from** (`local-file-source.ts`, `server-local-source.ts`,
   `source-resolver.ts`, `playback-coordinator.ts`, `online-proxy`'s callers), `external-players.ts`,
   `player-prefs-remote.ts` and `types.ts` (the playback source type, built from the server's

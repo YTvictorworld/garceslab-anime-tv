@@ -134,8 +134,10 @@ before the library lists:
   there. To open the show without playing, use the slide's *View details* button or
   its card in the *Currently watching* row.
 - **Progress bars on continue cards** (and the slide's *Resume* button and "Nm left")
-  follow the same rule as resuming: the server's watch history has a position for that
-  episode from 10 seconds in up to 90 % (phones and Android TV keep 2 % to 90 %). Before
+  follow the same rule as resuming: the episode's own saved position (the server's watch
+  history when the server is older, see [episode resume](../docs/features/episode-resume.md)),
+  from 10 seconds in up to 90 % (phones and Android TV keep 2 % to 90 %); a watched episode
+  (completed, or 90 % or more) has no bar and starts over. Before
   10 seconds the episode starts over and the card shows no bar. Resuming lands on the keyframe at or
   before the saved position: the TV's player can only start decoding there, so with
   these streams it can be a few seconds early, and a position under ~4 s restarts at 0:00.
