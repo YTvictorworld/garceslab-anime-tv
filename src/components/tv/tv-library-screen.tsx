@@ -31,7 +31,7 @@ import { useTVFocus } from "@/components/tv/tv-focus"
 import { SCRIM_SCROLL_THRESHOLD, TVNavScrim, useScrolledPast } from "@/components/tv/tv-nav-scrim"
 import type { TVMediaMeta } from "@/components/tv/tv-shelf"
 import { pickUpcomingEpisodes, type UpcomingEpisode } from "@/components/tv/tv-upcoming-episodes"
-import { type ContinueStartResult, TVContinueStreamStarter, useStreamStartStatus } from "@/components/tv/tv-continue-stream-starter"
+import { type ContinueStartResult, TVContinueStreamStarter, useStreamStartStatus } from "@/features/stream-start"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
 import { toast } from "@/lib/utils/toast"
 import {

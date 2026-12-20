@@ -6,6 +6,7 @@ import type {
     DebridCancelVariables,
     DebridFilePreviewsVariables,
     DebridStartVariables,
+    StreamEntry,
     StreamEpisodeCollection,
     StreamMedia,
     StreamTorrent,
@@ -67,6 +68,8 @@ export type StreamStartPorts = {
     isLiveConnectionRefused(status: AppServerStatus | null | undefined): boolean
     /** What the TV says when the server refuses its live connection for that reason. */
     liveConnectionNeedsPasswordMessage: string
+    /** An anime's entry (Continue watching starts an episode without opening the show). */
+    useAnimeEntry(mediaId: number): { data?: StreamEntry | undefined; isError: boolean }
     /** An anime's episodes, as the stream start lists them. */
     useEpisodeCollection(mediaId: number | null | undefined): ServerQuery<StreamEpisodeCollection>
     /** The torrent provider extensions installed on the server. */

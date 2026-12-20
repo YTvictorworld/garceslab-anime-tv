@@ -13,3 +13,9 @@ export {
 } from "./hooks/use-torrent-stream-controller"
 export { TVTorrentStreamPickerDrawer } from "./tv-torrent-stream-picker-drawer"
 export { TorrentStreamPickerSheet } from "./torrent-stream-picker-sheet"
+export {
+    type ContinueStartResult,
+    TVContinueStreamStarter,
+    TVStreamStartWatch,
+    useStreamStartStatus,
+} from "./tv-continue-stream-starter"

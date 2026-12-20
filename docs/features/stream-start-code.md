@@ -21,6 +21,8 @@ No React, React Native, Expo or API imports; `node --test` loads these files dir
 | `auto-select-ranking.ts` | the server's stream auto-select redone on the TV (the same searches, filters and scores), and the release to start instead when the one it would take has audio the TV can't play |
 | `release-audio.ts` | audio a release's name says the TV can't play (FLAC) |
 | `torrent-stream-picker-utils.ts` | the file chooser's file ids, "same release", what OK does in the picker, and when "download the missing episodes" is offered |
+| `tv-continue-start.ts` | how a Continue watching card's start ends (playing, the release list opened, failed, stalled) and what the card says meanwhile |
+| `stream-types.ts` | see the port below |
 | `release-types.ts` | the feature's own copies of the server's types the rules read (a release, its parsed name, the anime, the file lists) |
 
 The server's generated types stay out of `domain/`: the rules declare their own copies with the
@@ -56,7 +58,8 @@ arguments, so the queries, their keys and when they run don't change.
 | `hooks/use-playable-auto-release.ts` | webOS: before an auto-selected start, checks the release the server's auto-select would pick and picks one without FLAC audio instead (the port's release check requests) |
 | `tv-torrent-stream-picker-drawer.tsx` | the TV release picker and file chooser (the drawer), typed with the feature's own types |
 | `torrent-stream-picker-sheet.tsx` | the phone's release picker sheet (the anime page and the server download modal), typed with the feature's own types |
-| `public.ts` | what code outside the feature uses (re-exported by `index.ts`): the controller, the TV picker, the phone's picker sheet, its options (`StreamMode`, resolutions, sheet stages) and its result type |
+| `tv-continue-stream-starter.tsx` | webOS: starts an episode from a Continue watching card without opening the show (it loads the show through the port and presses the episode with the controller), and follows a start for the card (`TVStreamStartWatch`, `useStreamStartStatus`) |
+| `public.ts` | what code outside the feature uses (re-exported by `index.ts`): the controller, the TV picker, the phone's picker sheet, the Continue watching starter, its options (`StreamMode`, resolutions, sheet stages) and its result type |
 
 The controller opens the stream the player left through the port (`useOpenKeptStream`), which
 `src/composition/providers/stream-start-provider.tsx` fills with the player's hook: the stream
@@ -66,8 +69,7 @@ start doesn't import the player, whose screen imports the stream start (next epi
 
 The screens are still where they were:
 `src/components/features/torrentstream/` (the anime page's section
-`anime-entry-torrent-stream-section.tsx`, the list `torrent-stream-view.tsx`, the player's next-episode stream `player-next-stream.tsx`) and the Continue watching starter
-(`src/components/tv/tv-continue-stream-starter.tsx`). About 4,000 lines. They wait because:
+`anime-entry-torrent-stream-section.tsx`, the list `torrent-stream-view.tsx`, and the player's next-episode stream `player-next-stream.tsx`). They wait because:
 
 - **The screens pass the server's objects to components that stay outside the feature** (the
   anime page's episode list and cards, `episode-card-list.tsx`, `tv-episode-card.tsx`,

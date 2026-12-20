@@ -1,6 +1,6 @@
-import type { Anime_Entry } from "@/api/generated/types"
-import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
-import { useTorrentStreamController } from "@/features/stream-start"
+import { useStreamStartPorts } from "../application/ports-context"
+import type { StreamEntry } from "../domain/stream-types.ts"
+import { useTorrentStreamController } from "./hooks/use-torrent-stream-controller"
 import {
     activeStreamSessionAtom,
     debridStreamStateAtom,
@@ -12,11 +12,11 @@ import {
     torrentStreamLoadingStateAtom,
     torrentStreamLoadingTorrentNameAtom,
 } from "@/lib/player"
-import { streamStarts } from "@/features/stream-start"
+import { streamStarts } from "../domain/stream-start.ts"
 import { logger } from "@/lib/utils/logger"
 import { useAtomValue, useSetAtom } from "jotai"
 import * as React from "react"
-import { ownsPreparing, startOutcome, type StartOutcome, startStatusLabel } from "./tv-continue-start"
+import { ownsPreparing, startOutcome, type StartOutcome, startStatusLabel } from "../domain/tv-continue-start.ts"
 
 const log = logger("tv-stream-start")
 
@@ -63,7 +63,7 @@ type Props = {
  * renders nothing; the card shows `useStreamStartStatus()`.
  */
 export function TVContinueStreamStarter(props: Props) {
-    const { data: entry, isError } = useGetAnimeEntry(props.mediaId)
+    const { data: entry, isError } = useStreamStartPorts().useAnimeEntry(props.mediaId)
     const onResultRef = React.useRef(props.onResult)
     onResultRef.current = props.onResult
 
@@ -75,7 +75,7 @@ export function TVContinueStreamStarter(props: Props) {
     return <Starter {...props} entry={entry} />
 }
 
-function Starter({ entry, ...props }: Props & { entry: Anime_Entry }) {
+function Starter({ entry, ...props }: Props & { entry: StreamEntry }) {
     const torrentStream = useTorrentStreamController({ entry })
     return <TVStreamStartWatch {...props} torrentStream={torrentStream} />
 }

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { NOTHING_STARTED_MS, ownsPreparing, STALLED_MS, startOutcome, type StartSignals, startStatusLabel } from "../src/components/tv/tv-continue-start.ts"
+import { NOTHING_STARTED_MS, ownsPreparing, STALLED_MS, startOutcome, type StartSignals, startStatusLabel } from "../src/features/stream-start/domain/tv-continue-start.ts"
 
 const base: StartSignals = {
     now: 10_000,

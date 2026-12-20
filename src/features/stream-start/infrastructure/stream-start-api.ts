@@ -6,6 +6,7 @@ import type { SearchTorrent_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { Anime_AutoSelectProfile, Torrent_SearchData } from "@/api/generated/types"
 import { useGetAnimeEpisodeCollection } from "@/api/hooks/anime.hooks"
+import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
 import { useDebridCancelStream, useDebridGetTorrentFilePreviews, useDebridStartStream } from "@/api/hooks/debrid.hooks"
 import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
 import { useSearchTorrent } from "@/api/hooks/torrent_search.hooks"
@@ -51,6 +52,7 @@ export const streamStartApi: Omit<StreamStartPorts, "useOpenKeptStream"> = {
     useLiveConnected: () => useAtomValue(websocketConnectedAtom),
     isLiveConnectionRefused: isWebsocketRefusedForOrigin,
     liveConnectionNeedsPasswordMessage: WEBSOCKET_NEEDS_PASSWORD_MESSAGE,
+    useAnimeEntry: useGetAnimeEntry,
     useEpisodeCollection: useGetAnimeEpisodeCollection,
     useTorrentProviders: useAnimeListTorrentProviderExtensions,
     useTorrentSearch: useSearchTorrent,
