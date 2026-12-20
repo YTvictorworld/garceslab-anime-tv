@@ -48,6 +48,28 @@ export {
 } from "../domain/stream-start-steps.ts"
 export { releaseAudioProblem } from "../domain/release-audio.ts"
 export type { DebridFilePreview, Release, ReleaseMedia, ReleaseNameInfo, TorrentFilePreview } from "../domain/release-types.ts"
+export type {
+    BatchEpisodeFiles,
+    DebridCachedFile,
+    DebridCancelVariables,
+    DebridFilePreviewsVariables,
+    DebridStartVariables,
+    StreamEntry,
+    StreamEntryDownloadInfo,
+    StreamEntryListData,
+    StreamEpisode,
+    StreamEpisodeCollection,
+    StreamEpisodeMetadata,
+    StreamMedia,
+    StreamMediaFormat,
+    StreamMediaStatus,
+    StreamPlaybackType,
+    StreamTorrent,
+    TorrentProvider,
+    TorrentProviderSearchFilter,
+    TorrentSearchData,
+    TorrentSearchVariables,
+} from "../domain/stream-types.ts"
 export {
     canDownloadMissingEpisodes,
     getFileSelectionValue,

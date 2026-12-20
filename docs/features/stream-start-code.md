@@ -34,6 +34,20 @@ The server's error fields (`errorCode`, `retryable`, `details`) and the filter t
 debrid service's name out of messages are read by `src/shared/utils/server-errors.ts`, which the
 API client, the WebSocket events, the player and the stream start all use.
 
+## The port: how the stream start reaches the server
+
+| File | What it does |
+|---|---|
+| `application/ports.ts` | what the stream start needs from outside (`StreamStartPorts`): the live connection, the anime's episodes, the torrent providers, the torrent search, a release's files, starting and stopping a debrid stream, the release check's own requests and this TV's client id |
+| `application/ports-context.ts` | the feature's context that holds the implementation (`useStreamStartPorts`) |
+| `infrastructure/stream-start-api.ts` | the implementation (`streamStartApi`): the server's own hooks and requests, unchanged |
+| `domain/stream-types.ts` | the feature's own copies of the server's objects it starts streams with (an anime, an episode, an entry, a release, a provider, a search and its answer, the start and stop requests). They keep every field the server marks as required, so they fit the server's types **both ways**: the server's data comes in and the same objects go back to the server or to code that takes the server's types, without casts. `tests/stream-start-port-types.test.ts` makes `npm run typecheck` check both directions |
+
+`src/composition/providers/stream-start-provider.tsx` puts `streamStartApi` in the context; the
+app mounts it in `app/_layout.tsx`. The port's members that wrap React Query hooks are hooks
+themselves, each calling exactly the hook the stream start called before, with the same
+arguments, so the queries, their keys and when they run don't change.
+
 ## Still outside the feature
 
 The start itself and its screens are still where they were:

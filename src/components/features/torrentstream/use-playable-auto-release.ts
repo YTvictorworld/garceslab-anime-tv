@@ -1,16 +1,8 @@
-import { LONG_REQUEST_TIMEOUT_MS } from "@/api/client/request-control"
-import { buildSeaQuery } from "@/api/client/requests"
-import type { SearchTorrent_Variables } from "@/api/generated/endpoint.types"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type {
-    Anime_AutoSelectProfile,
     Anime_Entry,
     ExtensionRepo_AnimeTorrentProviderExtensionItem,
-    HibikeTorrent_AnimeTorrent,
     Status,
-    Torrent_SearchData,
 } from "@/api/generated/types"
-import { useServerUrl } from "@/atoms/server.atoms"
 import { logger } from "@/lib/utils/logger"
 import * as React from "react"
 import { Platform } from "react-native"
@@ -20,7 +12,9 @@ import {
     defaultAutoSelectProfile,
     type PlayableReleaseChoice,
     rankLikeAutoSelect,
+    type ReleaseCheckRequests,
     searchLikeAutoSelect,
+    type StreamTorrent,
 } from "@/features/stream-start"
 
 const log = logger("playable-auto-release")
@@ -32,6 +26,8 @@ type Params = {
     entry: Anime_Entry
     serverStatus: Status | null | undefined
     providerExtensions: ExtensionRepo_AnimeTorrentProviderExtensionItem[] | undefined
+    /** The check's requests to the server (the stream start's port), null without a server URL. */
+    requests: ReleaseCheckRequests | null
 }
 
 /**
@@ -43,22 +39,17 @@ type Params = {
  * auto-select doesn't search again.
  */
 export function usePlayableAutoRelease(params: Params) {
-    const serverUrl = useServerUrl()
+    const requests = params.requests
     const latest = React.useRef(params)
     latest.current = params
 
-    return React.useCallback(async (episodeNumber: number): Promise<PlayableReleaseChoice<HibikeTorrent_AnimeTorrent> | null> => {
+    return React.useCallback(async (episodeNumber: number): Promise<PlayableReleaseChoice<StreamTorrent> | null> => {
         const { entry, serverStatus, providerExtensions } = latest.current
         const media = entry.media
-        if (Platform.OS !== "web" || !serverUrl || !media || !providerExtensions?.length) return null
+        if (Platform.OS !== "web" || !requests || !media || !providerExtensions?.length) return null
 
         const check = async () => {
-            const saved = await buildSeaQuery<Anime_AutoSelectProfile>({
-                serverUrl,
-                endpoint: API_ENDPOINTS.TORRENT_SEARCH.GetAutoSelectProfile.endpoint,
-                method: "GET",
-                muteError: true,
-            }).catch(() => undefined)
+            const saved = await requests.getAutoSelectProfile().catch(() => undefined)
             // The server returns an empty profile (no dbId) when none was saved.
             const profile = saved?.dbId
                 ? saved
@@ -76,14 +67,7 @@ export function usePlayableAutoRelease(params: Params) {
             if (providers.length === 0) return null
 
             const results = await searchLikeAutoSelect({
-                search: variables => buildSeaQuery<Torrent_SearchData, SearchTorrent_Variables>({
-                    serverUrl,
-                    endpoint: API_ENDPOINTS.TORRENT_SEARCH.SearchTorrent.endpoint,
-                    method: "POST",
-                    data: variables,
-                    muteError: true,
-                    timeoutMs: LONG_REQUEST_TIMEOUT_MS,
-                }),
+                search: variables => requests.searchTorrents(variables),
                 providers,
                 media,
                 episodeNumber,
@@ -116,5 +100,5 @@ export function usePlayableAutoRelease(params: Params) {
         } finally {
             clearTimeout(timer)
         }
-    }, [serverUrl])
+    }, [requests])
 }

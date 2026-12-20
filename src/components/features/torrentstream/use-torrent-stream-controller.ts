@@ -1,5 +1,3 @@
-import { getClientIdentity } from "@/api/client/client-identity"
-import { isWebsocketRefusedForOrigin, WEBSOCKET_NEEDS_PASSWORD_MESSAGE, websocketConnectedAtom } from "@/api/components/websocket-provider"
 import {
     Anime_Entry,
     Anime_Episode,
@@ -8,10 +6,6 @@ import {
     HibikeTorrent_AnimeTorrent,
     HibikeTorrent_BatchEpisodeFiles,
 } from "@/api/generated/types"
-import { useGetAnimeEpisodeCollection } from "@/api/hooks/anime.hooks"
-import { useDebridCancelStream, useDebridGetTorrentFilePreviews, useDebridStartStream } from "@/api/hooks/debrid.hooks"
-import { useAnimeListTorrentProviderExtensions } from "@/api/hooks/extensions.hooks"
-import { useSearchTorrent } from "@/api/hooks/torrent_search.hooks"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { torrentSearchAcrossProvidersAtom, torrentSearchExtraProviderIdsAtom } from "@/atoms/torrent-search.atoms"
 import { rememberDebridStart } from "@/lib/player/direct-play-mode"
@@ -20,7 +14,7 @@ import { streamPlaybackType } from "@/lib/player/direct-stream"
 import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kept-direct-stream"
 import { useOpenKeptStream } from "../../../features/player/contracts/hooks"
 import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "@/features/stream-start"
-import { STREAM_START_STEP_LABELS } from "@/features/stream-start"
+import { STREAM_START_STEP_LABELS, useStreamStartPorts } from "@/features/stream-start"
 import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
 import {
     activeStreamSessionAtom,
@@ -93,6 +87,7 @@ function streamErrorMessage(error: unknown) {
 }
 
 export function useTorrentStreamController({ entry, mode = "stream" }: UseTorrentStreamControllerParams) {
+    const server = useStreamStartPorts()
     const serverStatus = useServerStatus()
     const hasDebridService = React.useMemo(
         () => !!serverStatus?.debridSettings?.enabled && !!serverStatus?.debridSettings?.provider,
@@ -125,19 +120,19 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const [autoSelectFile, setAutoSelectFile] = React.useState(true)
 
     const pendingStreamInfo = useAtomValue(torrentStreamPendingInfoAtom)
-    const isLiveConnected = useAtomValue(websocketConnectedAtom)
+    const isLiveConnected = server.useLiveConnected()
     // The server says when the stream is ready over the websocket; without it the start would wait forever.
     const ensureLiveConnection = React.useCallback((): string | null => {
         if (isLiveConnected || Platform.OS !== "web") return null
-        if (isWebsocketRefusedForOrigin(serverStatus)) {
+        if (server.isLiveConnectionRefused(serverStatus)) {
             log.error("Cannot start a stream: the server refuses the websocket until it has a password")
-            toast.error(WEBSOCKET_NEEDS_PASSWORD_MESSAGE)
-            return WEBSOCKET_NEEDS_PASSWORD_MESSAGE
+            toast.error(server.liveConnectionNeedsPasswordMessage)
+            return server.liveConnectionNeedsPasswordMessage
         }
         log.error("Cannot start a stream: the websocket is not connected")
         toast.error("No live connection to the Garceslab Anime server, so the stream can't start. Check the connection and try again.")
         return "No live connection to the server"
-    }, [isLiveConnected, serverStatus])
+    }, [isLiveConnected, server, serverStatus])
     const isPreparingStream = useAtomValue(torrentStreamIsPreparingAtom)
     const loadingState = useAtomValue(torrentStreamLoadingStateAtom)
     const episodeSelectionLockedRef = React.useRef(false)
@@ -145,8 +140,8 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const resolution = streamMode === "debrid" ? debridResolution : torrentResolution
     const autoSelect = streamMode === "debrid" ? debridAutoSelect : torrentAutoSelect
 
-    const { data: episodeCollection, isLoading: isLoadingEpisodeCollection } = useGetAnimeEpisodeCollection(entry.mediaId)
-    const { data: providerExtensions } = useAnimeListTorrentProviderExtensions()
+    const { data: episodeCollection, isLoading: isLoadingEpisodeCollection } = server.useEpisodeCollection(entry.mediaId)
+    const { data: providerExtensions } = server.useTorrentProviders()
     const progress = entry.listData?.progress ?? 0
     const selectedDebridService = serverStatus?.debridSettings?.provider ?? ""
     const supportsIndexedDebridHistory = selectedDebridService !== TORBOX_DEBRID_PROVIDER
@@ -290,7 +285,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         data: searchData,
         isLoading: isSearching,
         refetch: refetchSearch,
-    } = useSearchTorrent(
+    } = server.useTorrentSearch(
         searchVariables,
         pickerOpen && sheetStage === "torrents" && !!selectedEpisode && selectedProviderId !== NONE_PROVIDER,
     )
@@ -310,7 +305,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         isFetching: isFetchingDebridFilePreviews,
         error: debridFilePreviewsError,
         refetch: refetchDebridFilePreviews,
-    } = useDebridGetTorrentFilePreviews(
+    } = server.useDebridFilePreviews(
         {
             torrent: selectedTorrent ?? undefined,
             episodeNumber: selectedEpisode?.episodeNumber ?? defaultEpisodeNumber,
@@ -337,8 +332,8 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         if (filePreviewsProblem && fileChooserRetry(filePreviewsProblem, isRetryingFilePreviews) === "ready") void refetchDebridFilePreviews()
     }, [filePreviewsProblem, isRetryingFilePreviews, refetchDebridFilePreviews])
 
-    const { mutate: startDebridStream, isPending: isStartingDebrid } = useDebridStartStream()
-    const { mutate: cancelDebridStream, isPending: isStoppingDebrid } = useDebridCancelStream()
+    const { mutate: startDebridStream, isPending: isStartingDebrid } = server.useDebridStartStream()
+    const { mutate: cancelDebridStream, isPending: isStoppingDebrid } = server.useDebridCancelStream()
     const isStarting = isStartingDebrid
     const isStopping = isStoppingDebrid
     const isCurrentEntryStreamPending = pendingStreamInfo?.mediaId === entry.mediaId
@@ -586,7 +581,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                 autoSelect: true,
                 fileId: "",
                 playbackType: streamPlaybackType("debrid"),
-                clientId: getClientIdentity().clientId,
+                clientId: server.clientId(),
             },
             {
                 onSuccess: () => {
@@ -686,7 +681,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                 fileIndex: params.fileIndex,
                 batchEpisodeFiles: params.batchEpisodeFiles,
                 playbackType: streamPlaybackType("debrid"),
-                clientId: getClientIdentity().clientId,
+                clientId: server.clientId(),
             },
             {
                 onSuccess: () => {
@@ -721,7 +716,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
 
     // Web TVs (LG, Samsung) don't reliably play FLAC in a video and the server can't transcode
     // a stream, so a comparable release without it is started instead.
-    const choosePlayableAutoRelease = usePlayableAutoRelease({ entry, serverStatus, providerExtensions })
+    const choosePlayableAutoRelease = usePlayableAutoRelease({ entry, serverStatus, providerExtensions, requests: server.useReleaseCheckRequests() })
     const startPlayableAutoSelectedStream = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode): StreamStartResult => {
         if (Platform.OS !== "web" || mode !== "debrid") return startAutoSelectedStream(episode, mode)
         const blocked = startBlockReason({ checkingRelease: checkingReleaseRef.current, hasAniDBEpisode: !!episode.aniDBEpisode, mediaId })
