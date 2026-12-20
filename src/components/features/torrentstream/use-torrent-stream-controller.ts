@@ -20,6 +20,7 @@ import { streamPlaybackType } from "@/lib/player/direct-stream"
 import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kept-direct-stream"
 import { useOpenKeptStream } from "@/lib/player/session"
 import { recordStartFailure, startBlockReason, streamStarts } from "@/lib/player/stream-start"
+import { STREAM_START_STEP_LABELS } from "@/lib/player/stream-start-steps"
 import { serverErrorRetryable, serverErrorText } from "@/lib/server-errors"
 import {
     activeStreamSessionAtom,
@@ -544,14 +545,14 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         setActiveStreamSession(toActiveStreamSession(mode,
             entry,
             episode,
-            "Selecting best torrent..."))
+            STREAM_START_STEP_LABELS.searching))
         setStreamSessionMode(mode)
         setIsPreparing(true)
         setLoadingState(null)
         setDebridStreamState({
             status: "started",
             torrentName: "-",
-            message: "Selecting best torrent...",
+            message: STREAM_START_STEP_LABELS.searching,
         })
 
         rememberDebridStart({ mediaId, episodeNumber: episode.episodeNumber, episode, kind: "auto-select" })
@@ -626,7 +627,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             mode,
             entry,
             params.episode,
-            params.fileId ? "Preparing selected file..." : "Analyzing selected torrent...",
+            params.fileId ? STREAM_START_STEP_LABELS.preparing : STREAM_START_STEP_LABELS.adding,
             params.torrent.name,
         ))
         setStreamSessionMode(mode)
@@ -635,7 +636,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         setDebridStreamState({
             status: "started",
             torrentName: params.torrent.name,
-            message: params.fileId ? "Preparing selected file..." : "Analyzing selected torrent...",
+            message: params.fileId ? STREAM_START_STEP_LABELS.preparing : STREAM_START_STEP_LABELS.adding,
         })
 
         rememberDebridStart({
@@ -698,7 +699,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         // false, which dropped the start without a word while the card waited.
         const startId = beginStart()
         log.info("Checking the release auto-select would pick", { mediaId, episodeNumber: episode.episodeNumber, mode, startId })
-        setActiveStreamSession(toActiveStreamSession(mode, entry, episode, "Selecting best torrent..."))
+        setActiveStreamSession(toActiveStreamSession(mode, entry, episode, STREAM_START_STEP_LABELS.searching))
         setIsPreparing(true)
         void choosePlayableAutoRelease(episode.episodeNumber).then((choice) => {
             checkingReleaseRef.current = false

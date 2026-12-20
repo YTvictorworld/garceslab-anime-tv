@@ -28,6 +28,7 @@ import { forgetKeptStream, type KeptDirectStream } from "./kept-direct-stream"
 import { openExternalPlayerURL } from "./external-players"
 import { getPlayerPreferences } from "./player-preferences"
 import { recordStartFailure, streamStarts } from "./stream-start"
+import { streamStartStepLabel } from "./stream-start-steps"
 import { serverErrorRetryable, serverErrorText } from "@/lib/server-errors"
 import type { AnimeEntryLaunchView, MobilePlaybackSource, PlayerNextEpisodeAction } from "./types"
 
@@ -649,10 +650,11 @@ export function usePlayerEventListener() {
                 switch (event.type) {
                     case "open-and-await":
                         if (typeof event.payload === "string" && event.payload) {
-                            setDirectStreamLoadingMessage(event.payload)
+                            const stepLabel = streamStartStepLabel(event.payload)
+                            setDirectStreamLoadingMessage(stepLabel)
                             setActiveStreamSession(current => updateActiveStreamSession(current, pendingInfoRef.current, mode, {
                                 status: "preparing",
-                                message: event.payload,
+                                message: stepLabel,
                             }))
                         }
                         return
@@ -824,10 +826,12 @@ export function usePlayerEventListener() {
                         case "ready":
                             logStreamState("debrid", payload.status)
                             setIsPreparing(true)
-                            setDebridStreamState(payload)
+                            // Generic step names ("Searching for a release…", "Downloading… 45%"), never the service's name.
+                            const stepLabel = streamStartStepLabel(payload.message, payload.status)
+                            setDebridStreamState({ ...payload, message: stepLabel })
                             setActiveStreamSession(current => updateActiveStreamSession(current, pendingInfoRef.current, "debrid", {
                                 status: payload.status === "ready" ? "ready" : "preparing",
-                                message: payload.message ?? null,
+                                message: stepLabel,
                                 torrentName: payload.torrentName ?? null,
                             }))
                             return

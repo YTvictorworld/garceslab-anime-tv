@@ -117,8 +117,8 @@ before the library lists:
 - **Continue watching plays.** OK on a card in the *Continue watching* row, or on a
   continue slide's *Play*/*Resume* button, starts that episode without leaving the
   start screen. For a torrent or debrid stream the card (and the slide's button) shows
-  the server's steps as they come ("Selecting best torrent...", "Awaiting stream: 100%",
-  "Loading metadata...") with *Back to cancel*, and the player opens when the stream is
+  the steps as they come, in generic words ("Searching for a release…", "Downloading… 45%",
+  "Preparing…", see [docs/features/streaming.md](../docs/features/streaming.md)) with *Back to cancel*, and the player opens when the stream is
   ready; Back from the player comes back here. The start is the show page's own: the
   same press as in its episode list, so auto-select, a stream
   the player left running, the TV's audio checks and resume positions all apply. While
@@ -298,7 +298,7 @@ next is the usual next episode.
 ## Playback
 
 **Episode cards start in place.** On a show's *Torrents* tab, OK on an episode shows the
-server's steps on that card at once ("Selecting best torrent...", "Loading...") with *Back
+steps on that card at once ("Searching for a release…", "Preparing…") with *Back
 to cancel*. While it starts, OK on another episode only says "Episode N is already starting.
 Press Back to cancel it first."; a failure turns the card red with the reason (OK tries
 again). It is the same start as Continue watching's, with the page's own stream mode and

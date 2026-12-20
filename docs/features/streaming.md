@@ -21,6 +21,14 @@ watch, "torrentstream") is **parked** on the server (server issue #139): its rou
 Without a debrid service set up on the server, an episode can't be streamed: the card says
 *"Streaming needs a debrid service set up on the Garceslab Anime server."*
 
+## Stream start steps
+
+While an episode starts, the start card and the player's loading screen show the step in plain,
+generic words, never the debrid service's name: **Searching for a release…**, **Adding the
+release…**, **Downloading… 45%**, **Preparing…** and **Starting playback…**. A server text that
+says more than a step (the language wait, "Downloading the Spanish release… 40%", or "Waiting for
+the release's files…") is shown as it is, with any service name replaced by "the debrid service".
+
 ## The server's error codes
 
 The server's errors can carry a machine code (`errorCode`), whether another try can work
