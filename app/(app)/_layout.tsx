@@ -1,7 +1,6 @@
 import { ServerDataWrapper } from "@/api/components/server-data-wrapper"
 import { useServerUrl } from "@/atoms/server.atoms"
-import { useDownloadQueueResumeService } from "@/lib/downloads/download-queue-resume-service"
-import { useDownloadSnapshotRefreshService, useOfflineSyncService, useServerLocalSyncService } from "@/lib/offline"
+import { useOfflineSyncService, useServerLocalSyncService } from "@/lib/offline"
 import { TVEpisodeActionsHost } from "@/components/tv/tv-episode-actions"
 import { TVEntryRouteTracker } from "@/components/tv/tv-focus"
 import { TVUpdateHostMount } from "@/features/tv-updates"
@@ -14,9 +13,7 @@ import { Platform, View } from "react-native"
 
 function BackgroundServices() {
     useOfflineSyncService()
-    useDownloadSnapshotRefreshService()
     useServerLocalSyncService()
-    useDownloadQueueResumeService()
     return null
 }
 

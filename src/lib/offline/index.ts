@@ -12,16 +12,6 @@ export {
 } from "./offline-entry-store"
 
 export {
-    type DownloadEntrySnapshotType,
-    saveAnimeDownloadEntrySnapshot,
-    saveMangaDownloadEntrySnapshot,
-    getAnimeDownloadEntrySnapshot,
-    getMangaDownloadEntrySnapshot,
-    updateAnimeDownloadEntrySnapshotProgress,
-    removeDownloadEntrySnapshot,
-} from "./download-entry-snapshot-store"
-
-export {
     type PendingMutation,
     type PendingMutationConflictGuard,
     createListDataConflictGuard,
@@ -35,7 +25,6 @@ export {
 
 // Services
 export { useOfflineSyncService } from "./sync-service"
-export { useDownloadSnapshotRefreshService } from "./download-snapshot-refresh-service"
 export { useServerLocalSyncService, requestServerLocalSync } from "./server-local-sync-service"
 
 export {

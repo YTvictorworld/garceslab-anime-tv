@@ -1,11 +1,10 @@
 import { Anime_Entry, Anime_Episode } from "@/api/generated/types"
-import { DownloadEpisodesModal } from "@/components/features/media/download-episodes-modal"
 import { ServerDownloadModal } from "@/components/features/media/server-download-modal"
 import { Button } from "@/components/ui/button"
-import { useCompletedEpisodesForMedia, useIsLocalServer } from "@/lib/downloads"
+import { useIsLocalServer } from "@/lib/local-server"
 import { useIsServerConnected } from "@/lib/offline"
 import Ionicons from "@expo/vector-icons/Ionicons"
-import React, { useMemo, useState } from "react"
+import React, { useState } from "react"
 import { Text, View } from "react-native"
 
 type AnimeEntryActionBarProps = {
@@ -19,18 +18,10 @@ export function AnimeEntryActionBar({
     nextEpisode,
     onContinueWatching,
 }: AnimeEntryActionBarProps) {
-    const [downloadModalOpen, setDownloadModalOpen] = useState(false)
     const [serverDownloadModalOpen, setServerDownloadModalOpen] = useState(false)
-    const downloadedEpisodes = useCompletedEpisodesForMedia(entry.mediaId)
     const isConnected = useIsServerConnected()
     const isLocalServer = useIsLocalServer()
 
-    const allEpisodes = useMemo(() => {
-        return entry.episodes?.filter(ep => ep.localFile?.path) ?? []
-    }, [entry.episodes])
-
-    const hasDownloads = downloadedEpisodes.length > 0
-    const hasDownloadableEpisodes = allEpisodes.length > 0 && isConnected && !isLocalServer
 
     return (
         <>
@@ -49,51 +40,22 @@ export function AnimeEntryActionBar({
                     </Button>
                 )}
 
-                {hasDownloadableEpisodes && (
-                    <Button
-                        variant="secondary"
-                        className="rounded-xl h-11"
-                        style={nextEpisode ? { paddingHorizontal: 14 } : { flex: 1 }}
-                        onPress={() => setDownloadModalOpen(true)}
-                    >
-                        <View className="flex-row items-center gap-2">
-                            <Ionicons name="download-outline" size={17} color="white" />
-                            {hasDownloads ? (
-                                <Text className="text-sm font-medium text-secondary-foreground">
-                                    {downloadedEpisodes.length}
-                                </Text>
-                            ) : !nextEpisode ? (
-                                <Text className="text-sm font-medium text-secondary-foreground">
-                                    Download
-                                </Text>
-                            ) : null}
-                        </View>
-                    </Button>
-                )}
-
                 {(isConnected && isLocalServer) && (
                     <Button
                         variant="secondary"
                         className="rounded-xl h-11 px-3.5"
-                        style={!nextEpisode && !hasDownloadableEpisodes ? { flex: 1 } : undefined}
+                        style={!nextEpisode ? { flex: 1 } : undefined}
                         onPress={() => setServerDownloadModalOpen(true)}
                     >
                         <View className="flex-row items-center gap-2">
                             <Ionicons name="cloud-download-outline" size={17} color="white" />
                             <Text className="text-sm font-medium text-secondary-foreground">
-                                {(hasDownloadableEpisodes || (nextEpisode && onContinueWatching)) ? "Server" : "Download on Server"}
+                                {(nextEpisode && onContinueWatching) ? "Server" : "Download on Server"}
                             </Text>
                         </View>
                     </Button>
                 )}
             </View>
-
-            <DownloadEpisodesModal
-                entry={entry}
-                episodes={allEpisodes}
-                open={downloadModalOpen}
-                onOpenChange={setDownloadModalOpen}
-            />
 
             <ServerDownloadModal
                 entry={entry}

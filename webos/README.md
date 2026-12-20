@@ -512,7 +512,8 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     episode started, unless a track was picked by hand. See
     [docs/features/subtitles.md](../docs/features/subtitles.md). Choosing *Off* in the
     player keeps subtitles off for later episodes until a track is chosen again.
-- **Not available:** downloads and offline mode (as on the other TV builds), external
+- **Not available:** downloads (parked in the whole app, [src/parked/downloads](../src/parked/downloads/README.md))
+  and offline mode (as on the other TV builds), external
   players, picture-in-picture, audio delay.
 - **Online streaming is parked** (the anime page has no Online tab and Continue watching
   never opens one, [src/parked/onlinestream](../src/parked/onlinestream/README.md)). The player

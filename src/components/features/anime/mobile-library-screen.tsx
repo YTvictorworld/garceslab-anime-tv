@@ -1,7 +1,6 @@
 import { AL_BaseAnime } from "@/api/generated/types"
 import { animeEntryPlaybackIntentAtom, createAnimeEntryPlaybackIntent } from "@/atoms/anime-entry.atoms"
 import { ContinueWatching } from "@/components/features/anime/continue-watching"
-import { DownloadedAnimeList } from "@/components/features/anime/downloaded-anime-list"
 import { ServerLocalAnimeList } from "@/components/features/anime/server-local-anime-list"
 import { HorizontalMediaCardList } from "@/components/features/media/horizontal-media-card-list"
 import { LibraryHeroCarousel } from "@/components/features/media/library-hero-carousel"
@@ -204,7 +203,6 @@ export function MobileLibraryScreen() {
                             ListFooterComponent={(
                                 <View className="gap-4">
                                     <ServerLocalAnimeList />
-                                    <DownloadedAnimeList showOfflineEmptyState={serverLocalAnime.length === 0} />
                                 </View>
                             )}
                             ListEmptyComponent={isConnected && continueWatchingList.length === 0 ? (

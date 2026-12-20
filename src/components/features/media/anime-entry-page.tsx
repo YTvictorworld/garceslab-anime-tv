@@ -6,15 +6,13 @@ import { tvEntryView } from "@/components/features/media/anime-entry-view-utils"
 import { SafeView } from "@/components/layout/layout-view"
 import { CenteredSpinner } from "@/components/shared/centered-spinner"
 import { LuffyError } from "@/components/shared/luffy-error"
-import { getDownloadedEpisodesForMedia } from "@/lib/downloads/download-store"
 import { useServerLocalAnimeEntry } from "@/lib/offline"
-import { saveAnimeDownloadEntrySnapshot } from "@/lib/offline/download-entry-snapshot-store"
 import { resolveOfflineAnimeEntry } from "@/lib/offline/offline-entry-resolver"
 import { router, useLocalSearchParams } from "expo-router"
 import * as React from "react"
 import { Platform, Text, TouchableOpacity, View } from "react-native"
 
-const VALID_VIEWS = new Set<AnimeEntryView>(["library", "torrentstream", "info", "downloaded", "server-local"])
+const VALID_VIEWS = new Set<AnimeEntryView>(["library", "torrentstream", "info", "server-local"])
 
 /**
  * The anime page's route content, phone and TV: loads the anime's entry (or the copy kept for
@@ -38,14 +36,6 @@ export function AnimeEntryPage() {
         [id, serverLocalEntry],
     )
     const resolvedEntry = entry?.media ? entry : offlineEntry
-
-    React.useEffect(() => {
-        if (Platform.isTV) return
-        if (!entry?.media) return
-        if (getDownloadedEpisodesForMedia(entry.mediaId).length === 0) return
-
-        saveAnimeDownloadEntrySnapshot(entry)
-    }, [entry])
 
     if (isLoading && !resolvedEntry) {
         return (

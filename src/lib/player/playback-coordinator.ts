@@ -1,6 +1,6 @@
 import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
 import { useServerUrl } from "@/atoms/server.atoms"
-import { isLocalServer } from "@/lib/downloads"
+import { isLocalServer } from "@/lib/local-server"
 import { useIsServerConnected, useServerLocalIdentity } from "@/lib/offline"
 import { currentPlaybackSourceAtom, playerErrorAtom, playerLoadingMessageAtom, playerOpenAtom } from "@/lib/player/session-state"
 import { openExternalPlayerURL } from "@/lib/player/external-players"

@@ -8,18 +8,12 @@ import { Badge } from "@/components/ui/badge"
 import { Text as UIText } from "@/components/ui/text"
 import { useIOSScrollRefreshRateWorkaround } from "@/hooks/use-ios-scroll-refresh-rate-workaround"
 import { checkForAppReleaseUpdateManually } from "@/lib/app-release-updates"
-import {
-    useActiveAnimeDownloads,
-    useAllDownloadedAnime,
-    useAnimeTotalDownloadSize,
-    useFailedAnimeDownloads,
-    useIsLocalServer,
-} from "@/lib/downloads"
+import { useIsLocalServer } from "@/lib/local-server"
 import { useIsServerConnected, useManualOfflineMode, useServerConnectionState } from "@/lib/offline"
 import { checkForOtaUpdateManually, getOtaVersionInfo } from "@/lib/ota/updates"
 import { type ActiveStreamSession, activeStreamSessionAtom } from "@/lib/player"
 import { getPlayerPreferences } from "@/features/player"
-import { downloadLabel, playerLabel, streamLabel } from "@/lib/profile/profile-info"
+import { playerLabel, streamLabel } from "@/lib/profile/profile-info"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/utils/toast"
 import Ionicons from "@expo/vector-icons/Ionicons"
@@ -30,7 +24,7 @@ import * as React from "react"
 import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-/** The phone's Profile tab (account, connection, downloads, player and app settings). */
+/** The phone's Profile tab (account, connection, player and app settings). */
 export function MobileProfileScreen() {
     const user = useCurrentUser()
     const insets = useSafeAreaInsets()
@@ -78,10 +72,6 @@ export function MobileProfileScreen() {
 
     useIOSScrollRefreshRateWorkaround()
 
-    const downloadedAnime = useAllDownloadedAnime()
-    const activeAnimeDownloads = useActiveAnimeDownloads()
-    const failedAnimeDownloads = useFailedAnimeDownloads()
-    const totalAnimeSize = useAnimeTotalDownloadSize()
 
     const [playerPickerOpen, setPlayerPickerOpen] = React.useState(false)
     const [isClearingImageCache, setIsClearingImageCache] = React.useState(false)
@@ -260,31 +250,6 @@ export function MobileProfileScreen() {
                         </ProfileMenuSection>
                     ) : null}
 
-                    <ProfileMenuSection title="Downloads">
-                        <ProfileMenuItem
-                            icon="tv-outline"
-                            label="Anime Downloads"
-                            detail={downloadLabel({
-                                active: activeAnimeDownloads.length,
-                                failed: failedAnimeDownloads.length,
-                                downloaded: downloadedAnime.length,
-                                size: totalAnimeSize.formatted,
-                                media: "anime",
-                            })}
-                            accessory={activeAnimeDownloads.length > 0 || failedAnimeDownloads.length > 0
-                                ? <QueueBadges activeCount={activeAnimeDownloads.length} failedCount={failedAnimeDownloads.length} />
-                                : undefined}
-                            onPress={() => router.push("/(app)/(media)/anime-downloads" as never)}
-                        />
-                        <RowDivider />
-                        <ProfileMenuItem
-                            icon="options-outline"
-                            label="Download Settings"
-                            detail="Wi-Fi, background, and queue preferences"
-                            onPress={() => router.push("/(app)/(tabs)/(profile)/download-settings" as never)}
-                        />
-                    </ProfileMenuSection>
-
                     {(isServerConnected && isLocalServer) && (
                         <ProfileMenuSection title="Server Library">
                             <ProfileMenuItem
@@ -409,23 +374,3 @@ function ActiveStreamBadge({ status }: { status: ActiveStreamSession["status"] }
     )
 }
 
-function QueueBadges({ activeCount, failedCount }: { activeCount: number; failedCount: number }) {
-    if (activeCount <= 0 && failedCount <= 0) {
-        return null
-    }
-
-    return (
-        <>
-            {activeCount > 0 ? (
-                <Badge variant="secondary" className="min-w-6 items-center justify-center rounded-full bg-brand-300/20 px-2 py-0.5">
-                    <UIText className="text-[11px] font-semibold text-brand-200">{activeCount}</UIText>
-                </Badge>
-            ) : null}
-            {failedCount > 0 ? (
-                <Badge variant="destructive" className="min-w-6 items-center justify-center rounded-full bg-red-500/15 px-2 py-0.5">
-                    <UIText className="text-[11px] font-semibold text-red-300">{failedCount}</UIText>
-                </Badge>
-            ) : null}
-        </>
-    )
-}

@@ -112,7 +112,8 @@ implementation (`infrastructure/anime-entry-api.ts`, the same hooks as before), 
 `src/composition/providers/anime-entry-provider.tsx`. The route
 `app/(app)/entry/anime/[id]/index.tsx` only renders `AnimeEntryPage`
 (`src/components/features/media/anime-entry-page.tsx`, moved unchanged out of the route: it loads
-the entry, with the offline copy and the downloads snapshot T-11 parks), which shows the TV page
+the entry, or the copy kept for offline use; the downloads snapshot is parked with downloads,
+[`src/parked/downloads`](../../src/parked/downloads/README.md)), which shows the TV page
 or the phone's.
 
 The web interface's anime page doesn't have this row yet; it is a follow-up in the server

@@ -47,7 +47,7 @@ import { getEpisodeSpoilerState, getSpoilerSafeAnimeImage } from "@/lib/anime-sp
 import { playPlayerExit } from "./tv-player-exit"
 import { tvSize } from "@/components/tv/tv-scale"
 import { useTVScrub } from "./use-tv-scrub"
-import { isLocalServer } from "@/lib/downloads"
+import { isLocalServer } from "@/lib/local-server"
 import { useIsServerConnected } from "@/lib/offline"
 import {
     currentPlaybackSourceAtom,
