@@ -94,6 +94,7 @@ with its date and the files it touched. This index is generated from those files
 ### player
 
 - 2026-12 · [The TV no longer talks to the server's peer-to-peer torrent streaming (#112)](modifications/player/2026-12-no-torrent-streaming.md)
+- 2026-12 · [A late answer of an old stream start no longer clears the new one](modifications/player/2026-12-stale-stream-start-answers.md)
 - 2026-12 · [Clear messages from the server's error codes, and no pointless retries](modifications/player/2026-12-structured-server-errors.md)
 - 2026-12 · [The stream start shows generic step names, never the debrid service's name](modifications/player/2026-12-generic-stream-start-steps.md)
 - 2026-12 · [The Up next countdown goes down and plays the next episode](modifications/player/2026-12-up-next-countdown-runs.md)

@@ -8,6 +8,8 @@
  * Kept free of React Native and jotai so it can be unit tested.
  */
 
+import { isQuietStartError } from "../server-errors.ts"
+
 export type StreamStartRegistry = {
     /** Begins a new start, which replaces any other, and returns its id. */
     begin: () => number
@@ -101,4 +103,29 @@ export function takeStartFailure(withinMs: number, now: number = Date.now()): St
 /** Whether to try a failed start again another way: not when the server said it can't work. */
 export function shouldRetryAfterStartFailure(failure: StartFailure | null): boolean {
     return failure?.retryable !== false
+}
+
+/**
+ * What to do with the server's answer to a start request (TV #120):
+ * - `ignore`: the start is no longer the current one (cancelled, replaced by a newer start, or
+ *   already playing). Its late answer must not touch the newer start's state or show an error.
+ * - `quiet`: the current start was replaced on the server (STREAM_START_SUPERSEDED) or the
+ *   device's viewing session ended (STREAM_START_SESSION_ENDED): end it without an error.
+ * - `apply`: handle it as usual.
+ */
+export type StartAnswerAction = "apply" | "ignore" | "quiet"
+
+export function startAnswerAction(registry: Pick<StreamStartRegistry, "isCurrent">, startId: number | null, error?: unknown): StartAnswerAction {
+    if (startId === null || !registry.isCurrent(startId)) return "ignore"
+    if (error !== undefined && isQuietStartError(error)) return "quiet"
+    return "apply"
+}
+
+/**
+ * Whether a cancel's late answer may clear the start state: not when another start began after
+ * the cancel was sent (`startAtCancel` is the start that was current then, or null).
+ */
+export function cancelMayClear(registry: Pick<StreamStartRegistry, "current">, startAtCancel: number | null): boolean {
+    const current = registry.current()
+    return current === null || current === startAtCancel
 }

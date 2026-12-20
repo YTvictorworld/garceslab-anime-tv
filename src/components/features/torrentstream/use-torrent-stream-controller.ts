@@ -19,7 +19,7 @@ import { profileErrorMessage } from "@/lib/profile/profile-errors"
 import { streamPlaybackType } from "@/lib/player/direct-stream"
 import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kept-direct-stream"
 import { useOpenKeptStream } from "@/lib/player/session"
-import { recordStartFailure, startBlockReason, streamStarts } from "@/lib/player/stream-start"
+import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "@/lib/player/stream-start"
 import { STREAM_START_STEP_LABELS } from "@/lib/player/stream-start-steps"
 import { serverErrorRetryable, serverErrorText } from "@/lib/server-errors"
 import {
@@ -515,6 +515,24 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         return true
     }, [mediaId, openKeptStream])
 
+    /**
+     * #120: whether the server's answer to start `startId` is still for the start in flight.
+     * A late answer of a cancelled or replaced start is dropped, so it can't clear the newer
+     * start's state or show an error over it; a start the server says was superseded, or whose
+     * viewing session ended, ends quietly. True when the caller should handle the answer.
+     */
+    const handleStartAnswer = React.useCallback((startId: number, context: Record<string, unknown>, error?: unknown) => {
+        const action = startAnswerAction(streamStarts, startId, error)
+        if (action === "apply") return true
+        if (action === "ignore") {
+            log.info("Ignoring the answer of a stream start that is no longer current", { ...context, startId, current: streamStarts.current(), failed: error !== undefined })
+            return false
+        }
+        log.info("The server ended this stream start (replaced or session ended); no error shown", { ...context, startId }, error)
+        clearPendingStreamState()
+        return false
+    }, [clearPendingStreamState])
+
     const startAutoSelectedStream = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode): StreamStartResult => {
         if (mode !== "debrid") return blockedStart(NO_DEBRID_SERVICE_MESSAGE, { mediaId, episodeNumber: episode.episodeNumber, step: "auto-select" })
         const aniDBEpisode = episode.aniDBEpisode
@@ -524,12 +542,13 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         cancelResume()
         endKeptStream("terminate")
         // Continues the TV's release check's start, or begins one.
-        if (ownStartIdRef.current === null || !streamStarts.isCurrent(ownStartIdRef.current)) beginStart()
+        const startId = ownStartIdRef.current !== null && streamStarts.isCurrent(ownStartIdRef.current) ? ownStartIdRef.current : beginStart()
         episodeSelectionLockedRef.current = true
         log.info(`Starting ${mode} stream`, {
             mediaId,
             episodeNumber: episode.episodeNumber,
             selection: "auto",
+            startId,
         })
 
         setPendingInfo({
@@ -568,11 +587,17 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             },
             {
                 onSuccess: () => {
+                    if (!handleStartAnswer(startId, { mediaId, episodeNumber: episode.episodeNumber })) {
+                        // Already playing (the start ended when the player opened): the picker still closes.
+                        if (streamStarts.current() === null) resetPicker()
+                        return
+                    }
                     log.success("Debrid stream request accepted", { mediaId, episodeNumber: episode.episodeNumber })
                     setIsPreparing(true)
                     resetPicker()
                 },
                 onError: error => {
+                    if (!handleStartAnswer(startId, { mediaId, episodeNumber: episode.episodeNumber }, error)) return
                     log.error("Debrid stream request failed", {
                         mediaId,
                         episodeNumber: episode.episodeNumber,
@@ -585,7 +610,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         )
         return STARTED
     },
-        [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, mediaId, resetPicker, setActiveStreamSession, setDebridStreamState,
+        [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, handleStartAnswer, mediaId, resetPicker, setActiveStreamSession, setDebridStreamState,
             setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
 
     const startManualStream = React.useCallback((params: {
@@ -603,12 +628,13 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         }
         cancelResume()
         endKeptStream("terminate")
-        if (ownStartIdRef.current === null || !streamStarts.isCurrent(ownStartIdRef.current)) beginStart()
+        const startId = ownStartIdRef.current !== null && streamStarts.isCurrent(ownStartIdRef.current) ? ownStartIdRef.current : beginStart()
         episodeSelectionLockedRef.current = true
         log.info(`Starting ${mode} stream`, {
             mediaId,
             episodeNumber: params.episode.episodeNumber,
             selection: "manual",
+            startId,
             isBatch: !!params.torrent.isBatch,
             hasFileSelection: params.fileId !== undefined || params.fileIndex !== undefined,
         })
@@ -661,6 +687,11 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             },
             {
                 onSuccess: () => {
+                    if (!handleStartAnswer(startId, { mediaId, episodeNumber: params.episode.episodeNumber })) {
+                        // Already playing (the start ended when the player opened): the picker still closes.
+                        if (streamStarts.current() === null) resetPicker()
+                        return
+                    }
                     log.success("Debrid stream request accepted", {
                         mediaId,
                         episodeNumber: params.episode.episodeNumber,
@@ -669,6 +700,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                     resetPicker()
                 },
                 onError: error => {
+                    if (!handleStartAnswer(startId, { mediaId, episodeNumber: params.episode.episodeNumber }, error)) return
                     log.error("Debrid stream request failed", {
                         mediaId,
                         episodeNumber: params.episode.episodeNumber,
@@ -681,7 +713,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         )
         return STARTED
     },
-        [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, mediaId, resetPicker, setActiveStreamSession, setDebridStreamState,
+        [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, handleStartAnswer, mediaId, resetPicker, setActiveStreamSession, setDebridStreamState,
             setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
 
     // Web TVs (LG, Samsung) don't reliably play FLAC in a video and the server can't transcode
@@ -875,6 +907,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const stopCurrentStream = React.useCallback(() => {
         log.info(`Stopping ${streamMode} stream`)
         if (streamMode === "debrid") {
+            const startAtCancel = streamStarts.current()
             cancelDebridStream({
                 options: {
                     removeTorrent: false,
@@ -882,6 +915,11 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             }, {
                 onSuccess: () => {
                     log.success("Debrid stream stopped")
+                    // #120: a start begun after the cancel was sent keeps its state.
+                    if (!cancelMayClear(streamStarts, startAtCancel)) {
+                        log.info("A newer stream start began after the cancel; keeping its state", { startAtCancel, current: streamStarts.current() })
+                        return
+                    }
                     clearPendingStreamState()
                     setSelectedTorrent(null)
                 },

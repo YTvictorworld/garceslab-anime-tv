@@ -29,6 +29,15 @@ release…**, **Downloading… 45%**, **Preparing…** and **Starting playback�
 says more than a step (the language wait, "Downloading the Spanish release… 40%", or "Waiting for
 the release's files…") is shown as it is, with any service name replaced by "the debrid service".
 
+## When a start is replaced
+
+Every start gets an id; only the start in flight may change what the screens show (TV #120).
+The server's answer to an older start (cancelled, replaced by a newer press, or already playing)
+is ignored, so it can't clear the newer start or show an error over it. When the server itself
+says the start was replaced (`STREAM_START_SUPERSEDED`) or the device's viewing session ended
+(`STREAM_START_SESSION_ENDED`), the start ends quietly, without an error. A cancel that answers
+after a new start began leaves the new start alone.
+
 ## The server's error codes
 
 The server's errors can carry a machine code (`errorCode`), whether another try can work
