@@ -7,7 +7,7 @@ import {
     holdStep,
     SCRUB,
     type ScrubClock,
-} from "../src/lib/player/scrub.ts"
+} from "../src/features/player/domain/scrub.ts"
 
 /** Timers that only run when the test moves the clock. */
 function fakeClock() {

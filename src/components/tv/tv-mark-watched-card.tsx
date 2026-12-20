@@ -2,7 +2,7 @@ import { TVEpisodeTagPill, EPISODE_TAG_SPOKEN, type EpisodeTagKind } from "@/fea
 import { TVButton } from "@/components/tv/tv-focus"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { tvSize } from "@/components/tv/tv-scale"
-import { MARK_PROMPT_DEFAULT_FOCUS } from "@/lib/player/mark-watched"
+import { MARK_PROMPT_DEFAULT_FOCUS } from "@/features/player"
 import { Image } from "expo-image"
 import * as React from "react"
 import { Pressable, Text, TVFocusGuideView, View } from "react-native"

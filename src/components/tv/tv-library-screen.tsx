@@ -34,7 +34,7 @@ import { pickUpcomingEpisodes, type UpcomingEpisode } from "@/components/tv/tv-u
 import { type ContinueStartResult, TVContinueStreamStarter, useStreamStartStatus } from "@/components/tv/tv-continue-stream-starter"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
 import { toast } from "@/lib/utils/toast"
-import { getWatchHistoryResumePercent, WEB_TV_RESUME_RULE } from "@/lib/player/resume-position"
+import { getWatchHistoryResumePercent, WEB_TV_RESUME_RULE } from "@/features/player"
 import { ContinueWatchingItem, useAnimeLibraryCollection } from "@/hooks/use-anime-library-collection"
 import { getContinueWatchingSpoilerActive, getEpisodeSpoilerState, getSpoilerSafeAnimeImage } from "@/lib/anime-spoilers"
 import { Ionicons } from "@/lib/icons/Ionicons"

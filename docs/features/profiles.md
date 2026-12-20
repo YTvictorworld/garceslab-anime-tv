@@ -85,7 +85,7 @@ The profiles feature, `src/features/profiles/` (refactor step T-07):
 Still in `src/lib/profile/`, on purpose: the session itself (`profile-session.ts`) and the
 profile error messages (`profile-errors.ts`), which the API client uses for every request (a
 feature can't be imported by `src/api` without an import cycle), and the Profile tab's labels
-(`profile-info.ts`, moves with Settings in T-10). `src/lib/player/player-prefs-sync.ts` is the
+(`profile-info.ts`, moves with Settings in T-10). `src/features/player/domain/player-prefs-sync.ts` is the
 player's.
 
 Tests: `tests/profile-session.test.ts`, `tests/profile-edit.test.ts`,

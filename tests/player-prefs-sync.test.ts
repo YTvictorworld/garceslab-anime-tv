@@ -7,7 +7,7 @@ import {
     pickSyncedPlayerPrefs,
     splitPlayerPrefsPatch,
     SYNCED_PLAYER_PREF_KEYS,
-} from "../src/lib/player/player-prefs-sync.ts"
+} from "../src/features/player/domain/player-prefs-sync.ts"
 
 const local = {
     speed: 1,

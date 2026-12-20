@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { classifyKeptStreamProbe, createKeptStreamStore, type KeptStreamEnd, type KeptStreamEndReason } from "../src/lib/player/kept-stream.ts"
+import { classifyKeptStreamProbe, createKeptStreamStore, type KeptStreamEnd, type KeptStreamEndReason } from "../src/features/player/domain/kept-stream.ts"
 
 const IDLE_MS = 30 * 60_000
 

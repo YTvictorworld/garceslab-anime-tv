@@ -16,7 +16,7 @@ import type {
 import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
 import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "./player-preferences"
-import { createAudioAutoSelect, createSubtitleAutoSelect } from "./track-matching"
+import { createAudioAutoSelect, createSubtitleAutoSelect } from "@/features/player"
 import { useActivePlaybackSource } from "./session"
 import { useWebPlaybackPlan } from "./web-playback-plan"
 

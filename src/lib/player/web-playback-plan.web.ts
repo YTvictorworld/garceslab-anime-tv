@@ -25,8 +25,8 @@ import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSessi
 import { directPlayErrorMessage, useDirectPlaySession } from "./direct-play-session"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
-import { proxiedUrl } from "./online-proxy"
-import { getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "./resume-position"
+import { proxiedUrl } from "@/features/player"
+import { getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "@/features/player"
 import { directPlayStartSec } from "./direct-play-first-subtitles"
 import type { MobilePlaybackSource, WebPlaybackPlan } from "./types"
 

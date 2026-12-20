@@ -7,7 +7,7 @@ import { logger } from "@/lib/utils/logger"
 import React from "react"
 import { AppState, type AppStateStatus } from "react-native"
 import { flushCompletionSaves, getCompletionSaveQueue, saveEpisodeCompletion } from "./completion-save"
-import { autoCompletionDue, completionLogReason, type UserWatchedChoice } from "./mark-watched"
+import { autoCompletionDue, completionLogReason, type UserWatchedChoice } from "@/features/player"
 import type { MobilePlaybackSource, PlayerState } from "./types"
 
 const log = logger("continuity-sync")

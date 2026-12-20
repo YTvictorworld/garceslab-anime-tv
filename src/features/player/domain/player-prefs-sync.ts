@@ -6,8 +6,32 @@
  * external player, gestures, API keys, per-file delays, stats) stay local.
  * Free of React Native so it can be unit tested; player-prefs-remote.ts wires it.
  */
-import type { TVPlayerPrefs } from "@/api/generated/types"
 import { DEFAULT_SUBTITLE_LANGUAGES, isPreviousSubtitleDefault } from "./subtitle-defaults.ts"
+
+/**
+ * The profile's player preferences as the server keeps them (section "tv"):
+ * the player's own copy of the server's type. player-prefs-remote.ts checks
+ * that both have the same keys, so a change on the server fails
+ * `npm run typecheck` there.
+ */
+export type TVPlayerPrefs = {
+    preferredAudioLanguages?: string
+    preferredSubtitleLanguages?: string
+    ignoredSubtitleLabels?: string
+    showSubtitles?: boolean
+    subtitleFontSize?: number
+    assRendering?: boolean
+    autoPlay?: boolean
+    autoNextEpisode?: boolean
+    skipFillerEpisodes?: boolean
+    autoSkipOpEd?: boolean
+    skipDurationSec?: number
+    buttonSeekSec?: number
+    doubleTapSeekSec?: number
+    speed?: number
+    longPressFastForwardSpeed?: number
+    timeZone?: string
+}
 
 /** The synced keys and the type each one must have. */
 export const SYNCED_PLAYER_PREF_TYPES = {

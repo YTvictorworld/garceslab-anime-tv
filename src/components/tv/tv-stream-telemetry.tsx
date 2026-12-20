@@ -1,6 +1,6 @@
 import { tvSize } from "@/components/tv/tv-scale"
 import { torrentStreamStatusAtom } from "@/lib/player/session"
-import { describeTorrentStatus } from "@/lib/player/stream-telemetry"
+import { describeTorrentStatus } from "@/features/player"
 import { useAtomValue } from "jotai/react"
 import ArrowDown from "lucide-react-native/icons/arrow-down"
 import Users from "lucide-react-native/icons/users"

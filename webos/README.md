@@ -230,7 +230,7 @@ the app asks **"Who's watching?"** on every cold launch, after the server connec
   drawer save to the profile's local list as before.
 - A stock Seanime server doesn't advertise profiles, and nothing changes.
 - **Player preferences follow the profile** (`GET/PATCH /api/v1/profiles/me/player-prefs`,
-  section `tv`; `src/lib/player/player-prefs-sync.ts`). Entering a profile replaces this TV's
+  section `tv`; `src/features/player/domain/player-prefs-sync.ts`). Entering a profile replaces this TV's
   audio and subtitle languages, ignored subtitle labels, subtitles on/off and size, ASS
   rendering, autoplay, auto next episode, auto skip and its length, seek steps and speed with
   the profile's saved ones. A profile without saved values takes this TV's as its first copy.

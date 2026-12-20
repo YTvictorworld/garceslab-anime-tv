@@ -1,4 +1,4 @@
-import { createScrubController, type ScrubController, type ScrubSnapshot } from "@/lib/player/scrub"
+import { createScrubController, type ScrubController, type ScrubSnapshot } from "@/features/player"
 import * as React from "react"
 
 type Options = {
@@ -13,7 +13,7 @@ type Options = {
 }
 
 /**
- * The player's scrubbing controller (src/lib/player/scrub.ts). It is made
+ * The player's scrubbing controller (src/features/player/domain/scrub.ts). It is made
  * once and reads the latest options when used, so the player screen doesn't
  * re-render while the target moves; the controls follow it through
  * `useScrubSnapshot`.

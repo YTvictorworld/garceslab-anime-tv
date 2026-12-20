@@ -12,7 +12,7 @@ import {
     type WyzieSource,
     type WyzieSubtitleResult,
 } from "@/lib/player/subtitle-search"
-import { normalizeLanguage } from "@/lib/player/track-matching"
+import { normalizeLanguage } from "@/features/player"
 import { cn } from "@/lib/utils"
 import type { MpvVideoOutput } from "expo-mpv-player"
 import Activity from "lucide-react-native/icons/activity"

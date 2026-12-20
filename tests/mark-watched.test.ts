@@ -29,8 +29,8 @@ import {
     type UserWatchedChoice,
     watchedEyeLook,
     watchedEyeToggle,
-} from "../src/lib/player/mark-watched.ts"
-import { createCompletionSaveQueue, type PendingCompletionSave } from "../src/lib/player/completion-save-queue.ts"
+} from "../src/features/player/domain/mark-watched.ts"
+import { createCompletionSaveQueue, type PendingCompletionSave } from "../src/features/player/domain/completion-save-queue.ts"
 import {
     EPISODE_CARD_WIDTH,
     EPISODE_GRID_GAP,
@@ -40,7 +40,7 @@ import {
     watchedEyeRect,
 } from "../src/components/tv/tv-watched-eye-layout.ts"
 import { type Direction, rankCandidates, satellitePlan } from "../src/lib/webos/spatial-navigation.ts"
-import { pickSyncedPlayerPrefs } from "../src/lib/player/player-prefs-sync.ts"
+import { pickSyncedPlayerPrefs } from "../src/features/player/domain/player-prefs-sync.ts"
 
 const DURATION = 1440 // a 24-minute episode
 const at = (ratio: number) => DURATION * ratio

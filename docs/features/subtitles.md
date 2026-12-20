@@ -92,13 +92,13 @@ choose the TV's subtitle track.
 
 ## Code and tests
 
-- `src/lib/player/track-matching.ts`: the matching (`findPreferredTrack`, `findFallbackTrack`),
+- `src/features/player/domain/track-matching.ts`: the matching (`findPreferredTrack`, `findFallbackTrack`),
   the choice (`chooseSubtitleTrack`) and when it runs (`createSubtitleAutoSelect`). Any new
   subtitle track the player lists, such as a translated Spanish track added later, is chosen by
   these same rules. The language table matches the server's
   (`internal/torrents/trackprobe/language.go`).
 - `src/lib/player/use-mpv-player.ts`: applies it to the player.
-- `src/lib/player/subtitle-defaults.ts`: the default and the old-default migration (device in
+- `src/features/player/domain/subtitle-defaults.ts`: the default and the old-default migration (device in
   `player-preferences.ts`, profiles in `player-prefs-sync.ts`); tests in
   `tests/subtitle-defaults.test.ts`.
 - The forced flag comes from the MKV (`src/lib/player/direct-play-session.ts`, direct play) or the

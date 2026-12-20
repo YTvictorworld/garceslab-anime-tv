@@ -19,7 +19,7 @@ reaches **the start of its ending credits or 85 % of its runtime, whichever come
   the anime page) or "Mark as watched and continue".
 
 Rules: `completionPoint`, `hasReachedCompletion` and `autoCompletionDue` in
-`src/lib/player/mark-watched.ts`; the save: `src/lib/player/use-continuity-sync.ts`. The debug
+`src/features/player/domain/mark-watched.ts`; the save: `src/lib/player/use-continuity-sync.ts`. The debug
 log says which point fired: `Episode completed (credits reached at 1100 s (78%))` or
 `Episode completed (85% reached at 1204 s)`.
 
@@ -27,7 +27,7 @@ log says which point fired: `Episode completed (credits reached at 1100 s (78%))
 
 The save is an `update-progress` request (`POST /api/v1/library/anime-entry/update-progress`),
 sent as the profile that is watching. It goes through a small persisted queue
-(`src/lib/player/completion-save-queue.ts`, wired in `completion-save.ts`):
+(`src/features/player/domain/completion-save-queue.ts`, wired in `completion-save.ts`):
 
 - **"Saved" only after the server answers OK.** The player's state (`completionState` from
   `useContinuitySync`: `idle`, `pending`, `saved`, `failed`) becomes `saved` only then.
@@ -161,7 +161,7 @@ while it is held). On a Continue watching card the app takes OK itself and decid
 released: a tap plays the episode as before, a hold (the key repeated) opens the drawer and
 plays nothing. The drawer opens on release, so the release can't press its first button.
 
-Rules and texts: `src/lib/player/mark-watched.ts`; player wiring:
+Rules and texts: `src/features/player/domain/mark-watched.ts`; player wiring:
 `src/components/features/player/hooks/use-player-watched-eye.ts` (the player's eye),
 `use-mark-watched-prompt.ts` and `src/components/tv/tv-mark-watched-card.tsx` (the next-episode
 card), the eye button in `src/components/tv/tv-player-controls.tsx`; the anime page's eye:

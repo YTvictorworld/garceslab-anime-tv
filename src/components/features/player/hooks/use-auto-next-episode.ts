@@ -1,5 +1,5 @@
-import { upNextAllowed, upNextCountdownSeconds, upNextStage } from "@/lib/player/up-next"
-import { type CountdownState, createUpNextCountdown } from "@/lib/player/up-next-countdown"
+import { upNextAllowed, upNextCountdownSeconds, upNextStage } from "@/features/player"
+import { type CountdownState, createUpNextCountdown } from "@/features/player"
 import React from "react"
 import { AUTO_NEXT_COUNTDOWN_SECONDS, AUTO_NEXT_TRIGGER_PROGRESS_THRESHOLD, AUTO_NEXT_TRIGGER_REMAINING_SECONDS } from "../constants"
 
@@ -16,7 +16,7 @@ interface UseAutoNextEpisodeParams {
     playNextEpisode: () => void
     /**
      * Garceslab Anime (TV): the Netflix-style "Up next" card, which comes up
-     * while the episode still plays (see src/lib/player/up-next.ts). `outroStart`
+     * while the episode still plays (see src/features/player/domain/up-next.ts). `outroStart`
      * is where the ending (or else the next-episode preview) starts, when
      * known; without it the card comes up in the last 90 seconds.
      * `openingEnd`: no card before the opening ends.

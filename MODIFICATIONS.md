@@ -97,6 +97,7 @@ with its date and the files it touched. This index is generated from those files
 - 2026-12 · [A late answer of an old stream start no longer clears the new one (#122)](modifications/player/2026-12-stale-stream-start-answers.md)
 - 2026-12 · [Clear messages from the server's error codes, and no pointless retries (#122)](modifications/player/2026-12-structured-server-errors.md)
 - 2026-12 · [The player no longer warns about the server's mpv player (MpvPrism) (#122)](modifications/player/2026-12-no-mpvprism-warning.md)
+- 2026-12 · [The player's rules move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-domain-folder.md)
 - 2026-12 · [The stream start shows generic step names, never the debrid service's name (#122)](modifications/player/2026-12-generic-stream-start-steps.md)
 - 2026-12 · [The Up next countdown goes down and plays the next episode (#122)](modifications/player/2026-12-up-next-countdown-runs.md)
 - 2026-12 · [The TV no longer talks to the server's peer-to-peer torrent streaming (#112)](modifications/player/2026-12-no-torrent-streaming.md)

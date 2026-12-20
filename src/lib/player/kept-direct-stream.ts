@@ -4,7 +4,7 @@ import { logger } from "@/lib/utils/logger"
 import React from "react"
 import { Platform } from "react-native"
 import type { DirectStreamSession } from "./direct-stream-session"
-import { classifyKeptStreamProbe, createKeptStreamStore, type KeptStream, type KeptStreamEnd, type KeptStreamProbe } from "./kept-stream"
+import { classifyKeptStreamProbe, createKeptStreamStore, type KeptStream, type KeptStreamEnd, type KeptStreamProbe } from "@/features/player"
 import type { MobilePlaybackSource } from "./types"
 
 /**

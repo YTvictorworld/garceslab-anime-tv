@@ -1,4 +1,17 @@
-import type { Continuity_WatchHistory } from "@/api/generated/types"
+/**
+ * One series' watch history, as the server's continuity routes answer it:
+ * the player's own type, the fields of the server's Continuity_WatchHistoryItem
+ * that resuming reads (the server's map is passed in as it is).
+ */
+export type WatchHistoryItem = {
+    mediaId: number
+    episodeNumber: number
+    currentTime: number
+    duration: number
+}
+
+/** The watch history by media id (the server's Continuity_WatchHistory). */
+export type WatchHistory = Record<number, WatchHistoryItem>
 
 /**
  * When an episode resumes: from `minSeconds` (or `minRatio` of the episode)
@@ -17,7 +30,7 @@ export const WEB_TV_RESUME_RULE: ResumeRule = { minSeconds: 10, maxRatio: 0.9 }
  * (start from the beginning).
  */
 export function getWatchHistoryResumePosition(
-    watchHistory: Continuity_WatchHistory | null | undefined,
+    watchHistory: WatchHistory | null | undefined,
     source: { mediaId: number; episodeNumber: number },
     rule: ResumeRule = DEFAULT_RESUME_RULE,
 ): number | null {
@@ -36,7 +49,7 @@ export function getWatchHistoryResumePosition(
  * uses it so the bar appears exactly when playing the card resumes.
  */
 export function getWatchHistoryResumePercent(
-    watchHistory: Continuity_WatchHistory | null | undefined,
+    watchHistory: WatchHistory | null | undefined,
     source: { mediaId: number; episodeNumber: number },
     rule: ResumeRule = DEFAULT_RESUME_RULE,
 ): number {

@@ -16,7 +16,7 @@
 import type { MkvIndex } from "./mkv/mkv-demux.ts"
 import type { RangeReader } from "./mkv/mkv-demux.ts"
 import type { SubtitleExtractor, WindowReadResult } from "./mkv/subtitle-extractor.ts"
-import { chooseSubtitleTrack, type SubtitleSelectionPrefs } from "./track-matching.ts"
+import { chooseSubtitleTrack, type SubtitleSelectionPrefs } from "../../features/player/contracts/index.ts"
 
 /** The longest play() waits for the first lines once the video could start: then it starts without them. */
 export const FIRST_SUBTITLES_CAP_MS = 1500

@@ -1,4 +1,13 @@
-import type { Torrentstream_TorrentStatus } from "@/api/generated/types"
+/**
+ * The torrent's stats the player shows, from the server's torrent status
+ * event: the player's own type, a subset of the server's
+ * (Torrentstream_TorrentStatus), which is passed in where the event arrives.
+ */
+export type TorrentStatus = {
+    progressPercentage: number
+    downloadSpeed: string
+    seeders: number
+}
 
 /** The torrent stream's stats as the player's controls show them. */
 export type StreamTelemetry = {
@@ -18,7 +27,7 @@ function bufferedLabel(seconds: number) {
     return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`
 }
 
-export function describeTorrentStatus(status: Torrentstream_TorrentStatus, bufferedSeconds: number): StreamTelemetry {
+export function describeTorrentStatus(status: TorrentStatus, bufferedSeconds: number): StreamTelemetry {
     const speed = status.downloadSpeed?.trim() || "0 B/s"
     const percent = Number.isFinite(status.progressPercentage) ? Math.max(0, status.progressPercentage) : 0
     // 99.96 would round up to "100.0%" while pieces are still missing.

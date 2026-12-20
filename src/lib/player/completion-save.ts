@@ -19,7 +19,7 @@ import {
     type CompletionSaveRequest,
     type CompletionSaveScope,
     createCompletionSaveQueue,
-} from "./completion-save-queue"
+} from "@/features/player"
 
 const log = logger("completion-save")
 const storage = createMMKV({ id: "garceslab-completion-saves" })

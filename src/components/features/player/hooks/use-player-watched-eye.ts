@@ -12,7 +12,7 @@ import {
     playerEyeToggle,
     playerEyeVisible,
     type UserWatchedChoice,
-} from "@/lib/player/mark-watched"
+} from "@/features/player"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { useAtomValue } from "jotai"
 import * as React from "react"

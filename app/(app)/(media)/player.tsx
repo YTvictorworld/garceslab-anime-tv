@@ -69,12 +69,12 @@ import type { PlayerChapter } from "@/lib/player"
 import { getLocalEpisodePlaybackSource } from "@/lib/player"
 import { endKeptStream } from "@/lib/player/kept-direct-stream"
 import { nextEpisodeOffer, upNextAiringNote } from "@/lib/player/next-episode-availability"
-import { upNextNoteShown } from "@/lib/player/up-next"
+import { upNextNoteShown } from "@/features/player"
 import { usePlayerPreferences } from "@/lib/player/player-preferences"
 import { useAppTimeZone } from "@/lib/use-app-time-zone"
 import { logger } from "@/lib/utils/logger"
 import { episodeTagFor, describeEpisodeSkip, nextEpisodeLine, useEpisodeTags, type EpisodeTagKind } from "@/features/episode-tags"
-import { DEFAULT_RESUME_RULE, getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "@/lib/player/resume-position"
+import { DEFAULT_RESUME_RULE, getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "@/features/player"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { useContinuitySync } from "@/lib/player/use-continuity-sync"
 import { useMpvPlayer } from "@/lib/player/use-mpv-player"
@@ -514,7 +514,7 @@ function PlayerScreenInner() {
 
     // webOS scrubbing: left/right, the seek buttons and the fast-forward/rewind
     // keys move a target that is seeked once, when the presses stop (see
-    // src/lib/player/scrub.ts).
+    // src/features/player/domain/scrub.ts).
     const scrub = useTVScrub({
         time: state.currentTime,
         duration: state.duration,
@@ -1432,7 +1432,7 @@ function PlayerScreenInner() {
 
     // TV: Netflix-style, the card comes up while the episode plays: when the
     // ending starts, else at the preview chapter, else in the last 90 seconds
-    // (src/lib/player/up-next.ts). Auto skip OP/ED jumps over the ending, so
+    // (src/features/player/domain/up-next.ts). Auto skip OP/ED jumps over the ending, so
     // then the ED doesn't count.
     const upNextTiming = {
         outroStart: (prefs.autoSkipOpEd ? null : skipData.ed?.interval.startTime)

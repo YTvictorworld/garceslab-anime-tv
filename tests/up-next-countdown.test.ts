@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { type CountdownTimers, createUpNextCountdown } from "../src/lib/player/up-next-countdown.ts"
+import { type CountdownTimers, createUpNextCountdown } from "../src/features/player/domain/up-next-countdown.ts"
 
 /** A fake clock: `advance(ms)` fires the timeouts that are due. */
 function fakeTimers() {

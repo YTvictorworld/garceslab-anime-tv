@@ -3,7 +3,7 @@ import test from "node:test"
 import { visibleEpisodeTags } from "../src/features/episode-tags/domain/episode-tags.ts"
 import { describeEpisodeSkip, isSkippableEpisodeTag, nextEpisodeLine, planNextEpisode } from "../src/features/episode-tags/domain/next-episode.ts"
 import { createRequestLimiter } from "../src/shared/utils/request-limit.ts"
-import { mergeServerPlayerPrefs, pickSyncedPlayerPrefs } from "../src/lib/player/player-prefs-sync.ts"
+import { mergeServerPlayerPrefs, pickSyncedPlayerPrefs } from "../src/features/player/domain/player-prefs-sync.ts"
 
 // Bleach-like: 33 filler, 64–109 filler, 110 canon, 111 recap, 112 mixed, 113–114 filler, end at 114.
 const episodes: Record<string, any> = { "32": "canon", "33": "filler", "34": "canon", "63": "canon", "110": "canon", "111": "recap", "112": "mixed", "113": "filler", "114": "filler" }

@@ -1,5 +1,5 @@
 import type { PlayerChapter, PlayerStatus } from "@/lib/player"
-import { chapterSegments } from "@/lib/player/chapter-types"
+import { chapterSegments } from "@/features/player"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
@@ -19,7 +19,7 @@ interface SkipData {
 
 const log = logger("skip-data")
 
-// Garceslab Anime: chapter names are classified by src/lib/player/chapter-types.ts
+// Garceslab Anime: chapter names are classified by src/features/player/domain/chapter-types.ts
 // (Intro, OP1, Outro, Staff Credits, Preview, localised names...), not only
 // "Opening"/"Ending".
 function getChaptersSkipData(chapters: PlayerChapter[], duration: number): SkipData {

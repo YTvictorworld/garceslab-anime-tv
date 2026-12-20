@@ -7,9 +7,9 @@ import { tvSize } from "@/components/tv/tv-scale"
 import { TVStreamTelemetry } from "@/components/tv/tv-stream-telemetry"
 import { useScrubSnapshot } from "@/components/tv/use-tv-scrub"
 import { Ionicons } from "@/lib/icons/Ionicons"
-import { watchedEyeLook } from "@/lib/player/mark-watched"
+import { watchedEyeLook } from "@/features/player"
 import type { PlayerChapter, PlayerState } from "@/lib/player"
-import { formatScrubOffset, type ScrubController, type ScrubSnapshot } from "@/lib/player/scrub"
+import { formatScrubOffset, type ScrubController, type ScrubSnapshot } from "@/features/player"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { useBackIntercept } from "@/lib/webos/use-back-intercept"
 import { LinearGradient } from "expo-linear-gradient"
@@ -288,7 +288,7 @@ export function TVPlayerControls({
         setPlayTarget(target)
     }, [])
 
-    // webOS scrubbing (see src/lib/player/scrub.ts).
+    // webOS scrubbing (see src/features/player/domain/scrub.ts).
     const barRef = React.useRef<PressableRef>(null)
     // Read by the key handler, which can run before the focus re-render lands.
     const barFocusedRef = React.useRef(false)

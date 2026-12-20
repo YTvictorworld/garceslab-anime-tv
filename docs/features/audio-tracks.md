@@ -44,7 +44,7 @@ file's default (English on "DUAL" releases) played.
 
 ## Code and tests
 
-- `src/lib/player/track-matching.ts`: `chooseAudioTrack` (the choice) and
+- `src/features/player/domain/track-matching.ts`: `chooseAudioTrack` (the choice) and
   `createAudioAutoSelect` (when it runs), next to the subtitle ones.
 - `src/lib/player/use-mpv-player.ts`: applies it to the player, reads the tracks back after a
   switch, and marks a track picked in the player as the viewer's choice.
