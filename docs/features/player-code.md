@@ -136,32 +136,44 @@ into a feature.
 
 The rest is still in `src/lib/player/`, and moves in the next steps:
 
-- **Direct play's first-subtitles plan, mode and starts** (`direct-play-first-subtitles.ts`,
-  `direct-play-mode.ts`, `direct-play-starts.ts`), **the
-  server's direct stream** (`direct-stream*.ts`, `kept-direct-stream.ts`) and **the webOS playback
-  plan** (`web-playback-plan*.ts`). The MKV reader, the readers and the session moved in
-  T-08 (f)'s last part (above); the rest is left for these reasons:
-  they call the player (its preferences, its source type) and the player calls them, both ways,
-  so moving them into `features/direct-play` needs ports in both directions first.
-  Checked again in T-08's last part and left for now, because none of it can move on its own
-  without breaking a folder rule or changing how playback starts:
-  - the player's screen imports the playback plan (through `hooks/use-mpv-player.ts`), and the
-    plan and the session read the player's preferences, its subtitle choice, the resume rules and
-    the kept stream. If `direct-play` imported `@/features/player` for them, the player's root
-    (which exports the screen) would close an import cycle, and the webOS bundle's `export *`
-    could then see undefined exports. Each of those reads has to become a port that the
-    composition fills, or a rule that moves into `direct-play`;
-  - the session, the plan and the direct stream call the server and the WebSocket directly
-    (`@/api`) inside their React hooks; in the feature that is `infrastructure/` behind a port, so
-    the hooks have to be split first;
-  - they take the playback source type (`types.ts`), built from the server's generated types,
-    which a feature's inner layers can't import. The session now takes direct play's own
-    `DirectPlaySource` (`domain/direct-play-source.ts`, the fields it reads), which the player's
-    source fits as it is; the direct stream and the kept stream still keep the whole source,
-    because the player opens a kept stream again from it;
-  - this is the code that decides when the first frame and the first subtitles appear on webOS
-    (start-up timings, paced reads, the first-subtitles window), which can only be checked on a
-    TV. Moving it is a step of its own with a TV test, not a side effect of another step.
+- **The rest of direct play, the server's direct stream and the webOS playback plan.** T-08 (f)'s
+  last part moved the MKV reader, the readers (`domain/`) and the session (`infrastructure/`, behind
+  a port both ways, above). Checked file by file, these stay, because each would need a behaviour
+  change, a cast, a new ESLint exception or an import cycle to move now:
+  - `direct-play-first-subtitles.ts` (the first lines read before play): it asks the player's
+    subtitle choice (`chooseSubtitleTrack`) which track will show. `direct-play`'s `domain/` can't
+    import the player (its root exports the screen, which imports direct play: a cycle; and
+    `node --test`, which loads this file, can't load another feature's root), and passing the
+    choice in would change the calls its tests make (tests may only change their import paths);
+  - `direct-play-starts.ts` and `direct-play-mode.ts` (the last debrid start kept for a direct-play
+    retry, the build flags and the relay switch): the start record keeps the server's own episode
+    and release, which the retry hands back to the stream start's server call. Own types would have
+    to copy the whole episode and release (the stream start already keeps such copies, but one
+    feature's `domain/` can't use another's). `direct-play-mode.ts` also reads React Native's
+    `Platform`. They are used by the stream start, the player's server events and the player screen;
+  - `direct-stream.ts`, `direct-stream-session.ts`, `direct-stream-format.ts` (the server's direct
+    stream: the player events and streamed subtitles over the WebSocket): its module functions call
+    the server (`buildSeaQuery`, the WebSocket hub), so it belongs in `infrastructure/`, but the
+    player's server events (`features/player/infrastructure/session.ts`) and the stream start's
+    controller use it, and a feature's `infrastructure/` can't be reached from outside (only the
+    root, which re-exports `contracts/`). `direct-stream-format.ts`, loaded by `node --test`, uses
+    the player module's `streamedLineKey` by relative path: inside a feature that path breaks the
+    `relative-escape` rule and `domain/` can't import `@/platform/player`, so it would need its own
+    copy of the subtitle de-duplication key, which must stay identical to the web player's;
+  - `kept-direct-stream.ts` (the stream the player left running): it keeps the player's whole
+    playback source, because the player opens it again from it, and six files outside direct play
+    use it (two routes, the anime page's section, the profiles provider, the stream start's port,
+    the player screen);
+  - `web-playback-plan.web.ts` / `.ts` (what the webOS player plays): it is not only direct play.
+    It also plans library files (the server's media info and transcode) and online streams (the
+    server's proxy), calls the server inside its React hook and module functions (`buildSeaQuery`,
+    the server URL and auth, the watch history hook) and reads the player's resume rules and
+    episode positions. It now reaches the direct-play session through direct play's port; moving the
+    plan itself needs its own port for those server calls and a decision on where it belongs (the
+    player, or a playback-plan feature), so its first-frame and transcode paths change in one step
+    with a TV test.
+  This is the code that decides when the first frame and the first subtitles appear on webOS
+  (start-up timings, paced reads, the first-subtitles window), which only a TV can check.
 - **Where a source comes from** (`local-file-source.ts`, `server-local-source.ts`,
   `source-resolver.ts`, `playback-coordinator.ts`, `online-proxy`'s callers), `external-players.ts`,
   `player-prefs-remote.ts` and `types.ts` (the playback source type, built from the server's
