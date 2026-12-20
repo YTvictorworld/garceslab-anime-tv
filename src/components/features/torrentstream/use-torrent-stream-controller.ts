@@ -19,9 +19,9 @@ import { profileErrorMessage } from "@/lib/profile/profile-errors"
 import { streamPlaybackType } from "@/lib/player/direct-stream"
 import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kept-direct-stream"
 import { useOpenKeptStream } from "../../../features/player/contracts/hooks"
-import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "@/lib/player/stream-start"
-import { STREAM_START_STEP_LABELS } from "@/lib/player/stream-start-steps"
-import { serverErrorRetryable, serverErrorText } from "@/lib/server-errors"
+import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "@/features/stream-start"
+import { STREAM_START_STEP_LABELS } from "@/features/stream-start"
+import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
 import {
     activeStreamSessionAtom,
     debridStreamStateAtom,
@@ -45,7 +45,7 @@ import {
     type StreamFilePreview,
     torrentConfirmAction,
 } from "./torrent-stream-picker-utils"
-import { fileChooserProblem } from "./file-chooser-state"
+import { fileChooserProblem } from "@/features/stream-start"
 import { usePlayableAutoRelease } from "./use-playable-auto-release"
 
 const log = logger("torrent-stream")

@@ -12,7 +12,7 @@ import {
     torrentStreamLoadingStateAtom,
     torrentStreamLoadingTorrentNameAtom,
 } from "@/lib/player"
-import { streamStarts } from "@/lib/player/stream-start"
+import { streamStarts } from "@/features/stream-start"
 import { logger } from "@/lib/utils/logger"
 import { useAtomValue, useSetAtom } from "jotai"
 import * as React from "react"

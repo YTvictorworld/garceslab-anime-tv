@@ -48,3 +48,15 @@ Limit: madge doesn't pick platform files. An import of `./foo` is followed to `f
 imports, an `index.ts` imported by a file it re-exports). `tests/folder-aliases.test.ts` locks
 that madge and TypeScript follow the `@/` paths into the refactor's folders
 ([Import paths](../architecture/overview.md#import-paths)).
+
+## Unit tests and `@/` paths
+
+`npm test` runs `node --test` on `tests/*.test.ts`, with node's own TypeScript type stripping.
+Node doesn't read `tsconfig.json`, so `npm test` registers a small resolve hook,
+`tests/setup/resolve-aliases.mjs` (`--import`): it resolves `@/...` to `src/...` (trying `.ts`,
+`.tsx` and `index.ts`, like a plain import), and leaves every other import to node. A pure file
+that a test loads directly may then import shared code with its `@/` path, for example a
+feature's `domain/` importing `@/shared/utils/server-errors` (relative paths can't leave a
+feature, see the [folder rules](../architecture/folder-rules.md)). Platform files (`.web.ts`) are
+not picked; the tests load the plain modules. It needs Node 22.15 or later (`registerHooks`), which
+CI's Node 22 has.

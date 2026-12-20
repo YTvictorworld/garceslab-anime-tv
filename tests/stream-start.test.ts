@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createStreamStartRegistry, startBlockReason } from "../src/lib/player/stream-start.ts"
+import { createStreamStartRegistry, startBlockReason } from "../src/features/stream-start/domain/stream-start.ts"
 
 test("a new start replaces the current one; ending it clears it", () => {
     const starts = createStreamStartRegistry()
@@ -40,7 +40,7 @@ test("a start that can't go ahead says why", () => {
 })
 
 test("#120: a late answer of an old start is ignored; superseded and ended starts end quietly", async () => {
-    const { startAnswerAction, cancelMayClear } = await import("../src/lib/player/stream-start.ts")
+    const { startAnswerAction, cancelMayClear } = await import("../src/features/stream-start/domain/stream-start.ts")
     const starts = createStreamStartRegistry()
     const old = starts.begin()
     const current = starts.begin()

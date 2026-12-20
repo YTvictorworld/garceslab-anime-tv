@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { STREAM_START_STEP_LABELS, streamStartStepLabel } from "../src/lib/player/stream-start-steps.ts"
+import { STREAM_START_STEP_LABELS, streamStartStepLabel } from "../src/features/stream-start/domain/stream-start-steps.ts"
 
 test("the server's steps read as generic step names", () => {
     assert.equal(streamStartStepLabel("Selecting best torrent...", "downloading"), STREAM_START_STEP_LABELS.searching)

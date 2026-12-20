@@ -9,7 +9,7 @@ import {
     Torrentstream_FilePreview,
 } from "@/api/generated/types"
 import { releaseAudioProblem } from "@/components/features/torrentstream/release-audio"
-import { type FileChooserProblem, NO_VIDEO_FILES_MESSAGE } from "@/components/features/torrentstream/file-chooser-state"
+import { type FileChooserProblem, NO_VIDEO_FILES_MESSAGE } from "@/features/stream-start"
 import { getFileSelectionValue, isSameTorrent } from "@/components/features/torrentstream/torrent-stream-picker-utils"
 import {
     TORRENT_RESOLUTIONS,

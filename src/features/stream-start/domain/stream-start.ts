@@ -8,7 +8,7 @@
  * Kept free of React Native and jotai so it can be unit tested.
  */
 
-import { isQuietStartError } from "../server-errors.ts"
+import { isQuietStartError } from "@/shared/utils/server-errors"
 
 export type StreamStartRegistry = {
     /** Begins a new start, which replaces any other, and returns its id. */

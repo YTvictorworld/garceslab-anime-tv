@@ -1,4 +1,4 @@
-import { canRetryServerError, serverErrorCode, serverErrorDetails, serverErrorText } from "../../../lib/server-errors.ts"
+import { canRetryServerError, serverErrorCode, serverErrorDetails, serverErrorText } from "@/shared/utils/server-errors"
 
 /**
  * What the file chooser shows when it has no files to list (server #151, TV #19): the server

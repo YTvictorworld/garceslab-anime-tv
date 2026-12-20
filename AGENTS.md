@@ -47,6 +47,8 @@ src/features/
                           screen, TV remote keys; TV controls and panels; hooks/use-mpv-player.ts:
                           the view bridge)
   direct-play/            direct play's retry, start-up and diagnostics rules and the diagnostics panel
+  stream-start/           the stream start's rules: current start and late answers, step names, file
+                          chooser messages (docs/features/stream-start-code.md)
 src/platform/
   player/                 the video player's contract: the only import of expo-mpv-player (T-08 g)
 src/lib/

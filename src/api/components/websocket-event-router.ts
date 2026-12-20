@@ -1,7 +1,7 @@
 import { subscribeWsMessage, type WebsocketMessage } from "@/api/components/websocket-hub"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { requestServerLocalSync } from "@/lib/offline"
-import { withoutProviderNames } from "@/lib/server-errors"
+import { withoutProviderNames } from "@/shared/utils/server-errors"
 import { createKeyBatcher } from "@/lib/utils/key-batcher"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"

@@ -40,7 +40,7 @@
     "links:check": "node ./tools/links-check.mjs",
     "typecheck": "tsc --noEmit -p .",
     "cycles:check": "madge --circular app src modules",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --test tests/*.test.ts",
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./tests/setup/resolve-aliases.mjs --test tests/*.test.ts",
     "fix": "npx expo install --fix",
     "lint": "eslint --quiet app src && node ./tools/eslint-exceptions-check.mjs",
     "ios": "EXPO_OFFLINE=1 expo start -c --ios",

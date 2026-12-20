@@ -6,7 +6,7 @@ import { getStoredServerAuthToken, useServerAuthToken, useServerUrl, useSetServe
 import { isGlobalConnected, isManualOfflineModeEnabled, markServerReachable, markServerUnreachable } from "@/lib/connection-state"
 import { isProfileRequiredError, profileErrorMessage } from "@/lib/profile/profile-errors"
 import { endProfileSession, getProfileToken } from "@/lib/profile/profile-session"
-import { readStructuredErrorFields, withoutProviderNames } from "@/lib/server-errors"
+import { readStructuredErrorFields, withoutProviderNames } from "@/shared/utils/server-errors"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
 import { useMutation, UseMutationOptions, useQuery, UseQueryOptions } from "@tanstack/react-query"

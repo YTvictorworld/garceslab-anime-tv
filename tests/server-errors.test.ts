@@ -9,8 +9,8 @@ import {
     serverErrorRetryable,
     serverErrorText,
     withoutProviderNames,
-} from "../src/lib/server-errors.ts"
-import { recordStartFailure, shouldRetryAfterStartFailure, takeStartFailure } from "../src/lib/player/stream-start.ts"
+} from "../src/shared/utils/server-errors.ts"
+import { recordStartFailure, shouldRetryAfterStartFailure, takeStartFailure } from "../src/features/stream-start/domain/stream-start.ts"
 
 test("reads errorCode, retryable and details from an error answer", () => {
     const body = { error: "…", errorCode: "FILE_LIST_PENDING", retryable: true, details: { canStartWithoutFile: true } }

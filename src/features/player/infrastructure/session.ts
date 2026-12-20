@@ -20,9 +20,9 @@ import { Platform } from "react-native"
 import { NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parseNativePlayerEvent, terminateDirectStream } from "@/lib/player/direct-stream"
 import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
-import { recordStartFailure, streamStarts } from "@/lib/player/stream-start"
-import { streamStartStepLabel } from "@/lib/player/stream-start-steps"
-import { serverErrorRetryable, serverErrorText } from "@/lib/server-errors"
+import { recordStartFailure, streamStarts } from "@/features/stream-start"
+import { streamStartStepLabel } from "@/features/stream-start"
+import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
 import {
     type ActiveStreamSession,
     activeStreamSessionAtom,

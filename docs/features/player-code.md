@@ -140,8 +140,6 @@ The rest is still in `src/lib/player/`, and moves in the next steps:
   `source-resolver.ts`, `playback-coordinator.ts`, `online-proxy`'s callers), `external-players.ts`,
   `player-prefs-remote.ts` and `types.ts` (the playback source type, built from the server's
   generated types: it needs translating into the feature's own types before it can move).
-- **The stream start's parts** (`stream-start.ts`, `stream-start-steps.ts`) go with the stream
-  start feature (refactor step T-09).
 - **The session state** (`session-state.ts`: what plays, whether the player is open, how a
   stream start is going): the player's events write it, and the player, the stream start and
   the Profile tab read it. It is built from the server's generated types and most of it belongs

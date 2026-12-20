@@ -1,5 +1,5 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { streamStarts } from "@/lib/player/stream-start"
+import { streamStarts } from "@/features/stream-start"
 import { createReconnectTracker } from "@/lib/reconnect-resync"
 import { logger } from "@/lib/utils/logger"
 import { useQueryClient } from "@tanstack/react-query"

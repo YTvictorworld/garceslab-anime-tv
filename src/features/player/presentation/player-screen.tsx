@@ -34,7 +34,7 @@ import { TVPlayerPanel } from "./tv-player-panel"
 import { TVUpNextAiringNote, TVUpNextCard } from "./tv-up-next-card"
 import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/features/direct-play"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
-import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, takeStartFailure } from "@/lib/player/stream-start"
+import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, takeStartFailure } from "@/features/stream-start"
 import {
     directPlayFailureAction,
     directRetriesSoFar,

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { fileChooserProblem, NO_VIDEO_FILES_MESSAGE } from "../src/components/features/torrentstream/file-chooser-state.ts"
+import { fileChooserProblem, NO_VIDEO_FILES_MESSAGE } from "../src/features/stream-start/domain/file-chooser-state.ts"
 
 // The server's answers (server docs/features/file-chooser-errors.md), as the TV's SeaError carries them.
 const pending = {

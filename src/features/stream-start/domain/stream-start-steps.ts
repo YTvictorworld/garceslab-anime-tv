@@ -1,4 +1,4 @@
-import { withoutProviderNames } from "../server-errors.ts"
+import { withoutProviderNames } from "@/shared/utils/server-errors"
 
 /**
  * The step names the stream-start screens show (the TV start card, the player's loading
