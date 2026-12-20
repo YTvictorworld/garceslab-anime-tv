@@ -35,6 +35,10 @@ recaps* skips, and a **Next episode** button that fills up over 15 seconds and t
 *Watch credits* (or Back) hides it until the episode ends, when it comes back with a 10-second
 countdown; *Cancel* stops it for this episode.
 
+The countdown runs on its own timer (`src/lib/player/up-next-countdown.ts`), so the player
+re-rendering while the video plays can't hold it: before (#94) it stayed at "15 seconds" through
+the credits and the next episode never started by itself.
+
 **When it comes up** (`src/lib/player/up-next.ts`), never in the first half of the episode or
 during its opening:
 
@@ -122,11 +126,11 @@ its root, `@/features/episode-tags`:
 
 Up next and the chapter names belong to the player: `src/components/tv/tv-up-next-card.tsx` (the card and the
 airing note), `src/lib/player/up-next.ts`, `src/lib/player/next-episode-availability.ts`,
-`src/lib/player/chapter-types.ts`; the *Skip filler and recaps* setting is in
+`src/lib/player/chapter-types.ts`, `src/lib/player/up-next-countdown.ts` (the countdown's timer); the *Skip filler and recaps* setting is in
 `src/components/tv/tv-player-panel.tsx` and `src/lib/player/player-preferences.ts`.
 
 Tests: `tests/episode-tags.test.ts`, `tests/episode-tags-data.test.ts` (the data hooks with a
 fake port in the context), `tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`,
-`tests/up-next-one-piece.test.ts`, `tests/next-episode-availability.test.ts`,
+`tests/up-next-one-piece.test.ts`, `tests/up-next-countdown.test.ts`, `tests/next-episode-availability.test.ts`,
 `tests/chapter-types.test.ts`. (`tests/tag-filter.test.ts` is about the search's genre tags,
 not episode tags.)

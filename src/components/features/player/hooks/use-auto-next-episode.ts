@@ -1,4 +1,5 @@
 import { upNextAllowed, upNextCountdownSeconds, upNextStage } from "@/lib/player/up-next"
+import { type CountdownState, createUpNextCountdown } from "@/lib/player/up-next-countdown"
 import React from "react"
 import { AUTO_NEXT_COUNTDOWN_SECONDS, AUTO_NEXT_TRIGGER_PROGRESS_THRESHOLD, AUTO_NEXT_TRIGGER_REMAINING_SECONDS } from "../constants"
 
@@ -23,8 +24,6 @@ interface UseAutoNextEpisodeParams {
     upNext?: { outroStart: number | null; openingEnd?: number | null }
 }
 
-type Countdown = { remaining: number; total: number }
-
 /**
  * Manages auto-next episode countdown logic.
  */
@@ -37,22 +36,45 @@ export function useAutoNextEpisode(params: UseAutoNextEpisodeParams) {
     const outroStart = upNext?.outroStart ?? null
     const openingEnd = upNext?.openingEnd ?? null
 
-    const [countdown, setCountdown] = React.useState<Countdown | null>(null)
     const autoNextTriggeredRef = React.useRef<string | null>(null)
     /** `${sourceId}:early` after "Watch credits" (the card returns at the end), `${sourceId}:end` for good. */
     const autoNextDismissedRef = React.useRef<string | null>(null)
 
+    // #94: the timer ticks on its own; re-renders (several a second while the video plays) only
+    // swap the function it calls at 0, so a new playNextEpisode each render can't reset it.
+    const [timer] = React.useState(createUpNextCountdown)
+    const [countdown, setCountdown] = React.useState<CountdownState | null>(null)
+    const sourceIdRef = React.useRef(sourceId)
+    const playNextEpisodeRef = React.useRef(playNextEpisode)
+    React.useEffect(() => {
+        sourceIdRef.current = sourceId
+        playNextEpisodeRef.current = playNextEpisode
+    })
+    React.useEffect(() => {
+        timer.setOnChange(setCountdown)
+        timer.setOnDone(() => {
+            const current = sourceIdRef.current
+            if (!current || autoNextTriggeredRef.current === current) return
+            autoNextTriggeredRef.current = current
+            playNextEpisodeRef.current()
+        })
+        return () => {
+            timer.setOnChange(() => {})
+            timer.stop()
+        }
+    }, [timer])
+
     const cancelAutoNext = () => {
         if (sourceId) autoNextDismissedRef.current = `${sourceId}:${early && !eofReached ? "early" : "end"}`
-        setCountdown(null)
+        timer.stop()
     }
 
     // reset on source change
     React.useEffect(() => {
-        setCountdown(null)
+        timer.stop()
         autoNextTriggeredRef.current = null
         autoNextDismissedRef.current = null
-    }, [sourceId])
+    }, [sourceId, timer])
 
     // start countdown
     React.useEffect(() => {
@@ -67,7 +89,7 @@ export function useAutoNextEpisode(params: UseAutoNextEpisodeParams) {
             dismissedForGood: autoNextDismissedRef.current === `${sourceId}:end`,
         })) {
             // Both already cleared the countdown when the next episode played or the card was cancelled.
-            setCountdown(null)
+            timer.stop()
             return
         }
 
@@ -91,38 +113,19 @@ export function useAutoNextEpisode(params: UseAutoNextEpisodeParams) {
             if (isNearEnd || (eofReached && progressRatio >= AUTO_NEXT_TRIGGER_PROGRESS_THRESHOLD)) seconds = AUTO_NEXT_COUNTDOWN_SECONDS
         }
         if (seconds === null) {
-            setCountdown(null)
+            timer.stop()
             return
         }
 
-        const total = seconds
         // A countdown already running keeps going (also once the episode ends).
-        setCountdown(current => current ?? { remaining: total, total })
-    }, [canAutoAdvance, isPiPActive, autoNextEnabled, remainingTime, sourceId, duration, eofReached, paused, currentTime, early, outroStart, openingEnd])
+        timer.start(seconds)
+    }, [canAutoAdvance, isPiPActive, autoNextEnabled, remainingTime, sourceId, duration, eofReached, paused, currentTime, early, outroStart, openingEnd, timer])
 
-    // tick down
     const remaining = countdown?.remaining ?? null
-    React.useEffect(() => {
-        if (!sourceId || remaining === null) return
-        if (autoNextTriggeredRef.current === sourceId) return
-
-        if (remaining <= 0) {
-            autoNextTriggeredRef.current = sourceId
-            setCountdown(null)
-            playNextEpisode()
-            return
-        }
-
-        const timeout = setTimeout(() => {
-            setCountdown(current => current === null ? null : { ...current, remaining: current.remaining - 1 })
-        }, 1000)
-
-        return () => clearTimeout(timeout)
-    }, [remaining, playNextEpisode, sourceId])
 
     const triggerAutoNext = () => {
         if (sourceId) autoNextTriggeredRef.current = sourceId
-        setCountdown(null)
+        timer.stop()
         playNextEpisode()
     }
 
