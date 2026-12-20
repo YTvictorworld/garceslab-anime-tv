@@ -42,11 +42,12 @@ function useReleaseCheckRequests(): ReleaseCheckRequests | null {
 }
 
 /**
- * The stream start's ports, implemented with the server's own hooks and
- * requests, unchanged. src/composition/providers/stream-start-provider.tsx
- * puts this fixed object in the feature's context.
+ * The stream start's ports that talk to the server, implemented with the
+ * server's own hooks and requests, unchanged.
+ * src/composition/providers/stream-start-provider.tsx adds the player's
+ * kept stream and puts this fixed object in the feature's context.
  */
-export const streamStartApi: StreamStartPorts = {
+export const streamStartApi: Omit<StreamStartPorts, "useOpenKeptStream"> = {
     useLiveConnected: () => useAtomValue(websocketConnectedAtom),
     isLiveConnectionRefused: isWebsocketRefusedForOrigin,
     liveConnectionNeedsPasswordMessage: WEBSOCKET_NEEDS_PASSWORD_MESSAGE,

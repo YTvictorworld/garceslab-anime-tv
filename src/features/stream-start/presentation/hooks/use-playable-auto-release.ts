@@ -1,8 +1,5 @@
-import type {
-    Anime_Entry,
-    ExtensionRepo_AnimeTorrentProviderExtensionItem,
-    Status,
-} from "@/api/generated/types"
+import type { AppServerStatus, ReleaseCheckRequests } from "../../application/ports"
+import type { StreamEntry, StreamTorrent, TorrentProvider } from "../../domain/stream-types.ts"
 import { logger } from "@/lib/utils/logger"
 import * as React from "react"
 import { Platform } from "react-native"
@@ -12,10 +9,8 @@ import {
     defaultAutoSelectProfile,
     type PlayableReleaseChoice,
     rankLikeAutoSelect,
-    type ReleaseCheckRequests,
     searchLikeAutoSelect,
-    type StreamTorrent,
-} from "@/features/stream-start"
+} from "../../domain/auto-select-ranking.ts"
 
 const log = logger("playable-auto-release")
 
@@ -23,9 +18,9 @@ const log = logger("playable-auto-release")
 const CHECK_TIMEOUT_MS = 25_000
 
 type Params = {
-    entry: Anime_Entry
-    serverStatus: Status | null | undefined
-    providerExtensions: ExtensionRepo_AnimeTorrentProviderExtensionItem[] | undefined
+    entry: StreamEntry
+    serverStatus: AppServerStatus | null | undefined
+    providerExtensions: TorrentProvider[] | undefined
     /** The check's requests to the server (the stream start's port), null without a server URL. */
     requests: ReleaseCheckRequests | null
 }

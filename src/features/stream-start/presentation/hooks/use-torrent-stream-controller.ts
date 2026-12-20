@@ -1,20 +1,14 @@
-import {
-    Anime_Entry,
-    Anime_Episode,
-    ExtensionRepo_AnimeTorrentProviderExtensionItem,
-    Habari_Metadata,
-    HibikeTorrent_AnimeTorrent,
-    HibikeTorrent_BatchEpisodeFiles,
-} from "@/api/generated/types"
+import type { BatchEpisodeFiles, StreamEntry, StreamEpisode, StreamTorrent, TorrentProvider } from "../../domain/stream-types.ts"
+import type { ReleaseNameInfo } from "../../domain/release-types.ts"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { torrentSearchAcrossProvidersAtom, torrentSearchExtraProviderIdsAtom } from "@/atoms/torrent-search.atoms"
 import { rememberDebridStart } from "@/lib/player/direct-play-mode"
 import { profileErrorMessage } from "@/lib/profile/profile-errors"
 import { streamPlaybackType } from "@/lib/player/direct-stream"
 import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kept-direct-stream"
-import { useOpenKeptStream } from "../../../features/player/contracts/hooks"
-import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "@/features/stream-start"
-import { STREAM_START_STEP_LABELS, useStreamStartPorts } from "@/features/stream-start"
+import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "../../domain/stream-start.ts"
+import { STREAM_START_STEP_LABELS } from "../../domain/stream-start-steps.ts"
+import { useStreamStartPorts } from "../../application/ports-context"
 import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
 import {
     activeStreamSessionAtom,
@@ -38,8 +32,8 @@ import {
     getFileSelectionValue,
     type StreamFilePreview,
     torrentConfirmAction,
-} from "@/features/stream-start"
-import { fileChooserProblem, fileChooserRetry } from "@/features/stream-start"
+} from "../../domain/torrent-stream-picker-utils.ts"
+import { fileChooserProblem, fileChooserRetry } from "../../domain/file-chooser-state.ts"
 import { usePlayableAutoRelease } from "./use-playable-auto-release"
 
 const log = logger("torrent-stream")
@@ -75,7 +69,7 @@ const PICKER: StreamStartResult = { kind: "picker" }
 export const NO_DEBRID_SERVICE_MESSAGE = "Streaming needs a debrid service set up on the Garceslab Anime server."
 
 type UseTorrentStreamControllerParams = {
-    entry: Anime_Entry
+    entry: StreamEntry
     mode?: "stream" | "download"
 }
 
@@ -101,7 +95,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const [sheetStage, setSheetStage] = React.useState<TorrentSheetStage>("torrents")
     const [streamMode, setStreamModeState] = React.useState(preferredStreamMode)
     const [selectedEpisodeNumber, setSelectedEpisodeNumber] = React.useState<number | null>(null)
-    const [selectedTorrent, setSelectedTorrent] = React.useState<HibikeTorrent_AnimeTorrent | null>(null)
+    const [selectedTorrent, setSelectedTorrent] = React.useState<StreamTorrent | null>(null)
     const [selectedFileId, setSelectedFileId] = React.useState<string | null>(null)
     const [selectedProviderId, setSelectedProviderId] = React.useState<string>(NONE_PROVIDER)
     const [searchAcrossProviders, setSearchAcrossProviders] = useAtom(torrentSearchAcrossProvidersAtom)
@@ -201,7 +195,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         })
     }, [preferredProviderId, providerExtensions])
 
-    const selectedProvider = React.useMemo<ExtensionRepo_AnimeTorrentProviderExtensionItem | null>(() => {
+    const selectedProvider = React.useMemo<TorrentProvider | null>(() => {
         return providerExtensions?.find(provider => provider.id === selectedProviderId) ?? null
     }, [providerExtensions, selectedProviderId])
 
@@ -290,7 +284,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         pickerOpen && sheetStage === "torrents" && !!selectedEpisode && selectedProviderId !== NONE_PROVIDER,
     )
 
-    const torrentMetadataByInfoHash = React.useMemo<Record<string, Habari_Metadata | undefined>>(() => {
+    const torrentMetadataByInfoHash = React.useMemo<Record<string, ReleaseNameInfo | undefined>>(() => {
         const metadata = searchData?.torrentMetadata
         if (!metadata) return {}
 
@@ -414,7 +408,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     }, [streamMode])
 
 
-    const openKeptStream = useOpenKeptStream()
+    const openKeptStream = server.useOpenKeptStream()
     const resumingRef = React.useRef(false)
     /** The TV checks the releases auto-select would pick (startPlayableAutoSelectedStream). */
     const checkingReleaseRef = React.useRef(false)
@@ -531,7 +525,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         return false
     }, [clearPendingStreamState])
 
-    const startAutoSelectedStream = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode): StreamStartResult => {
+    const startAutoSelectedStream = React.useCallback((episode: StreamEpisode, mode: StreamMode = streamMode): StreamStartResult => {
         if (mode !== "debrid") return blockedStart(NO_DEBRID_SERVICE_MESSAGE, { mediaId, episodeNumber: episode.episodeNumber, step: "auto-select" })
         const aniDBEpisode = episode.aniDBEpisode
         const blocked = startBlockReason({ hasAniDBEpisode: !!aniDBEpisode, mediaId }) ?? ensureLiveConnection()
@@ -612,11 +606,11 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
 
     const startManualStream = React.useCallback((params: {
-        episode: Anime_Episode
-        torrent: HibikeTorrent_AnimeTorrent
+        episode: StreamEpisode
+        torrent: StreamTorrent
         fileId?: string
         fileIndex?: number
-        batchEpisodeFiles?: HibikeTorrent_BatchEpisodeFiles
+        batchEpisodeFiles?: BatchEpisodeFiles
     }, mode: StreamMode = streamMode): StreamStartResult => {
         if (mode !== "debrid") return blockedStart(NO_DEBRID_SERVICE_MESSAGE, { mediaId, episodeNumber: params.episode.episodeNumber, step: "manual" })
         const aniDBEpisode = params.episode.aniDBEpisode
@@ -717,7 +711,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     // Web TVs (LG, Samsung) don't reliably play FLAC in a video and the server can't transcode
     // a stream, so a comparable release without it is started instead.
     const choosePlayableAutoRelease = usePlayableAutoRelease({ entry, serverStatus, providerExtensions, requests: server.useReleaseCheckRequests() })
-    const startPlayableAutoSelectedStream = React.useCallback((episode: Anime_Episode, mode: StreamMode = streamMode): StreamStartResult => {
+    const startPlayableAutoSelectedStream = React.useCallback((episode: StreamEpisode, mode: StreamMode = streamMode): StreamStartResult => {
         if (Platform.OS !== "web" || mode !== "debrid") return startAutoSelectedStream(episode, mode)
         const blocked = startBlockReason({ checkingRelease: checkingReleaseRef.current, hasAniDBEpisode: !!episode.aniDBEpisode, mediaId })
             ?? ensureLiveConnection()
@@ -759,9 +753,9 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const buildBatchEpisodeFiles = React.useCallback((
         previews: StreamFilePreview[] | undefined,
         currentFileId: string,
-        episode: Anime_Episode,
+        episode: StreamEpisode,
         mode: StreamMode = streamMode,
-    ): HibikeTorrent_BatchEpisodeFiles | undefined => {
+    ): BatchEpisodeFiles | undefined => {
         if (!previews?.length || !episode.aniDBEpisode) return undefined
         if (mode === "debrid" && !supportsIndexedDebridHistory) return undefined
 
@@ -780,7 +774,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         }
     }, [streamMode, supportsIndexedDebridHistory])
 
-    const openPickerForEpisode = React.useCallback((episode: Anime_Episode, stage: TorrentSheetStage = "torrents", mode: StreamMode = streamMode) => {
+    const openPickerForEpisode = React.useCallback((episode: StreamEpisode, stage: TorrentSheetStage = "torrents", mode: StreamMode = streamMode) => {
         setStreamMode(mode)
         setSelectedEpisodeNumber(episode.episodeNumber)
         setSelectedTorrent(null)
@@ -789,8 +783,8 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         setPickerOpen(true)
     }, [setStreamMode, streamMode])
 
-    const handleEpisodePressRef = React.useRef<(episode: Anime_Episode) => StreamStartResult>(() => PICKER)
-    const handleEpisodePress = React.useCallback((episode: Anime_Episode): StreamStartResult => {
+    const handleEpisodePressRef = React.useRef<(episode: StreamEpisode) => StreamStartResult>(() => PICKER)
+    const handleEpisodePress = React.useCallback((episode: StreamEpisode): StreamStartResult => {
         // A start sets the lock before React renders it; one that ended without the
         // atoms ever showing it (the lock then never re-syncs) no longer counts.
         const selectionLocked = episodeSelectionLockedRef.current && (hasOwnStartInFlight() || lockedByAtomsRef.current)
@@ -1018,8 +1012,8 @@ function toMobileResolution(value?: string | null): TorrentResolution {
 
 function toActiveStreamSession(
     streamMode: StreamMode,
-    entry: Anime_Entry,
-    episode: Anime_Episode,
+    entry: StreamEntry,
+    episode: StreamEpisode,
     message: string,
     torrentName?: string | null,
 ) {

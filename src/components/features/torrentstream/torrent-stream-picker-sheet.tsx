@@ -21,8 +21,8 @@ import Ionicons from "@expo/vector-icons/Ionicons"
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet"
 import * as React from "react"
 import { ActivityIndicator, Pressable, Text, View } from "react-native"
-import { NONE_PROVIDER, TORRENT_RESOLUTIONS, TorrentResolution, TorrentSearchMode, TorrentSheetStage } from "./use-torrent-stream-controller"
-import type { StreamMode } from "./use-torrent-stream-controller"
+import { NONE_PROVIDER, TORRENT_RESOLUTIONS, TorrentResolution, TorrentSearchMode, TorrentSheetStage } from "@/features/stream-start"
+import type { StreamMode } from "@/features/stream-start"
 import { getFileSelectionValue } from "@/features/stream-start"
 
 

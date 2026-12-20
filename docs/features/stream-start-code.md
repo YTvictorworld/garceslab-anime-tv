@@ -48,21 +48,27 @@ app mounts it in `app/_layout.tsx`. The port's members that wrap React Query hoo
 themselves, each calling exactly the hook the stream start called before, with the same
 arguments, so the queries, their keys and when they run don't change.
 
+## `presentation/`: the controller and the screens
+
+| File | What it does |
+|---|---|
+| `hooks/use-torrent-stream-controller.ts` | `useTorrentStreamController`: starts an episode's stream (auto-selected or the release and file picked), drives the release picker and the file chooser, resumes the stream the player left (webOS), stops the stream; it reaches the server only through the port |
+| `hooks/use-playable-auto-release.ts` | webOS: before an auto-selected start, checks the release the server's auto-select would pick and picks one without FLAC audio instead (the port's release check requests) |
+| `public.ts` | what code outside the feature uses (re-exported by `index.ts`): the controller, its options (`StreamMode`, resolutions, sheet stages) and its result type |
+
+The controller opens the stream the player left through the port (`useOpenKeptStream`), which
+`src/composition/providers/stream-start-provider.tsx` fills with the player's hook: the stream
+start doesn't import the player, whose screen imports the stream start (next episode).
+
 ## Still outside the feature
 
-The start itself and its screens are still where they were:
-`src/components/features/torrentstream/` (the controller `use-torrent-stream-controller.ts`, the
-automatic release check `use-playable-auto-release.ts`, the anime page's section
+The screens are still where they were:
+`src/components/features/torrentstream/` (the anime page's section
 `anime-entry-torrent-stream-section.tsx`, the list `torrent-stream-view.tsx`, the phone picker
 sheet, the player's next-episode stream `player-next-stream.tsx`), the TV picker drawer
 (`src/components/tv/tv-torrent-stream-picker-drawer.tsx`) and the Continue watching starter
 (`src/components/tv/tv-continue-stream-starter.tsx`). About 4,000 lines. They wait because:
 
-- **The controller and the release check call the server directly** (the torrent search,
-  debrid and torrent-stream hooks, the provider extensions, the client id, `buildSeaQuery`).
-  In the feature they belong in `application/`, which reaches the server only through a port;
-  that port (hooks in a fixed object, as the player's) and its `infrastructure/` implementation
-  have to be written first.
 - **The screens pass the server's objects to components that stay outside the feature** (the
   anime page's episode list and cards, `episode-card-list.tsx`, `tv-episode-card.tsx`,
   `anime-entry-library-view.tsx`, `tv-watched-eye.tsx`) and back to the server's hooks.

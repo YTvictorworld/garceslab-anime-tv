@@ -1,4 +1,5 @@
 import type { useServerStatus } from "@/atoms/server.atoms"
+import type { KeptDirectStream } from "@/lib/player/kept-direct-stream"
 import type { AutoSelectProfile, AutoSelectSearchData, AutoSelectSearchVariables } from "../domain/auto-select-ranking.ts"
 import type { DebridFilePreview } from "../domain/release-types.ts"
 import type {
@@ -82,4 +83,10 @@ export type StreamStartPorts = {
     useReleaseCheckRequests(): ReleaseCheckRequests | null
     /** This TV's client id, which the server's viewer sessions use. */
     clientId(): string
+    /**
+     * webOS: opens the player on the stream it left running for an episode
+     * (the player's useOpenKeptStream, plugged in by the composition, so the
+     * stream start doesn't import the player, whose screen imports it).
+     */
+    useOpenKeptStream(): (kept: KeptDirectStream) => void
 }

@@ -7,7 +7,7 @@ import { logger } from "@/lib/utils/logger"
 import { useAtomValue, useSetAtom } from "jotai"
 import * as React from "react"
 import { Text } from "react-native"
-import { useTorrentStreamController } from "./use-torrent-stream-controller"
+import { useTorrentStreamController } from "@/features/stream-start"
 
 /** The next episode's stream, started from the player instead of the show page. */
 export type NextStreamRequest = {

@@ -1,6 +1,6 @@
 import type { Anime_Entry } from "@/api/generated/types"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
-import { useTorrentStreamController } from "@/components/features/torrentstream/use-torrent-stream-controller"
+import { useTorrentStreamController } from "@/features/stream-start"
 import {
     activeStreamSessionAtom,
     debridStreamStateAtom,

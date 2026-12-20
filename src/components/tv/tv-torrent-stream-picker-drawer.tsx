@@ -16,8 +16,8 @@ import {
     TorrentResolution,
     TorrentSearchMode,
     TorrentSheetStage,
-} from "@/components/features/torrentstream/use-torrent-stream-controller"
-import type { StreamMode } from "@/components/features/torrentstream/use-torrent-stream-controller"
+} from "@/features/stream-start"
+import type { StreamMode } from "@/features/stream-start"
 import { CenteredSpinner } from "@/components/shared/centered-spinner"
 import { TVDrawer } from "@/components/tv/tv-drawer"
 import { TVButton, TVPillButton, useTVFocus } from "@/components/tv/tv-focus"

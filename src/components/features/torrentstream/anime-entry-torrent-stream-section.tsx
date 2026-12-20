@@ -27,7 +27,7 @@ import { ActivityIndicator, BackHandler, Platform, Pressable, Text, View } from 
 import { TorrentStreamPickerSheet } from "./torrent-stream-picker-sheet"
 import { TorrentStreamView } from "./torrent-stream-view"
 import { TVPillButton, TV, tvSize, TVTorrentStreamPickerDrawer } from "@/components/tv"
-import { useTorrentStreamController } from "./use-torrent-stream-controller"
+import { useTorrentStreamController } from "@/features/stream-start"
 import { type ContinueStartResult, TVStreamStartWatch, useStreamStartStatus } from "@/components/tv/tv-continue-stream-starter"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
 import type { Anime_Episode } from "@/api/generated/types"

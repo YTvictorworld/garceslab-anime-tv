@@ -8,7 +8,7 @@ import { Surface } from "@/components/shared/surface"
 import { getEpisodeSpoilerState, getSequentialContinueWatchingSpoilerActive } from "@/lib/anime-spoilers"
 import * as React from "react"
 import { Platform, Pressable, Text, TVFocusGuideView, View } from "react-native"
-import type { StreamMode } from "./use-torrent-stream-controller"
+import type { StreamMode } from "@/features/stream-start"
 
 import { TVEpisodeGrid, TVEpisodePlayButton, TVPillButton, tvSize } from "@/components/tv"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"

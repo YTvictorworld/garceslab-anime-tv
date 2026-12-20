@@ -120,8 +120,8 @@ screen itself uses import the feature's `contracts/index.ts` (the rules) or `con
 exports the screen, would close an import cycle (madge, and the webOS build, which picks the
 `.web.ts` files madge can't see): `src/lib/player/index.ts`, `kept-direct-stream.ts`,
 `playback-coordinator.ts`, `direct-play-session.ts`, `web-playback-plan.web.ts`,
-`src/lib/use-app-time-zone.ts` and the stream start's controller
-(`src/components/features/torrentstream/use-torrent-stream-controller.ts`). The same exception the
+and `src/lib/use-app-time-zone.ts`. (The stream start's controller no longer needs it: it opens the
+kept stream through its port, which the composition fills with the player's hook.) The same exception the
 refactor plan allows for `next-episode-availability.ts`; they switch to the root when they move
 into a feature.
 
