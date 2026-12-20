@@ -66,3 +66,21 @@ test("#120: a late answer of an old start is ignored; superseded and ended start
     starts.end()
     assert.equal(cancelMayClear(starts, cancelled), true)
 })
+
+test("a start failure only counts for the start it belongs to (review of #122)", async () => {
+    const { recordStartFailure, shouldRetryAfterStartFailure, takeStartFailure } = await import("../src/features/stream-start/domain/stream-start.ts")
+    // The player's retry was requested when the last start issued was #5; its own start is #6.
+    // Another start (#4, an earlier episode) failed for good just before: it must not block the fallback.
+    recordStartFailure(false, 1_000, 4)
+    assert.equal(takeStartFailure(30_000, 2_000, 5), null)
+    assert.equal(shouldRetryAfterStartFailure(takeStartFailure(30_000, 2_000, 5)), true)
+    // The retry's own start failed for good: no fallback through the server.
+    recordStartFailure(false, 1_000, 6)
+    assert.equal(shouldRetryAfterStartFailure(takeStartFailure(30_000, 2_000, 5)), false)
+    // A failure that doesn't say its start doesn't count for a scoped question.
+    recordStartFailure(false, 1_000, null)
+    assert.equal(takeStartFailure(30_000, 2_000, 5), null)
+    // Unscoped questions keep the old rule (the last failure within the time).
+    recordStartFailure(false, 1_000, 4)
+    assert.equal(takeStartFailure(30_000, 2_000)?.retryable, false)
+})

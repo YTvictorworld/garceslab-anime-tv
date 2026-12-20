@@ -602,7 +602,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                         mediaId,
                         episodeNumber: episode.episodeNumber,
                     }, error)
-                    recordStartFailure(serverErrorRetryable(error))
+                    recordStartFailure(serverErrorRetryable(error), Date.now(), startId)
                     setStreamStartError(streamErrorMessage(error))
                     clearPendingStreamState()
                 },
@@ -705,7 +705,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                         mediaId,
                         episodeNumber: params.episode.episodeNumber,
                     }, error)
-                    recordStartFailure(serverErrorRetryable(error))
+                    recordStartFailure(serverErrorRetryable(error), Date.now(), startId)
                     setStreamStartError(streamErrorMessage(error))
                     clearPendingStreamState()
                 },

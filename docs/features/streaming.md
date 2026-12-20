@@ -50,6 +50,8 @@ code at the start of older texts (`LANES_FULL: …`), so both kinds of server wo
 - **No pointless retries:** an error with `retryable: false` is never tried again on its own.
   When a direct-play retry's start is refused that way (no sources, the debrid service not signed
   in), the player doesn't send the episode through the server too; it says it couldn't start.
+  Only the retry's own start counts: a refusal of another start (an earlier episode, a start from
+  the anime page in the last 30 s) doesn't stop the fallback through the server.
 - **No service name:** messages never name the debrid service the server uses; the TV replaces
   any name that slips through with "the debrid service".
 

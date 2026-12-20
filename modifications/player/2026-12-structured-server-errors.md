@@ -17,6 +17,8 @@ Files: `src/api/hooks/debrid.hooks.ts`, `tests/file-list-error-toast.test.ts`, `
 - **Toasts** (`debrid.hooks.ts`): the file list's error toast is muted only on the TV, whose file
   chooser shows the problem; the phone's picker sheet keeps the toast.
 - **Retries** (`stream-start.ts`, `player.tsx`): a direct-play retry whose start the server
-  refused with `retryable: false` is not sent through the server as well.
+  refused with `retryable: false` is not sent through the server as well. Only that start's own
+  failure counts (the failure carries its start id), so another start's refusal can't block the
+  fallback.
 - Tests in `tests/server-errors.test.ts` and `tests/file-chooser-state.test.ts`; doc in
   `docs/features/streaming.md`.

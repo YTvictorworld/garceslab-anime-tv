@@ -81,23 +81,32 @@ export function startBlockReason(p: StartPreconditions): string | null {
  * (`retryable` of its structured error, TV #19; undefined when it didn't say). The player reads
  * it before sending a failed direct retry through the server: a start the server refused for
  * good (no sources, not signed in to the debrid service) would only fail again.
+ *
+ * `startId` is the start that failed (null when the failure didn't say). The player asks only
+ * for a failure of a start begun after its retry was requested, so the failure of another start
+ * (an earlier episode, a start from the anime page) can't block its fallback.
  */
-export type StartFailure = { retryable: boolean | undefined; at: number }
+export type StartFailure = { retryable: boolean | undefined; at: number; startId: number | null }
 
 let lastStartFailure: StartFailure | null = null
 
 /** A failure older than this belongs to another start. */
 export const START_FAILURE_RECENT_MS = 30_000
 
-export function recordStartFailure(retryable: boolean | undefined, now: number = Date.now()) {
-    lastStartFailure = { retryable, at: now }
+export function recordStartFailure(retryable: boolean | undefined, now: number = Date.now(), startId: number | null = null) {
+    lastStartFailure = { retryable, at: now, startId }
 }
 
-/** The last failure, if it happened within `withinMs`; consumes it. */
-export function takeStartFailure(withinMs: number, now: number = Date.now()): StartFailure | null {
+/**
+ * The last failure, if it happened within `withinMs` and, when `startedAfter` is given, belongs
+ * to a start whose id is larger (begun after that point); consumes it.
+ */
+export function takeStartFailure(withinMs: number, now: number = Date.now(), startedAfter?: number): StartFailure | null {
     const failure = lastStartFailure
     lastStartFailure = null
-    return failure && now - failure.at <= withinMs ? failure : null
+    if (!failure || now - failure.at > withinMs) return null
+    if (startedAfter !== undefined && (failure.startId === null || failure.startId <= startedAfter)) return null
+    return failure
 }
 
 /** Whether to try a failed start again another way: not when the server said it can't work. */

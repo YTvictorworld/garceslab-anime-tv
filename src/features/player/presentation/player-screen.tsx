@@ -34,7 +34,7 @@ import { TVPlayerPanel } from "./tv-player-panel"
 import { TVUpNextAiringNote, TVUpNextCard } from "./tv-up-next-card"
 import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/features/direct-play"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
-import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, takeStartFailure } from "@/features/stream-start"
+import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, streamStarts, takeStartFailure } from "@/features/stream-start"
 import {
     directPlayFailureAction,
     directRetriesSoFar,
@@ -241,7 +241,7 @@ function PlayerScreenInner() {
         if (!open) setDirectFailureOpen(false)
     }, [])
     /** TV: the next stream being started from the player, which shows its loading screen meanwhile. */
-    const [nextStream, setNextStream] = React.useState<NextStreamRequest & { label: string; entryView: MobilePlaybackSource["entryView"]; startedAt: number } | null>(null)
+    const [nextStream, setNextStream] = React.useState<NextStreamRequest & { label: string; entryView: MobilePlaybackSource["entryView"]; startedAt: number; startsAfter: number } | null>(null)
     const nextStreamCancelRef = React.useRef<(() => void) | null>(null)
 
     // player + prefs
@@ -1202,7 +1202,8 @@ function PlayerScreenInner() {
             player.stop()
             controls.clearHideTimer()
         }
-        setNextStream({ ...request, label, entryView: base.entryView ?? "torrentstream", startedAt: Date.now() })
+        // Its start gets a larger id than any begun so far: only that start's failure counts below.
+        setNextStream({ ...request, label, entryView: base.entryView ?? "torrentstream", startedAt: Date.now(), startsAfter: streamStarts.lastIssued() })
         setLoadingMessage(message ?? `Starting ${label}…`)
         // The loading screen shows while there is no source; the stream's "ready" event sets the next one.
         setSource(null)
@@ -1233,11 +1234,11 @@ function PlayerScreenInner() {
 
     const nextStreamNeedsEntry = React.useCallback(() => leaveNextStreamToEntry(true), [leaveNextStreamToEntry])
     /** Set below: a direct retry that couldn't even get a link goes through the server. */
-    const relayAfterFailedRetryRef = React.useRef<(() => boolean) | null>(null)
+    const relayAfterFailedRetryRef = React.useRef<((startsAfter: number) => boolean) | null>(null)
     const nextStreamFailed = React.useCallback(() => {
         if (nextStream?.kind === "retry-direct") {
             clearDirectRetry()
-            if (relayAfterFailedRetryRef.current?.()) return
+            if (relayAfterFailedRetryRef.current?.(nextStream.startsAfter)) return
         }
         if (nextStream) toast.error(`Couldn't start ${nextStream.label}`)
         leaveNextStreamToEntry(false)
@@ -1278,11 +1279,12 @@ function PlayerScreenInner() {
         }, `episode ${failed.episodeNumber} via the server`)
     }, [setPlayerError, startStreamInPlayer])
 
-    relayAfterFailedRetryRef.current = () => {
+    relayAfterFailedRetryRef.current = (startsAfter) => {
         const failed = directSourceRef.current
         if (!failed || relayTriedRef.current.has(`${failed.mediaId}:${failed.episodeNumber}`)) return false
-        // The server refused the retry's start for good (retryable: false): the relay would fail the same way.
-        if (!shouldRetryAfterStartFailure(takeStartFailure(START_FAILURE_RECENT_MS))) return false
+        // The server refused the retry's own start for good (retryable: false): the relay would fail
+        // the same way. Another start's failure doesn't count.
+        if (!shouldRetryAfterStartFailure(takeStartFailure(START_FAILURE_RECENT_MS, Date.now(), startsAfter))) return false
         toast.info(RELAY_NOTICE, { visibilityTime: 4000 })
         retryViaServer()
         return true

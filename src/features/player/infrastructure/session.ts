@@ -651,7 +651,7 @@ export function usePlayerEventListener() {
                         case "failed":
                             logStreamState("debrid", payload.status, true, payload.message)
                             // A server with structured errors (#19) may say whether another try can work.
-                            recordStartFailure(serverErrorRetryable(payload))
+                            recordStartFailure(serverErrorRetryable(payload), Date.now(), streamStarts.current())
                             setStreamStartError(serverErrorText(payload.message, "The debrid stream failed"))
                             forgetKeptStream("debrid")
                             resetTorrentStreamState()
