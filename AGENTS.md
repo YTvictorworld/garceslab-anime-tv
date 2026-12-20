@@ -38,7 +38,7 @@ src/api/
   components/             WebSocket provider + hub (publish/subscribe, sendWsMessage), server wrapper
 src/components/
   tv/                     every TV screen and widget (tv-*.tsx); sizes via tvSize()/TV in tv-scale.ts
-  features/               phone screens' building blocks (player, torrentstream, media, ...)
+  features/               phone screens' building blocks (anime, media, discover, profile, ...)
 src/features/
   player/                 the player (docs/features/player-code.md): domain/ (rules: tracks, resume,
                           mark watched, up next, scrub), application/ (open the player, progress,
@@ -68,7 +68,7 @@ src/features/
                           list types), application/ports.ts + infrastructure/ (the collection, tags,
                           favourites)
   anime-entry/            the anime page (docs/features/seasons.md): presentation/ (tv-anime-entry-
-                          screen.tsx: tabs, Details, "open another season"), domain/ (own types),
+                          screen.tsx: tabs, Details, "open another season"; the Torrents tab), domain/ (own types),
                           application/ports.ts + infrastructure/ (watch history, AniList details)
   settings/               the TV's Settings tab (General, time zone, Updates, Server, diagnostics):
                           presentation/ (tv-settings-screen.tsx, tv-time-zone-screen.tsx),

@@ -36,7 +36,7 @@ import { useAnimeEntryScreen } from "@/components/features/media/anime-entry-scr
 import { useIsServerConnected, useServerConnectionState, useServerLocalAnimeEntry, useServerLocalIdentity } from "@/lib/offline"
 import { usePlaybackCoordinator } from "@/lib/player"
 import { useServerStatus } from "@/atoms/server.atoms"
-import { AnimeEntryTorrentStreamSection } from "@/components/features/torrentstream/anime-entry-torrent-stream-section"
+import { AnimeEntryTorrentStreamSection } from "./anime-entry-torrent-stream-section"
 import { AnimeEntryOnlinestreamSection } from "@/components/features/onlinestream/anime-entry-onlinestream-section"
 import { OfflineBanner } from "@/components/shared/offline-banner"
 import Ionicons from "@expo/vector-icons/Ionicons"

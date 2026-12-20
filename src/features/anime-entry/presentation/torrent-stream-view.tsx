@@ -1,5 +1,5 @@
 import { TVEpisodeCardWithEye } from "@/components/tv/tv-watched-eye"
-import { Anime_Entry, Anime_Episode } from "@/api/generated/types"
+import type { AnimeEntry, AnimeEntryEpisode } from "../domain/anime-entry-types.ts"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { EpisodeCardList } from "@/components/features/anime/episode-card-list"
 import { AnimeEpisodeSection } from "@/components/features/media/anime-entry-library-view"
@@ -17,12 +17,12 @@ import { episodeTagFor, useEpisodeTags } from "@/features/episode-tags"
 const TV_PAGE_SIZE = 24
 
 type TorrentStreamViewProps = {
-    entry: Anime_Entry,
+    entry: AnimeEntry,
     progress: number
-    episodes: Anime_Episode[]
+    episodes: AnimeEntryEpisode[]
     selectedEpisodeNumber: number
-    continueEpisodes: Anime_Episode[]
-    onEpisodePress: (episode: Anime_Episode) => void
+    continueEpisodes: AnimeEntryEpisode[]
+    onEpisodePress: (episode: AnimeEntryEpisode) => void
     isEpisodeSelectionLocked: boolean
     loadingEpisodeNumber: number | null
     autoSelect: boolean
@@ -84,7 +84,7 @@ function TVTorrentStreamView({
         return Math.floor(Math.max(0, idx) / TV_PAGE_SIZE)
     }, [episodes, pageEpisode])
 
-    const renderEpisodeItem = React.useCallback((ep: Anime_Episode, idx: number) => {
+    const renderEpisodeItem = React.useCallback((ep: AnimeEntryEpisode, idx: number) => {
         const isWatched = ep.progressNumber <= progress
         const isNext = ep.episodeNumber === nextEpisode?.episodeNumber
         const isLoading = ep.episodeNumber === loadingEpisodeNumber

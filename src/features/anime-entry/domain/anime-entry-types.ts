@@ -1,5 +1,5 @@
 // The anime page's own copies of the server's objects it shows (the generated API types stay out
-// of the feature's inner layers). The anime and the episode keep every field the server marks as
+// of the feature's inner layers). The entry, the anime and the episode keep every field the server marks as
 // required, with the server's own optionality, so they fit the server's types both ways: the
 // server's data comes in as it is, and the same objects go to the shared TV cards, the playback
 // coordinator and the stream start, which take the server's types. The details (AniList's page of
@@ -70,6 +70,55 @@ export type AnimeEntryEpisode = {
     isInvalid: boolean
     baseAnime?: AnimeEntryAnime
     _isNakamaEpisode: boolean
+}
+
+/** A list status (AL_MediaListStatus). */
+export type AnimeEntryListStatus = "CURRENT" | "PLANNING" | "COMPLETED" | "DROPPED" | "PAUSED" | "REPEATING"
+
+/** The anime's list entry (Anime_EntryListData). */
+export type AnimeEntryListData = {
+    progress?: number
+    score?: number
+    status?: AnimeEntryListStatus
+    repeat?: number
+    startedAt?: string
+    completedAt?: string
+    createdAt?: number
+    updatedAt?: number
+}
+
+/** The anime's library files, as the server sums them up (Anime_EntryLibraryData). */
+export type AnimeEntryLibraryData = {
+    allFilesLocked: boolean
+    sharedPath: string
+    unwatchedCount: number
+    mainFileCount: number
+}
+
+/** What the server says about downloading the anime's episodes (Anime_EntryDownloadInfo). */
+export type AnimeEntryDownloadInfo = {
+    episodesToDownload?: Array<{ episodeNumber: number; aniDBEpisode: string; episode?: AnimeEntryEpisode }>
+    canBatch: boolean
+    batchAll: boolean
+    hasInaccurateSchedule: boolean
+    rewatch: boolean
+    absoluteOffset: number
+}
+
+/** The anime's entry: the anime, its list entry, its episodes and files (Anime_Entry). */
+export type AnimeEntry = {
+    mediaId: number
+    media?: AnimeEntryAnime
+    listData?: AnimeEntryListData
+    libraryData?: AnimeEntryLibraryData
+    downloadInfo?: AnimeEntryDownloadInfo
+    episodes?: Array<AnimeEntryEpisode>
+    nextEpisode?: AnimeEntryEpisode
+    localFiles?: Array<AnimeEntryLocalFile>
+    anidbId: number
+    currentEpisodeCount: number
+    _isNakamaEntry: boolean
+    nakamaLibraryData?: { unwatchedCount: number; mainFileCount: number }
 }
 
 /** How a related anime relates to this one (AL_MediaRelation). */

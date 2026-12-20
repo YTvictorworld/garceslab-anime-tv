@@ -1,4 +1,4 @@
-import { Anime_Entry } from "@/api/generated/types"
+import type { AnimeEntry, AnimeEntryEpisode } from "../domain/anime-entry-types.ts"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { animeEntryPlaybackIntentAtom } from "@/atoms/anime-entry.atoms"
 import { CenteredSpinner } from "@/components/shared/centered-spinner"
@@ -31,7 +31,6 @@ import { TVTorrentStreamPickerDrawer } from "@/features/stream-start"
 import { useTorrentStreamController } from "@/features/stream-start"
 import { type ContinueStartResult, TVStreamStartWatch, useStreamStartStatus } from "@/features/stream-start"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
-import type { Anime_Episode } from "@/api/generated/types"
 import { useIsFocused } from "expo-router"
 
 /**
@@ -48,7 +47,7 @@ type CardStart =
     | { id: number; episodeNumber: number; phase: "failed"; message: string }
 
 type AnimeEntryTorrentStreamSectionProps = {
-    entry: Anime_Entry
+    entry: AnimeEntry
     /** The TV entry screen focuses it when coming back from the player. */
     resumeRef?: React.Ref<React.ElementRef<typeof Pressable>>
 }
@@ -91,7 +90,7 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
      * earlier session left is cleared by the card's start, not obeyed.
      */
     const { hasOwnStartInFlight } = torrentStream
-    const pressEpisodeOnCard = React.useCallback((episode: Anime_Episode) => {
+    const pressEpisodeOnCard = React.useCallback((episode: AnimeEntryEpisode) => {
         const current = cardStartRef.current
         const busyEpisode = current?.phase === "starting"
             ? current.episodeNumber

@@ -1,5 +1,5 @@
 # Stream start code map
-<!-- summary: Where the stream start's code lives after the refactor (T-09): the stream-start feature's rules, what is still in src/components/features/torrentstream, and why -->
+<!-- summary: Where the stream start's code lives after the refactor (T-09): the stream-start feature's rules, and the anime page's Torrents tab, which lives in features/anime-entry -->
 
 Starting a torrent or debrid stream (the release picker, the file chooser, the start's steps
 and the server's answers) is being moved into a feature folder, `src/features/stream-start/`
@@ -66,29 +66,19 @@ The controller opens the stream the player left through the port (`useOpenKeptSt
 `src/composition/providers/stream-start-provider.tsx` fills with the player's hook: the stream
 start doesn't import the player, whose screen imports the stream start (next episode).
 
-## Still outside the feature
+## The anime page's Torrents tab (in `features/anime-entry`)
 
-Two files stay in `src/components/features/torrentstream/`: the anime page's section
-(`anime-entry-torrent-stream-section.tsx`, the anime page's stream list, its picker and its card
-starts) and its episode list (`torrent-stream-view.tsx`). Tried in T-09's last part and left,
-because moving them into the feature closes import cycles (madge and the `.web.ts`-aware check
-both found them), and breaking those needs code of other steps to move first:
-
-- **The phone's anime page:** the list renders the phone's episode section
-  (`src/components/features/media/anime-entry-library-view.tsx`), whose action bar
-  (`anime-entry-action-bar.tsx`) opens the server download modal (`server-download-modal.tsx`),
-  which uses the stream start's controller and picker sheet. Inside the feature, the list would
-  import the anime page and the anime page the feature: a cycle. It goes away when the anime
-  page's components move into `features/anime-entry` (T-10) and one side gets the other through a
-  port (for example the anime page passes its episode section in), so it is decided once.
-- **The TV episode card's eye** (`src/components/tv/tv-watched-eye.tsx`, and
-  `tv-episode-actions.tsx` through `src/components/tv/index.ts`) imports the player's root for its
-  rules (`watchedEyeToggle`, `cardOkAction`). The player's root exports its screen, which imports
-  the stream start (the next episode, the start failure rules): stream start → eye → player →
-  stream start. They move with the anime page too (T-10), where they can take the player's rules
-  without its screen.
-- The list also reads `episode.localFile`, which `StreamEpisode` doesn't copy (the server's local
-  file type is large); it would be added when the list moves.
+The anime page's section (`anime-entry-torrent-stream-section.tsx`: the anime page's stream
+list, its picker and its card starts) and its episode list (`torrent-stream-view.tsx`) moved into
+the anime page's feature in T-10, `src/features/anime-entry/presentation/` (the section is
+exported by its `presentation/public.ts` for the phone's anime page). They could not go into this
+feature in T-09: the list renders the phone's episode section
+(`src/components/features/media/anime-entry-library-view.tsx`, whose action bar opens the server
+download modal, which uses the stream start) and the TV episode card's eye (which imports the
+player's root, whose screen imports the stream start), so inside `stream-start` both paths
+closed an import cycle. In `anime-entry` neither path comes back (the stream start and the player
+never import the anime page), and madge and the `.web.ts`-aware check find no cycle. The list
+reads `episode.localFile`, which the anime page's own episode type copies.
 
 They use the feature through `@/features/stream-start` (the controller, the picker drawer and
 sheet, the card starts). The session state (`src/lib/player/session-state.ts`) that the start

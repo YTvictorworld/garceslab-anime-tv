@@ -11,7 +11,7 @@ import { defaultEntryView, tvEntryView } from "@/components/features/media/anime
 import { MediaEntryHeaderBackground } from "@/components/features/media/media-entry-header"
 import { MediaEntryScrollShell } from "@/components/features/media/media-entry-scroll-shell"
 import { AnimeEntryOnlinestreamSection } from "@/components/features/onlinestream/anime-entry-onlinestream-section"
-import { AnimeEntryTorrentStreamSection } from "@/components/features/torrentstream/anime-entry-torrent-stream-section"
+import { AnimeEntryTorrentStreamSection } from "@/features/anime-entry"
 import { CenteredSpinner } from "@/components/shared/centered-spinner"
 import { OfflineBanner } from "@/components/shared/offline-banner"
 import { Styles } from "@/components/shared/styles"

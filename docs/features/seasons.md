@@ -101,9 +101,13 @@ The row is the `seasons` feature, `src/features/seasons/` (see the
 
 **The anime page** is its own feature, `src/features/anime-entry/`, used through
 `@/features/anime-entry`: the TV page (`presentation/tv-anime-entry-screen.tsx`, with the
-Details tab and "open another season"), its own copies of the server's anime, episode and
+Details tab and "open another season"), its own copies of the server's entry, anime, episode and
 AniList details (`domain/anime-entry-types.ts`; `tests/anime-entry-types.test.ts`), the port to
-the watch history and AniList's details (`application/ports.ts`, hooks in a fixed object) and its
+the watch history and AniList's details (`application/ports.ts`, hooks in a fixed object), the
+Torrents tab (`presentation/anime-entry-torrent-stream-section.tsx` and `torrent-stream-view.tsx`,
+moved from `src/components/features/torrentstream/`; the section is exported by
+`presentation/public.ts` for the phone's anime page, see
+[stream-start-code.md](stream-start-code.md#the-anime-pages-torrents-tab-in-featuresanime-entry)) and its
 implementation (`infrastructure/anime-entry-api.ts`, the same hooks as before), plugged in by
 `src/composition/providers/anime-entry-provider.tsx`. The route
 `app/(app)/entry/anime/[id]/index.tsx` only renders `AnimeEntryPage`
