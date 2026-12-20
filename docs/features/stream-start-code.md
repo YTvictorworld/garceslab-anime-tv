@@ -7,7 +7,7 @@ and the server's answers) is being moved into a feature folder, `src/features/st
 people using the app; what the stream start does is described in [streaming](streaming.md).
 
 Other code uses it only through `@/features/stream-start` (its `index.ts`), which re-exports
-`contracts/`.
+`contracts/` and `presentation/public.ts`.
 
 ## `domain/`: the rules (plain TypeScript)
 
@@ -59,6 +59,7 @@ arguments, so the queries, their keys and when they run don't change.
 | `tv-torrent-stream-picker-drawer.tsx` | the TV release picker and file chooser (the drawer), typed with the feature's own types |
 | `torrent-stream-picker-sheet.tsx` | the phone's release picker sheet (the anime page and the server download modal), typed with the feature's own types |
 | `tv-continue-stream-starter.tsx` | webOS: starts an episode from a Continue watching card without opening the show (it loads the show through the port and presses the episode with the controller), and follows a start for the card (`TVStreamStartWatch`, `useStreamStartStatus`) |
+| `player-next-stream.tsx` | the next episode's stream started from the player (and the player's retries through the server), with the controller; it loads the show through the port. The player's screen imports it from `@/features/stream-start` |
 | `public.ts` | what code outside the feature uses (re-exported by `index.ts`): the controller, the TV picker, the phone's picker sheet, the Continue watching starter, its options (`StreamMode`, resolutions, sheet stages) and its result type |
 
 The controller opens the stream the player left through the port (`useOpenKeptStream`), which
@@ -67,17 +68,29 @@ start doesn't import the player, whose screen imports the stream start (next epi
 
 ## Still outside the feature
 
-The screens are still where they were:
-`src/components/features/torrentstream/` (the anime page's section
-`anime-entry-torrent-stream-section.tsx`, the list `torrent-stream-view.tsx`, and the player's next-episode stream `player-next-stream.tsx`). They wait because:
+Two files stay in `src/components/features/torrentstream/`: the anime page's section
+(`anime-entry-torrent-stream-section.tsx`, the anime page's stream list, its picker and its card
+starts) and its episode list (`torrent-stream-view.tsx`). Tried in T-09's last part and left,
+because moving them into the feature closes import cycles (madge and the `.web.ts`-aware check
+both found them), and breaking those needs code of other steps to move first:
 
-- **The screens pass the server's objects to components that stay outside the feature** (the
-  anime page's episode list and cards, `episode-card-list.tsx`, `tv-episode-card.tsx`,
-  `anime-entry-library-view.tsx`, `tv-watched-eye.tsx`) and back to the server's hooks.
-  `presentation/` can't import the generated types, and the feature's own narrower types can't
-  be handed to those components or hooks without casts. They move once those components have
-  moved too (or take the feature's types), so the types change once.
-- **The session state** (`src/lib/player/session-state.ts`) that the start writes and the
-  player reads is built from the server's types; it moves with them.
+- **The phone's anime page:** the list renders the phone's episode section
+  (`src/components/features/media/anime-entry-library-view.tsx`), whose action bar
+  (`anime-entry-action-bar.tsx`) opens the server download modal (`server-download-modal.tsx`),
+  which uses the stream start's controller and picker sheet. Inside the feature, the list would
+  import the anime page and the anime page the feature: a cycle. It goes away when the anime
+  page's components move into `features/anime-entry` (T-10) and one side gets the other through a
+  port (for example the anime page passes its episode section in), so it is decided once.
+- **The TV episode card's eye** (`src/components/tv/tv-watched-eye.tsx`, and
+  `tv-episode-actions.tsx` through `src/components/tv/index.ts`) imports the player's root for its
+  rules (`watchedEyeToggle`, `cardOkAction`). The player's root exports its screen, which imports
+  the stream start (the next episode, the start failure rules): stream start → eye → player →
+  stream start. They move with the anime page too (T-10), where they can take the player's rules
+  without its screen.
+- The list also reads `episode.localFile`, which `StreamEpisode` doesn't copy (the server's local
+  file type is large); it would be added when the list moves.
 
-Nothing is lost meanwhile: they use the rules above through `@/features/stream-start`.
+They use the feature through `@/features/stream-start` (the controller, the picker drawer and
+sheet, the card starts). The session state (`src/lib/player/session-state.ts`) that the start
+writes and the player reads is still built from the server's types; it moves with direct play
+(T-08 f), which reads it too.

@@ -1,5 +1,5 @@
-import type { Anime_Entry } from "@/api/generated/types"
-import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
+import { useStreamStartPorts } from "../application/ports-context"
+import type { StreamEntry } from "../domain/stream-types.ts"
 import { activeStreamSessionAtom, directStreamLoadingMessageAtom, torrentStreamIsPreparingAtom, torrentStreamPendingInfoAtom } from "@/lib/player"
 import { directRetrySelection, lastDebridStartFor, requestRelayForNextStart } from "@/lib/player/direct-play-mode"
 import type { PlayerNextEpisodeAction } from "@/lib/player/types"
@@ -7,7 +7,7 @@ import { logger } from "@/lib/utils/logger"
 import { useAtomValue, useSetAtom } from "jotai"
 import * as React from "react"
 import { Text } from "react-native"
-import { useTorrentStreamController } from "@/features/stream-start"
+import { useTorrentStreamController } from "./hooks/use-torrent-stream-controller"
 
 /** The next episode's stream, started from the player instead of the show page. */
 export type NextStreamRequest = {
@@ -48,7 +48,7 @@ const START_TIMEOUT_MS = 2000
  * the new source.
  */
 export function PlayerNextStream({ request, onNeedsEntry, onFailed, cancelRef }: PlayerNextStreamProps) {
-    const { data: entry, isError } = useGetAnimeEntry(request.mediaId)
+    const { data: entry, isError } = useStreamStartPorts().useAnimeEntry(request.mediaId)
 
     React.useEffect(() => {
         if (isError) onNeedsEntry()
@@ -58,7 +58,7 @@ export function PlayerNextStream({ request, onNeedsEntry, onFailed, cancelRef }:
     return <Starter entry={entry} request={request} onNeedsEntry={onNeedsEntry} onFailed={onFailed} cancelRef={cancelRef} />
 }
 
-function Starter({ entry, request, onNeedsEntry, onFailed, cancelRef }: PlayerNextStreamProps & { entry: Anime_Entry }) {
+function Starter({ entry, request, onNeedsEntry, onFailed, cancelRef }: PlayerNextStreamProps & { entry: StreamEntry }) {
     const torrentStream = useTorrentStreamController({ entry })
     const pendingInfo = useAtomValue(torrentStreamPendingInfoAtom)
     const isPreparing = useAtomValue(torrentStreamIsPreparingAtom)
