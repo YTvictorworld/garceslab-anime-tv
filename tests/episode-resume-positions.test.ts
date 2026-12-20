@@ -72,19 +72,41 @@ test("the episode's own row wins over the watch history for the same episode", (
     assert.equal(getWatchHistoryResumePosition(history, ep(6), WEB_TV_RESUME_RULE, [row(6, 673, 1398)]), 673)
 })
 
-test("watched: completed, or left at 90 % or more, means no bar and a start from the beginning", () => {
-    // completed stays true when the episode is watched again from the start.
-    const rewatch = [row(4, 500, 1400, true)]
-    assert.equal(getSavedEpisodePosition(undefined, ep(4), rewatch)?.watched, true)
-    assert.equal(getWatchHistoryResumePosition(undefined, ep(4), WEB_TV_RESUME_RULE, rewatch), null)
-    assert.equal(getWatchHistoryResumePercent(undefined, ep(4), WEB_TV_RESUME_RULE, rewatch), 0)
-    assert.equal(getSavedEpisodePercent(undefined, ep(4), rewatch), 0)
+test("watched: left at 90 % or more, or completed at or near the start, means no bar and a start from the beginning", () => {
+    // completed stays true when the episode is watched again from the start: at 0 it is still watched.
+    for (const rewatchStart of [[row(4, 0, 1400, true)], [row(4, 5, 1400, true)], [row(4, 20, 1400, true)]]) {
+        assert.equal(getSavedEpisodePosition(undefined, ep(4), rewatchStart)?.watched, true)
+        assert.equal(getWatchHistoryResumePosition(undefined, ep(4), WEB_TV_RESUME_RULE, rewatchStart), null)
+        assert.equal(getWatchHistoryResumePercent(undefined, ep(4), WEB_TV_RESUME_RULE, rewatchStart), 0)
+        assert.equal(getSavedEpisodePercent(undefined, ep(4), rewatchStart), 0)
+    }
+    // Completed and at 90 % or more: watched.
+    assert.equal(getSavedEpisodePosition(undefined, ep(4), [row(4, 1300, 1400, true)])?.watched, true)
+    // Completed without a duration: watched, as before.
+    assert.equal(getSavedEpisodePosition(undefined, ep(4), [row(4, 500, 0, true)])?.watched, true)
     // 90 % without the flag (an older save).
     const nearEnd = [row(4, 1260, 1400)]
     assert.equal(getWatchHistoryResumePosition(undefined, ep(4), WEB_TV_RESUME_RULE, nearEnd), null)
     assert.equal(getSavedEpisodePercent(undefined, ep(4), nearEnd), 0)
     // Just under 90 % still resumes.
     assert.equal(getWatchHistoryResumePosition(undefined, ep(4), WEB_TV_RESUME_RULE, [row(4, 1259, 1400)]), 1259)
+})
+
+test("a re-watched episode (completed) left halfway resumes there with its bar", () => {
+    const rewatch = [row(4, 500, 1400, true)]
+    assert.equal(getSavedEpisodePosition(undefined, ep(4), rewatch)?.watched, false)
+    assert.equal(getWatchHistoryResumePosition(undefined, ep(4), WEB_TV_RESUME_RULE, rewatch), 500)
+    assert.equal(getWatchHistoryResumePosition(undefined, ep(4), DEFAULT_RESUME_RULE, rewatch), 500)
+    assert.equal(getWatchHistoryResumePercent(undefined, ep(4), WEB_TV_RESUME_RULE, rewatch), 36)
+    assert.equal(getSavedEpisodePercent(undefined, ep(4), rewatch), 36)
+    assert.equal(getSavedEpisodeMinutesLeft(undefined, ep(4), rewatch), 15)
+    // The window's edges: from 10 s and 2 % in (28 s of 1400), up to just under 90 %.
+    assert.equal(getSavedEpisodePosition(undefined, ep(4), [row(4, 27, 1400, true)])?.watched, true)
+    assert.equal(getSavedEpisodePosition(undefined, ep(4), [row(4, 28, 1400, true)])?.watched, false)
+    assert.equal(getWatchHistoryResumePosition(undefined, ep(4), WEB_TV_RESUME_RULE, [row(4, 28, 1400, true)]), 28)
+    assert.equal(getSavedEpisodePosition(undefined, ep(4), [row(4, 1259, 1400, true)])?.watched, false)
+    assert.equal(getWatchHistoryResumePosition(undefined, ep(4), WEB_TV_RESUME_RULE, [row(4, 1259, 1400, true)]), 1259)
+    assert.equal(getSavedEpisodePosition(undefined, ep(4), [row(4, 1260, 1400, true)])?.watched, true)
 })
 
 test("the display rules: webOS bar from 10 s in, other bars from 5 %, none without a duration", () => {

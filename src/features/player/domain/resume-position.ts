@@ -24,7 +24,10 @@ export type EpisodeProgress = {
     positionSec: number
     /** Seconds; 0 when the player didn't know it. */
     duration: number
-    /** Watched to 90 % once; it stays true when the episode is watched again from the start. */
+    /**
+     * Watched to 90 % once; it stays true when the episode is watched again
+     * from the start (see getSavedEpisodePosition for what it means then).
+     */
     completed: boolean
     /** Unix seconds. */
     updatedAt: number
@@ -58,6 +61,15 @@ export const WEB_TV_RESUME_RULE: ResumeRule = { minSeconds: 10, maxRatio: 0.9 }
  */
 export const WATCHED_RATIO = 0.9
 
+/**
+ * A rewatch of a `completed` episode left in this window resumes instead of
+ * counting as watched: from the later of both resume rules' minimums (10 s
+ * and 2 %) to the 90 % mark. Before it (at or near the start) a completed
+ * episode still counts as watched.
+ */
+export const REWATCH_RESUME_MIN_SECONDS = 10
+export const REWATCH_RESUME_MIN_RATIO = 0.02
+
 /** The episode's saved position, and whether it counts as watched. */
 export type SavedEpisodePosition = { positionSec: number; duration: number; watched: boolean }
 
@@ -67,9 +79,11 @@ export type SavedEpisodePosition = { positionSec: number; duration: number; watc
  * without the per-episode route, or a position saved before the server kept
  * one per episode). null when nothing was saved for it.
  *
- * An episode counts as watched when the server marked it `completed` (even
- * if it is being watched again from the start) or when it was left at 90 %
- * or more.
+ * An episode counts as watched when it was left at 90 % or more, or when the
+ * server marked it `completed` and its position is at or near the start
+ * (before the rewatch window, see REWATCH_RESUME_MIN_SECONDS). A completed
+ * episode watched again and left halfway (inside the window) is not watched:
+ * it resumes there, with its progress bar.
  */
 export function getSavedEpisodePosition(
     watchHistory: WatchHistory | null | undefined,
@@ -81,7 +95,7 @@ export function getSavedEpisodePosition(
         return {
             positionSec: row.positionSec,
             duration: row.duration,
-            watched: row.completed || reachedWatched(row.positionSec, row.duration),
+            watched: reachedWatched(row.positionSec, row.duration) || (row.completed && !inRewatchWindow(row.positionSec, row.duration)),
         }
     }
     const item = watchHistory?.[source.mediaId]
@@ -91,6 +105,13 @@ export function getSavedEpisodePosition(
 
 function reachedWatched(positionSec: number, duration: number): boolean {
     return duration > 0 && positionSec / duration >= WATCHED_RATIO
+}
+
+/** A completed episode's position that a rewatch resumes from (not at or near 0, under 90 %). */
+function inRewatchWindow(positionSec: number, duration: number): boolean {
+    if (!(duration > 0)) return false
+    const ratio = positionSec / duration
+    return positionSec >= REWATCH_RESUME_MIN_SECONDS && ratio >= REWATCH_RESUME_MIN_RATIO && ratio < WATCHED_RATIO
 }
 
 /**

@@ -11,8 +11,9 @@ Files: `src/features/player/domain/resume-position.ts`, `src/features/player/app
   watch history row when there is none, or when the server is older and answers 404. Before,
   opening episode 5 for a few seconds replaced episode 6's position, so its card lost the bar and
   started from the beginning.
-- **Watched:** an episode the server marked `completed`, or left at 90 % or more, has no bar and
-  starts from the beginning. The other thresholds (10 s / 2 % to resume, 5 % for the anime page's
+- **Watched:** an episode left at 90 % or more, or marked `completed` by the server and left at
+  or near the start, has no bar and starts from the beginning. A re-watched (`completed`)
+  episode left inside the resume window (from 10 s and 2 % in to 90 %) resumes there with its bar. The other thresholds (10 s / 2 % to resume, 5 % for the anime page's
   bar) are unchanged.
 - **Requests** (`episode-progress-api.ts`): one request for the whole Continue watching row (up
   to 100 shows per request), which also fills each show's answer for the player; one per anime

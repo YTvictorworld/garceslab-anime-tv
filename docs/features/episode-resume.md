@@ -32,13 +32,15 @@ episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 re
 
 | | Rule |
 |---|---|
-| **Watched** | The server marked the episode `completed`, or it was left at **90 %** or more. A watched episode has **no progress bar** and plays **from the beginning**. `completed` stays set when an episode is watched again from the start, so a rewatch left halfway also starts from the beginning next time. |
+| **Watched** | Left at **90 %** or more, or marked `completed` by the server and left **at or near the start** (before the rewatch window below). A watched episode has **no progress bar** and plays **from the beginning**. |
+| **Re-watched episode** | `completed` stays set when an episode is watched again. If that rewatch was left **inside the window** (from **10 s and 2 %** in, whichever is later, up to 90 %), it is not "watched": it shows its bar and *Resume* starts there, like any other episode. At 0 (or near it) it still shows as watched. |
 | **Resume point** (player) | webOS: from **10 s** in, up to 90 %. Phones, Android TV and tvOS: from **2 %**, up to 90 %. Otherwise from the beginning. Unchanged. |
 | **Continue watching bar** (webOS) | Shown exactly when playing the card resumes (the resume point above, at least 1 % wide), so the bar and *Resume* always agree. Unchanged. |
 | **Anime page bar** (and Continue watching off webOS) | From **5 %** to 90 %. Unchanged. |
 | **"N m left"** (hero) | From the same saved position. |
 
-These keep the thresholds the TV already had; only the position they read changed. The 90 %
+These keep the thresholds the TV already had; only the position they read changed, and a
+re-watched episode left halfway now resumes (before, `completed` made it start over). The 90 %
 matches the server's `completed` flag and the resume rules. Marking an episode watched in the
 list (credits or 85 %, see [episode progress](episode-progress.md)) is separate and unchanged.
 
@@ -59,5 +61,5 @@ list (credits or 85 %, see [episode progress](episode-progress.md)) is separate 
   and `src/lib/player/web-playback-plan.web.ts` (webOS direct play and library files start at
   the resume point).
 - Tests: `tests/episode-resume-positions.test.ts` (profile 3's case, the older server, the
-  fallback, watched, the display rules, the batches and the 404 check);
+  fallback, watched, a re-watched episode left halfway, the display rules, the batches and the 404 check);
   `tests/resume-position.test.ts` (the watch-history rules, unchanged).
