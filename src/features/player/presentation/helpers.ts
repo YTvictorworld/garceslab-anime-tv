@@ -1,4 +1,4 @@
-import type { PlayerChapter } from "@/lib/player"
+import type { PlayerChapter } from "@/lib/player/types"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { CENTER_TAP_ZONE_RATIO, DEFAULT_VIDEO_ASPECT_RATIO, DOUBLE_TAP_SEEK_EDGE_ZONE_RATIO } from "./constants"
 import type { PlayerPanel } from "./types"

@@ -58,4 +58,10 @@ export type PlayerPorts = {
     getCompletionSaveQueue(): CompletionSaveQueue
     /** Mounted once: sends the saves left from earlier, on start, on reconnection and when a profile is selected. */
     useCompletionSaveService(): void
+    /**
+     * The anime page's episode actions save a list progress (the player's eye
+     * uses the same save): resolves false when it failed (the error is shown
+     * already), so the eye can roll back.
+     */
+    saveEpisodeProgress(mediaId: number, totalEpisodes: number | null | undefined, progress: number, note: string | null): Promise<boolean>
 }

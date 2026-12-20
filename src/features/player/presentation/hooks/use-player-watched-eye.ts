@@ -1,21 +1,10 @@
 import { serverStatusAtom } from "@/atoms/server.atoms"
-import { saveEpisodeProgress } from "@/components/tv/tv-episode-actions"
 import { useIsServerConnected } from "@/lib/offline"
-import {
-    type CompletionMark,
-    isEpisodeWatched,
-    type PlayerEyeState,
-    playerEyeLabels,
-    playerEyeProgress,
-    playerEyeRollback,
-    playerEyeStart,
-    playerEyeToggle,
-    playerEyeVisible,
-    type UserWatchedChoice,
-} from "@/features/player"
+import { type CompletionMark, isEpisodeWatched, type PlayerEyeState, playerEyeLabels, playerEyeProgress, playerEyeRollback, playerEyeStart, playerEyeToggle, playerEyeVisible, type UserWatchedChoice } from "../../domain/mark-watched"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { useAtomValue } from "jotai"
 import * as React from "react"
+import { usePlayerPorts } from "../../application/ports-context"
 
 type Options = {
     source: MobilePlaybackSource | null | undefined
@@ -45,6 +34,7 @@ export type PlayerWatchedEye = {
 export function usePlayerWatchedEye({ source, completionState, markCompleted, setUserWatchedChoice, cancelCompletion }: Options) {
     const connected = useIsServerConnected()
     const serverStatus = useAtomValue(serverStatusAtom)
+    const { saveEpisodeProgress } = usePlayerPorts()
     const [eye, setEye] = React.useState<PlayerEyeState | null>(null)
     const completionRef = React.useRef(completionState)
     const busyRef = React.useRef(false)

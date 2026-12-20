@@ -1,4 +1,4 @@
-import type { PlayerChapter, PlayerState as PlayerStateType } from "@/lib/player"
+import type { PlayerChapter, PlayerState as PlayerStateType } from "@/lib/player/types"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { cn } from "@/lib/utils"
 import ChevronLeft from "lucide-react-native/icons/chevron-left"

@@ -43,12 +43,31 @@ receives the server's data passes it in, so `npm run typecheck` checks that both
 | `playback-session.ts` | opens the player on a source or on the stream it kept (`useStartOnlineStreamPlayback`, `useOpenKeptStream`) and clears the session when the player route closes (`useCleanupPlaybackSession`) |
 | `use-continuity-sync.ts` | `useContinuitySync`: while an episode plays, saves where it is (every 15 s, on pause, when the app goes to the background and on leaving), opens and ends the server's viewer session, and marks the episode watched when the rules of `domain/mark-watched.ts` say so (or when the user chose it with the eye) |
 | `use-completion-save-service.ts` | `useCompletionSaveService`, mounted once by the signed-in layout: sends the "watched" saves left from earlier |
+| `player-preferences.ts` | the player's settings on this device (subtitle and audio languages, sizes, seek steps, external player...), kept in the device storage, with `usePlayerPreferences` |
 | `use-player-events.ts` | `usePlayerEventListener`, mounted once by the signed-in layout: runs the port's server events |
 | `ports.ts`, `ports-context.ts` | what the player needs from outside (`PlayerPorts`) and the feature's context that holds it |
 
 The port's members are hooks (for example `useServerEvents`): the server wiring runs inside
 React as before, and the implementation is a fixed object, so a component always calls the same
 hooks.
+
+### `presentation/`: what you see
+
+The TV controls and panels and the phone player's pieces, used by the player screen:
+
+| File | What it shows |
+|---|---|
+| `tv-player-controls.tsx` | the TV's control bar: seek bar and scrubbing, the top bar with the episode and its tag, the buttons (skip, next, audio and subtitles, the eye) |
+| `tv-player-panel.tsx`, `tv-player-dialog.tsx` | the TV's side panels (audio, subtitles, episodes, sources) and dialogs |
+| `tv-up-next-card.tsx`, `tv-mark-watched-card.tsx` | the Up next card and its airing note, and the "Mark as watched?" card |
+| `tv-stream-telemetry.tsx`, `use-tv-scrub.ts`, `tv-player-exit.ts` | the torrent stats line, the scrubbing hook, the exit animation |
+| `player-controls.tsx`, `player-overlays.tsx`, `player-panel.tsx`, `player-auto-next.tsx` | the phone's controls, overlays, panels and up next card |
+| `external-player-picker-sheet.tsx` | the phone's external player picker (the Profile tab opens it too) |
+| `hooks/` | the screen hooks: controls visibility, gestures and seeking, skip data, up next, the mark-watched prompt and the player's eye |
+| `public.ts` | what code outside the feature places (re-exported by `index.ts`) |
+
+The player's eye saves through the port (`saveEpisodeProgress`), with the same save as the anime
+page's episode actions, which `src/composition/providers/player-provider.tsx` connects.
 
 ### `infrastructure/`: the server side
 

@@ -1,4 +1,4 @@
-import { createScrubController, type ScrubController, type ScrubSnapshot } from "@/features/player"
+import { createScrubController, type ScrubController, type ScrubSnapshot } from "../domain/scrub"
 import * as React from "react"
 
 type Options = {

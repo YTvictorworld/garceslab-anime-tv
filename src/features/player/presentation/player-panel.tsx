@@ -1,7 +1,7 @@
-import type { Anime_Episode, Onlinestream_VideoSource } from "@/api/generated/types"
+import type { MobilePlaybackSource } from "@/lib/player/types"
 import { Button } from "@/components/ui/button"
-import type { PlayerState as PlayerStateType, PlayerTrack } from "@/lib/player"
-import type { PlayerPreferences } from "@/lib/player/player-preferences"
+import type { PlayerState as PlayerStateType, PlayerTrack } from "@/lib/player/types"
+import type { PlayerPreferences } from "../application/player-preferences"
 import {
     fetchAniZipMapping,
     filterSubtitles,
@@ -12,7 +12,7 @@ import {
     type WyzieSource,
     type WyzieSubtitleResult,
 } from "@/lib/player/subtitle-search"
-import { normalizeLanguage } from "@/features/player"
+import { normalizeLanguage } from "../domain/track-matching"
 import { cn } from "@/lib/utils"
 import type { MpvVideoOutput } from "expo-mpv-player"
 import Activity from "lucide-react-native/icons/activity"
@@ -49,6 +49,11 @@ import { AUDIO_DELAY_STEP, BRAND_ACCENT, BUTTON_SEEK_OPTIONS, SPEED_OPTIONS, SUB
 import { formatSecondsLabel } from "./helpers"
 import { getBackPanel } from "./helpers"
 import type { PlayerPanel } from "./types"
+
+// The episode list and online sources of the player's source (MobilePlaybackSource keeps the
+// server's types).
+type Anime_Episode = NonNullable<MobilePlaybackSource["episode"]>
+type Onlinestream_VideoSource = NonNullable<MobilePlaybackSource["onlineSource"]>
 
 ///////////////////////////////////////////////////////////////////////////////
 // Panel metadata

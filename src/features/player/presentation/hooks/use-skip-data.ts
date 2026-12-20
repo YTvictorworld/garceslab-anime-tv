@@ -1,5 +1,5 @@
-import type { PlayerChapter, PlayerStatus } from "@/lib/player"
-import { chapterSegments } from "@/features/player"
+import type { PlayerChapter, PlayerStatus } from "@/lib/player/types"
+import { chapterSegments } from "../../domain/chapter-types"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"

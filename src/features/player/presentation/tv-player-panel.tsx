@@ -1,4 +1,4 @@
-import type { Anime_Episode, Onlinestream_VideoSource } from "@/api/generated/types"
+import type { MobilePlaybackSource } from "@/lib/player/types"
 import {
     AUDIO_DELAY_STEP,
     BRAND_ACCENT,
@@ -7,13 +7,13 @@ import {
     SPEED_OPTIONS,
     SUBTITLE_DELAY_STEP,
     SUBTITLE_FONT_SIZE_OPTIONS,
-} from "@/components/features/player/constants"
-import { formatSecondsLabel, getBackPanel } from "@/components/features/player/helpers"
-import type { PlayerPanel } from "@/components/features/player/types"
+} from "./constants"
+import { formatSecondsLabel, getBackPanel } from "./helpers"
+import type { PlayerPanel } from "./types"
 import { TVDrawer } from "@/components/tv/tv-drawer"
 import { TVButton, useTVFocus } from "@/components/tv/tv-focus"
 import { tvSize } from "@/components/tv/tv-scale"
-import type { PlayerPreferences } from "@/lib/player/player-preferences"
+import type { PlayerPreferences } from "../application/player-preferences"
 import type { PlayerState, PlayerTrack } from "@/lib/player/types"
 import type { MpvVideoOutput } from "expo-mpv-player"
 import Activity from "lucide-react-native/icons/activity"
@@ -32,6 +32,11 @@ import Timer from "lucide-react-native/icons/timer"
 import Type from "lucide-react-native/icons/type"
 import * as React from "react"
 import { Animated, FlatList, Platform, Pressable, ScrollView, Text, TVFocusGuideView, View } from "react-native"
+
+// The episode list and online sources of the player's source (MobilePlaybackSource keeps the
+// server's types).
+type Anime_Episode = NonNullable<MobilePlaybackSource["episode"]>
+type Onlinestream_VideoSource = NonNullable<MobilePlaybackSource["onlineSource"]>
 
 /** What the panel shows of the player: not the position, which changes every second while it is open. */
 export type TVPlayerPanelState = Pick<PlayerState, "speed" | "audioTracks" | "subtitleTracks" | "subtitleDelay" | "audioDelay">

@@ -1,7 +1,7 @@
 import type { MpvVideoOutput } from "expo-mpv-player"
 import React from "react"
 import { createMMKV } from "react-native-mmkv"
-import { DEFAULT_SUBTITLE_LANGUAGES, migrateDeviceSubtitleDefault, SUBTITLE_DEFAULT_VERSION } from "@/features/player"
+import { DEFAULT_SUBTITLE_LANGUAGES, migrateDeviceSubtitleDefault, SUBTITLE_DEFAULT_VERSION } from "../domain/subtitle-defaults.ts"
 
 const storage = createMMKV({ id: "seanime-player-prefs" })
 
@@ -201,4 +201,4 @@ export function usePlayerPreferences() {
 
 // Garceslab Anime: the matching lives in a pure module (unit tested); it compares
 // canonical language codes instead of substrings (issue #11).
-export { findFallbackTrack, findPreferredTrack } from "@/features/player"
+export { findFallbackTrack, findPreferredTrack } from "../domain/track-matching.ts"

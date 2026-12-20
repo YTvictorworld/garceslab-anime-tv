@@ -162,9 +162,9 @@ released: a tap plays the episode as before, a hold (the key repeated) opens the
 plays nothing. The drawer opens on release, so the release can't press its first button.
 
 Rules and texts: `src/features/player/domain/mark-watched.ts`; player wiring:
-`src/components/features/player/hooks/use-player-watched-eye.ts` (the player's eye),
-`use-mark-watched-prompt.ts` and `src/components/tv/tv-mark-watched-card.tsx` (the next-episode
-card), the eye button in `src/components/tv/tv-player-controls.tsx`; the anime page's eye:
+`src/features/player/presentation/hooks/use-player-watched-eye.ts` (the player's eye),
+`use-mark-watched-prompt.ts` and `src/features/player/presentation/tv-mark-watched-card.tsx` (the next-episode
+card), the eye button in `src/features/player/presentation/tv-player-controls.tsx`; the anime page's eye:
 `src/components/tv/tv-watched-eye.tsx`; the Continue watching drawer and the shared save:
 `src/components/tv/tv-episode-actions.tsx`.
 Tests: `tests/mark-watched.test.ts` (credits or 85 %, whichever comes first, and the ending's

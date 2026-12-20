@@ -15,7 +15,7 @@ import type {
 } from "expo-mpv-player"
 import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
-import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "./player-preferences"
+import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "@/features/player"
 import { createAudioAutoSelect, createSubtitleAutoSelect } from "@/features/player"
 import { useActivePlaybackSource } from "./session-state"
 import { useWebPlaybackPlan } from "./web-playback-plan"

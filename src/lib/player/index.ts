@@ -53,4 +53,4 @@ export {
     setPlayerPreferences,
     findPreferredTrack,
     type PlayerPreferences,
-} from "./player-preferences"
+} from "@/features/player"

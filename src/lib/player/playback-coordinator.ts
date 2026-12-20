@@ -7,7 +7,7 @@ import { currentPlaybackSourceAtom, playerErrorAtom, playerLoadingMessageAtom, p
 import { toSourceFromOnlineStream } from "@/lib/player/source-resolver"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
 import { getLocalEpisodePlaybackSource } from "@/lib/player/local-file-source"
-import { getPlayerPreferences } from "@/lib/player/player-preferences"
+import { getPlayerPreferences } from "@/features/player"
 import { resolveServerLocalEpisodePlaybackSource } from "@/lib/player/server-local-source"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"

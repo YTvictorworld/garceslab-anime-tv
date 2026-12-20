@@ -8,7 +8,7 @@ import {
     type PlayerPreferences,
     setPlayerPreferences,
     subscribePlayerPreferences,
-} from "@/lib/player/player-preferences"
+} from "@/features/player"
 import { createPlayerPrefsSync, type TVPlayerPrefs as PlayerTVPrefs } from "@/features/player"
 import { getProfileSession, subscribeProfileSession } from "@/lib/profile/profile-session"
 

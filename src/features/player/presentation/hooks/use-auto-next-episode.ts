@@ -1,5 +1,5 @@
-import { upNextAllowed, upNextCountdownSeconds, upNextStage } from "@/features/player"
-import { type CountdownState, createUpNextCountdown } from "@/features/player"
+import { upNextAllowed, upNextCountdownSeconds, upNextStage } from "../../domain/up-next"
+import { type CountdownState, createUpNextCountdown } from "../../domain/up-next-countdown"
 import React from "react"
 import { AUTO_NEXT_COUNTDOWN_SECONDS, AUTO_NEXT_TRIGGER_PROGRESS_THRESHOLD, AUTO_NEXT_TRIGGER_REMAINING_SECONDS } from "../constants"
 

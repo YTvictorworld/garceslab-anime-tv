@@ -124,10 +124,10 @@ its root, `@/features/episode-tags`:
 - `src/composition/providers/episode-tags-provider.tsx`: puts the server implementation in the
   feature's context, for the server the app is connected to; mounted in `app/_layout.tsx`.
 
-Up next and the chapter names belong to the player: `src/components/tv/tv-up-next-card.tsx` (the card and the
+Up next and the chapter names belong to the player: `src/features/player/presentation/tv-up-next-card.tsx` (the card and the
 airing note), `src/features/player/domain/up-next.ts`, `src/lib/player/next-episode-availability.ts`,
 `src/features/player/domain/chapter-types.ts`, `src/features/player/domain/up-next-countdown.ts` (the countdown's timer); the *Skip filler and recaps* setting is in
-`src/components/tv/tv-player-panel.tsx` and `src/lib/player/player-preferences.ts`.
+`src/features/player/presentation/tv-player-panel.tsx` and `src/features/player/application/player-preferences.ts`.
 
 Tests: `tests/episode-tags.test.ts`, `tests/episode-tags-data.test.ts` (the data hooks with a
 fake port in the context), `tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`,

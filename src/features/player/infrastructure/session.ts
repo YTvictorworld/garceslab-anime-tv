@@ -20,7 +20,6 @@ import { Platform } from "react-native"
 import { NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parseNativePlayerEvent, terminateDirectStream } from "@/lib/player/direct-stream"
 import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
-import { getPlayerPreferences } from "@/lib/player/player-preferences"
 import { recordStartFailure, streamStarts } from "@/lib/player/stream-start"
 import { streamStartStepLabel } from "@/lib/player/stream-start-steps"
 import { serverErrorRetryable, serverErrorText } from "@/lib/server-errors"
@@ -59,6 +58,18 @@ const VIDEOCORE_EVENT = "videocore"
 
 const log = logger("player-session")
 const TORRENT_STREAM_LOADING_FALLBACK_DELAY = 500
+
+/**
+ * What the listener reads from the player's own preferences: the external
+ * player chosen in the settings, if any. createPlayerApi (player-api.ts) sets
+ * it from the preferences, once, before anything renders.
+ */
+export type SessionPreferences = { externalPlayerTemplate(): string | null | undefined }
+let preferences: SessionPreferences = { externalPlayerTemplate: () => null }
+
+export function setSessionPreferences(next: SessionPreferences) {
+    preferences = next
+}
 
 
 type TorrentStreamSocketPayload = {
@@ -417,10 +428,10 @@ export function usePlayerEventListener() {
                 })
 
                 // external player
-                const prefs = getPlayerPreferences()
-                if (prefs.externalPlayerTemplate) {
+                const externalPlayerTemplate = preferences.externalPlayerTemplate()
+                if (externalPlayerTemplate) {
                     log.info("Opening stream in external player")
-                    openExternalPlayerURL(prefs.externalPlayerTemplate, resolvedUrl).then(opened => {
+                    openExternalPlayerURL(externalPlayerTemplate, resolvedUrl).then(opened => {
                         if (opened) {
                             log.info("Successfully opened external player URL")
                             return

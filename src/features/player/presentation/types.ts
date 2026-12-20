@@ -1,4 +1,4 @@
-import type { PlayerPreferences } from "@/lib/player/player-preferences"
+import type { PlayerPreferences } from "../application/player-preferences"
 import React from "react"
 
 export type PlayerPanel =

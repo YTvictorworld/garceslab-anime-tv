@@ -1,5 +1,5 @@
-import type { EpisodeCompletionState } from "@/features/player"
-import { offerMarkOnNextEpisode, type PlaybackMarkState } from "@/features/player"
+import { type EpisodeCompletionState } from "../../application/use-continuity-sync"
+import { offerMarkOnNextEpisode, type PlaybackMarkState } from "../../domain/mark-watched"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import * as React from "react"
 

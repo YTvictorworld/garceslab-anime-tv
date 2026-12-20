@@ -3,7 +3,7 @@ import { RowDivider } from "@/components/shared/row-divider"
 import { Surface } from "@/components/shared/surface"
 import { SeaBottomSheet } from "@/components/ui/bottom-sheet"
 import { type ExternalPlayerPreset, getPlatformExternalPlayers } from "@/lib/player/external-players"
-import { getPlayerPreferences, setPlayerPreferences } from "@/lib/player/player-preferences"
+import { getPlayerPreferences, setPlayerPreferences } from "../application/player-preferences"
 import React from "react"
 import { Text } from "react-native"
 
