@@ -23,7 +23,7 @@ import { atom, useAtom } from "jotai"
 import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
 import { Platform } from "react-native"
-import { MPVCORE_EVENT, NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parseNativePlayerEvent, terminateDirectStream } from "./direct-stream"
+import { NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parseNativePlayerEvent, terminateDirectStream } from "./direct-stream"
 import { forgetKeptStream, type KeptDirectStream } from "./kept-direct-stream"
 import { openExternalPlayerURL } from "./external-players"
 import { getPlayerPreferences } from "./player-preferences"
@@ -915,15 +915,6 @@ export function usePlayerEventListener() {
                     && (message.payload as { type?: unknown } | null)?.type === "terminate") {
                     log.info("The server ended the direct stream")
                     forgetKeptStream()
-                }
-
-                // With MpvPrism on, the server streams to its mpv player instead, which the TV can't follow.
-                if (message.type === MPVCORE_EVENT && Platform.OS === "web") {
-                    const event = parseNativePlayerEvent(message.payload)
-                    if (event?.type !== "open-and-await" || !pendingInfoRef.current) return
-                    log.error("The server streams to MpvPrism, which this TV can't play")
-                    toast.error("The server has MpvPrism turned on, so streams go to mpv. Turn it off in the server's media player settings to stream on this TV.")
-                    resetTorrentStreamState()
                 }
             }
 

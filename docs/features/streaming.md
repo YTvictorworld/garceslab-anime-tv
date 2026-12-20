@@ -17,6 +17,9 @@ watch, "torrentstream") is **parked** on the server (server issue #139): its rou
 - no "previous batch": the last batch a show was streamed from lived behind a torrent streaming
   route, and TorBox never used it (it can't reuse a batch file by its index);
 - with no websocket (right after standby), only a debrid stream is stopped over HTTP.
+- no warning about the server's mpv player ("MpvPrism"): the server always opens direct streams
+  in its video core now (server #225), so the TV no longer listens for its `mpvcore` event
+  (#119).
 
 Without a debrid service set up on the server, an episode can't be streamed: the card says
 *"Streaming needs a debrid service set up on the Garceslab Anime server."*

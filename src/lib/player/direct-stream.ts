@@ -29,8 +29,6 @@ export type { DirectStreamSession } from "./direct-stream-session"
 const log = logger("direct-stream")
 
 export const NATIVE_PLAYER_EVENT = "native-player"
-/** Sent instead of NATIVE_PLAYER_EVENT when the server plays streams with MpvPrism. */
-export const MPVCORE_EVENT = "mpvcore"
 const VIDEOCORE_EVENT = "videocore"
 
 /**
