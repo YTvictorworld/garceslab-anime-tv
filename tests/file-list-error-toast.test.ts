@@ -15,7 +15,7 @@ test("the file list's error toast is muted only on the TV, whose file chooser sh
     const previews = hooks.slice(hooks.indexOf("export function useDebridGetTorrentFilePreviews"))
     const body = previews.slice(0, previews.indexOf("\n}\n"))
     assert.match(body, /muteError: Platform\.isTV,/)
-    assert.match(read("src/components/tv/tv-torrent-stream-picker-drawer.tsx"), /filePreviewsProblem/)
+    assert.match(read("src/features/stream-start/presentation/tv-torrent-stream-picker-drawer.tsx"), /filePreviewsProblem/)
 })
 
 test("the phone's picker sheet doesn't show the file list's problem, so it needs the toast", () => {

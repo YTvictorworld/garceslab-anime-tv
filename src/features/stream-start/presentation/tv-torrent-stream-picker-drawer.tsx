@@ -1,23 +1,15 @@
-import {
-    Anime_Episode,
-    Debrid_TorrentItemInstantAvailability,
-    DebridClient_FilePreview,
-    ExtensionRepo_AnimeTorrentProviderExtensionItem,
-    Habari_Metadata,
-    HibikeTorrent_AnimeProviderSmartSearchFilter,
-    HibikeTorrent_AnimeTorrent,
-    Torrentstream_FilePreview,
-} from "@/api/generated/types"
-import { releaseAudioProblem } from "@/features/stream-start"
-import { type FileChooserProblem, fileChooserRetry, fileChooserRetryButton, fileChooserRetryPress, NO_VIDEO_FILES_MESSAGE } from "@/features/stream-start"
-import { getFileSelectionValue, isSameTorrent } from "@/features/stream-start"
+import type { DebridFilePreview, ReleaseNameInfo, TorrentFilePreview } from "../domain/release-types.ts"
+import type { DebridInstantAvailability, StreamEpisode, StreamTorrent, TorrentProvider, TorrentProviderSearchFilter } from "../domain/stream-types.ts"
+import { releaseAudioProblem } from "../domain/release-audio.ts"
+import { type FileChooserProblem, fileChooserRetry, fileChooserRetryButton, fileChooserRetryPress, NO_VIDEO_FILES_MESSAGE } from "../domain/file-chooser-state.ts"
+import { getFileSelectionValue, isSameTorrent } from "../domain/torrent-stream-picker-utils.ts"
 import {
     TORRENT_RESOLUTIONS,
     TorrentResolution,
     TorrentSearchMode,
     TorrentSheetStage,
-} from "@/features/stream-start"
-import type { StreamMode } from "@/features/stream-start"
+} from "./hooks/use-torrent-stream-controller"
+import type { StreamMode } from "./hooks/use-torrent-stream-controller"
 import { CenteredSpinner } from "@/components/shared/centered-spinner"
 import { TVDrawer } from "@/components/tv/tv-drawer"
 import { TVButton, TVPillButton, useTVFocus } from "@/components/tv/tv-focus"
@@ -32,8 +24,8 @@ type TVTorrentStreamPickerDrawerProps = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
     pickerStage: TorrentSheetStage;
-    torrents: HibikeTorrent_AnimeTorrent[];
-    filePreviews?: Array<Torrentstream_FilePreview | DebridClient_FilePreview>;
+    torrents: StreamTorrent[];
+    filePreviews?: Array<TorrentFilePreview | DebridFilePreview>;
     isLoadingFilePreviews: boolean;
     /** Why there are no files to list (no video file, not ready yet, an error), or null. */
     filePreviewsProblem?: FileChooserProblem | null;
@@ -46,14 +38,14 @@ type TVTorrentStreamPickerDrawerProps = {
     onAutoSelectInstead?: () => void;
     isSearching: boolean;
     isStarting: boolean;
-    onSelectTorrent: (torrent: HibikeTorrent_AnimeTorrent | null) => void;
+    onSelectTorrent: (torrent: StreamTorrent | null) => void;
     onSelectFileId: (fileId: string) => void;
     onConfirmFileSelection: () => void;
     onConfirmTorrentSelection: () => void;
     onBackToTorrentList: () => void;
-    selectedEpisode: Anime_Episode | null;
-    episodes: Anime_Episode[];
-    selectedTorrent: HibikeTorrent_AnimeTorrent | null;
+    selectedEpisode: StreamEpisode | null;
+    episodes: StreamEpisode[];
+    selectedTorrent: StreamTorrent | null;
     selectedFileId: string | null;
     streamMode: StreamMode;
 
@@ -66,15 +58,15 @@ type TVTorrentStreamPickerDrawerProps = {
     onToggleSearchAcrossProviders: () => void;
     onSelectResolution: (res: TorrentResolution) => void;
     onSelectSearchMode: (mode: TorrentSearchMode) => void;
-    torrentCache?: Record<string, Debrid_TorrentItemInstantAvailability>;
-    torrentMetadataByInfoHash?: Record<string, Habari_Metadata | undefined>;
+    torrentCache?: Record<string, DebridInstantAvailability>;
+    torrentMetadataByInfoHash?: Record<string, ReleaseNameInfo | undefined>;
 
     // Provider list and text search
-    providerExtensions: ExtensionRepo_AnimeTorrentProviderExtensionItem[];
+    providerExtensions: TorrentProvider[];
     selectedProviderId: string;
     onSelectProvider: (providerId: string) => void;
     supportsSmartSearch: boolean;
-    smartSearchFilters: HibikeTorrent_AnimeProviderSmartSearchFilter[];
+    smartSearchFilters: TorrentProviderSearchFilter[];
     smartSearchBatch: boolean;
     onToggleSmartBatch: () => void;
     extraProviderIds: string[];
@@ -119,7 +111,7 @@ function uniqueInts(arr?: (number | string | null)[]): number[] {
 
 function normalizeEpisodeNumber(
     episodeNumber: number,
-    episodes: Anime_Episode[],
+    episodes: StreamEpisode[],
 ) {
     const matchingEpisode = episodes.find(
         (episode) => episode.absoluteEpisodeNumber === episodeNumber,
@@ -128,9 +120,9 @@ function normalizeEpisodeNumber(
 }
 
 function getTorrentCardTitle(
-    torrent: HibikeTorrent_AnimeTorrent,
-    metadata: Habari_Metadata | undefined,
-    episodes: Anime_Episode[],
+    torrent: StreamTorrent,
+    metadata: ReleaseNameInfo | undefined,
+    episodes: StreamEpisode[],
 ) {
     const episodeNumbers = metadata?.episode_number;
 
@@ -181,7 +173,7 @@ function getTorrentCardTitle(
     return "Batch";
 }
 
-function torrentKey(torrent: HibikeTorrent_AnimeTorrent, index: number) {
+function torrentKey(torrent: StreamTorrent, index: number) {
     return String(torrent.infoHash || torrent.downloadUrl || index);
 }
 
@@ -365,7 +357,7 @@ export function TVTorrentStreamPickerDrawer({
         };
     });
 
-    const selectTorrent = React.useCallback((torrent: HibikeTorrent_AnimeTorrent) => {
+    const selectTorrent = React.useCallback((torrent: StreamTorrent) => {
         const current = selectionRef.current;
         if (isSameTorrent(current.selectedTorrent, torrent)) {
             current.onConfirmTorrentSelection();
@@ -383,7 +375,7 @@ export function TVTorrentStreamPickerDrawer({
         }
     }, []);
 
-    const renderTorrent = React.useCallback(({ item }: { item: HibikeTorrent_AnimeTorrent }) => (
+    const renderTorrent = React.useCallback(({ item }: { item: StreamTorrent }) => (
         <TVTorrentCard
             torrent={item}
             episodes={episodes}
@@ -492,7 +484,7 @@ export function TVTorrentStreamPickerDrawer({
                                     horizontal
                                     data={providerExtensions}
                                     keyExtractor={(
-                                        p: ExtensionRepo_AnimeTorrentProviderExtensionItem,
+                                        p: TorrentProvider,
                                     ) => p.id}
                                     showsHorizontalScrollIndicator={false}
                                     contentContainerStyle={{
@@ -503,7 +495,7 @@ export function TVTorrentStreamPickerDrawer({
                                     renderItem={({
                                         item: p,
                                     }: {
-                                        item: ExtensionRepo_AnimeTorrentProviderExtensionItem;
+                                        item: TorrentProvider;
                                     }) => (
                                         <TVPillButton
                                             label={p.name}
@@ -846,12 +838,12 @@ export function TVTorrentStreamPickerDrawer({
 }
 
 type TVTorrentCardProps = {
-    torrent: HibikeTorrent_AnimeTorrent;
-    episodes: Anime_Episode[];
-    metadata?: Habari_Metadata;
+    torrent: StreamTorrent;
+    episodes: StreamEpisode[];
+    metadata?: ReleaseNameInfo;
     isCached?: boolean;
     isSelected: boolean;
-    onSelect: (torrent: HibikeTorrent_AnimeTorrent) => void;
+    onSelect: (torrent: StreamTorrent) => void;
 };
 
 const TVTorrentCard = React.memo(function TVTorrentCard({

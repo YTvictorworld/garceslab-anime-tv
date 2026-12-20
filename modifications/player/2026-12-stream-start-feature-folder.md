@@ -15,5 +15,8 @@ Files: `src/features/stream-start/`, `src/composition/providers/stream-start-pro
 - **The controller and the release check** (`use-torrent-stream-controller.ts`,
   `use-playable-auto-release.ts`) move with `git mv` into `presentation/hooks/`, used through
   `@/features/stream-start`.
+- **The TV release picker** (`tv-torrent-stream-picker-drawer.tsx`) moves from `src/components/tv/`
+  into `presentation/`, with the feature's own types; `src/components/tv/index.ts` no longer
+  re-exports it (the anime page's section imports it from `@/features/stream-start`).
 - Nothing changes for people using the app; the existing tests only change their import paths.
   Doc `docs/features/stream-start-code.md`.

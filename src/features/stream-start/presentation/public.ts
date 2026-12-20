@@ -11,3 +11,4 @@ export {
     type TorrentSheetStage,
     useTorrentStreamController,
 } from "./hooks/use-torrent-stream-controller"
+export { TVTorrentStreamPickerDrawer } from "./tv-torrent-stream-picker-drawer"

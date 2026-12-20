@@ -150,11 +150,14 @@ export type TorrentSearchVariables = {
 /** A file the debrid service has cached (Debrid_CachedFile). */
 export type DebridCachedFile = { size: number; name: string }
 
+/** What the debrid service has cached of a release (Debrid_TorrentItemInstantAvailability). */
+export type DebridInstantAvailability = { cachedFiles?: Record<string, DebridCachedFile> }
+
 /** A torrent search's answer (Torrent_SearchData), with the fields the stream start reads. */
 export type TorrentSearchData = {
     torrents?: StreamTorrent[]
     torrentMetadata?: Record<string, { distance: number; metadata?: ReleaseNameInfo }>
-    debridInstantAvailability?: Record<string, { cachedFiles?: Record<string, DebridCachedFile> }>
+    debridInstantAvailability?: Record<string, DebridInstantAvailability>
     includedSpecialProviders?: string[]
 }
 

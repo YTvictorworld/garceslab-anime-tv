@@ -53,6 +53,7 @@ export type {
     DebridCachedFile,
     DebridCancelVariables,
     DebridFilePreviewsVariables,
+    DebridInstantAvailability,
     DebridStartVariables,
     StreamEntry,
     StreamEntryDownloadInfo,

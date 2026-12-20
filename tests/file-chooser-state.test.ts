@@ -71,7 +71,7 @@ test("Retry stays focusable while it asks again: busy, presses ignored, never di
     fileChooserRetryPress("ready", undefined)
     // The TV drawer's Retry button: no `disabled` (it would drop the focused button's TV focus).
     const { readFileSync } = await import("node:fs")
-    const drawer = readFileSync(new URL("../src/components/tv/tv-torrent-stream-picker-drawer.tsx", import.meta.url), "utf8")
+    const drawer = readFileSync(new URL("../src/features/stream-start/presentation/tv-torrent-stream-picker-drawer.tsx", import.meta.url), "utf8")
     const start = drawer.indexOf("label={fileChooserRetryButton(retry).label}")
     assert.ok(start > 0, "the drawer's Retry button uses fileChooserRetryButton")
     const button = drawer.slice(start, drawer.indexOf("/>", drawer.indexOf("aria-busy", start)))
