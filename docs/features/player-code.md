@@ -94,7 +94,7 @@ itself) is its own feature, `src/features/direct-play/`, used through `@/feature
 
 | Folder | What is there |
 |---|---|
-| `domain/` | `direct-play-policy.ts` (retries, failure causes, the viewer session's end), `direct-play-startup.ts` (start-up timings), `direct-play-diagnostics.ts` (what the diagnostics panel and the log summary say), `direct-play-readers.ts` (the header and subtitle readers: the startup reader and the paced reader behind the first-frame gate), `mkv/` (the MKV reader: header, Cues, subtitle blocks, attachments, Range reads; `mkv-types.ts` holds its own copies of the server's MKV metadata and the player's subtitle line) |
+| `domain/` | `direct-play-policy.ts` (retries, failure causes, the viewer session's end), `direct-play-startup.ts` (start-up timings), `direct-play-diagnostics.ts` (what the diagnostics panel and the log summary say), `direct-play-readers.ts` (the header and subtitle readers: the startup reader and the paced reader behind the first-frame gate), `mkv/` (the MKV reader: header, Cues, subtitle blocks, attachments, Range reads; `mkv-types.ts` holds its own copies of the server's MKV metadata and the player's subtitle line), `direct-play-source.ts` (what the session reads of the episode it plays) |
 | `presentation/` | `tv-direct-play-diagnostics.tsx`, the panel the Info key opens, exported by `public.ts` for the player |
 
 It doesn't import the player, so the player screen can import it without a cycle.
@@ -147,8 +147,11 @@ The rest is still in `src/lib/player/`, and moves in the next steps:
   - the session, the plan and the direct stream call the server and the WebSocket directly
     (`@/api`) inside their React hooks; in the feature that is `infrastructure/` behind a port, so
     the hooks have to be split first;
-  - they all take the playback source type (`types.ts`), built from the server's generated types,
-    which a feature's inner layers can't import;
+  - they take the playback source type (`types.ts`), built from the server's generated types,
+    which a feature's inner layers can't import. The session now takes direct play's own
+    `DirectPlaySource` (`domain/direct-play-source.ts`, the fields it reads), which the player's
+    source fits as it is; the direct stream and the kept stream still keep the whole source,
+    because the player opens a kept stream again from it;
   - this is the code that decides when the first frame and the first subtitles appear on webOS
     (start-up timings, paced reads, the first-subtitles window), which can only be checked on a
     TV. Moving it is a step of its own with a TV test, not a side effect of another step.

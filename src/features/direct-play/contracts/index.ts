@@ -29,6 +29,7 @@ export {
     startupSettled,
 } from "../domain/direct-play-startup.ts"
 export { createDirectPlayReaders } from "../domain/direct-play-readers.ts"
+export type { DirectPlaySource } from "../domain/direct-play-source.ts"
 export {
     isFontAttachment,
     isTextSubtitle,

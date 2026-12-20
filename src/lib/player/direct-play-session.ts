@@ -34,7 +34,8 @@ import { type DirectPlayFailureKind, mediaErrorCause, readFailureCause } from "@
 import { isFontAttachment, isTextSubtitle, type MkvIndex, MkvError, readAttachedFiles, readMkvIndex, type RangeReader, toMkvMetadata } from "@/features/direct-play"
 import { createFetchRangeReader, isFatalRangeError, RangeFetchError, type ReaderEvent } from "@/features/direct-play"
 import { createSubtitleExtractor, type SubtitleExtractor } from "@/features/direct-play"
-import type { MobilePlaybackSource, WebPlaybackPlan } from "./types"
+import type { DirectPlaySource } from "@/features/direct-play"
+import type { WebPlaybackPlan } from "./types"
 
 const log = logger("direct-play")
 
@@ -369,7 +370,7 @@ function logSummary(reason: string) {
  * Starts the direct-play session for `source`: resolves the plan once the
  * header is read (or failed, then without the file's subtitles).
  */
-async function startSession(source: MobilePlaybackSource, startSec: number, isCurrent: () => boolean): Promise<Session> {
+async function startSession(source: DirectPlaySource, startSec: number, isCurrent: () => boolean): Promise<Session> {
     directPlayDiagnostics.reset(source.id)
     if (source.directRetryAttempt) directPlayDiagnostics.update({ directRetries: source.directRetryAttempt })
     log.info("Direct play: reading the file's header", { sourceId: source.id, mediaId: source.mediaId, episodeNumber: source.episodeNumber })
@@ -658,7 +659,7 @@ async function startSession(source: MobilePlaybackSource, startSec: number, isCu
  * The direct-play plan for a `directPlay` source, or null while its header
  * is read (and for other sources).
  */
-export function useDirectPlaySession(source: MobilePlaybackSource | null, startSec = 0): Session | null {
+export function useDirectPlaySession(source: DirectPlaySource | null, startSec = 0): Session | null {
     const [session, setSession] = React.useState<Session | null>(null)
     const latest = React.useRef(source)
     latest.current = source

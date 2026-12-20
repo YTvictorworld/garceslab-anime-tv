@@ -25,3 +25,7 @@ Files: `src/features/direct-play/`, `src/lib/player/direct-play-policy.ts`, `src
   imports of the generated types and the video player's contract; `tests/direct-play-types.test.ts`
   lets the typecheck check that both fit each other both ways. The session, the first-subtitles
   plan and the webOS relay (`src/lib/webos/luna-range.ts`) use them through `@/features/direct-play`.
+- **Direct play's own source type** (`domain/direct-play-source.ts`): the session takes
+  `DirectPlaySource`, the fields of the player's playback source it reads (id, link, anime and
+  episode, retry, when the link came). The player's source fits it as it is, so the same object is
+  passed (checked by `tests/direct-play-types.test.ts`).
