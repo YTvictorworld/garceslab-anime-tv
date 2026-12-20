@@ -2,7 +2,7 @@ import { Anime_Entry, Anime_Episode, HibikeTorrent_AnimeTorrent } from "@/api/ge
 import { useDebridAddTorrents } from "@/api/hooks/debrid.hooks"
 import { useTorrentClientDownload } from "@/api/hooks/torrent_client.hooks"
 import { useServerStatus } from "@/atoms/server.atoms"
-import { TorrentStreamPickerSheet } from "@/components/features/torrentstream/torrent-stream-picker-sheet"
+import { TorrentStreamPickerSheet } from "@/features/stream-start"
 import { canDownloadMissingEpisodes } from "@/features/stream-start"
 import { useTorrentStreamController } from "@/features/stream-start"
 import { SeaImage } from "@/components/shared/sea-image"

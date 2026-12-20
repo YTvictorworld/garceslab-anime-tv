@@ -1,13 +1,5 @@
-import {
-    Anime_Episode,
-    Debrid_TorrentItemInstantAvailability,
-    DebridClient_FilePreview,
-    ExtensionRepo_AnimeTorrentProviderExtensionItem,
-    Habari_Metadata,
-    HibikeTorrent_AnimeProviderSmartSearchFilter,
-    HibikeTorrent_AnimeTorrent,
-    Torrentstream_FilePreview,
-} from "@/api/generated/types"
+import type { DebridFilePreview, ReleaseNameInfo, TorrentFilePreview } from "../domain/release-types.ts"
+import type { DebridInstantAvailability, StreamEpisode, StreamTorrent, TorrentProvider, TorrentProviderSearchFilter } from "../domain/stream-types.ts"
 import { LabeledSwitch } from "@/components/shared/labeled-switch"
 import { NativeSelect, type NativeSelectOption } from "@/components/shared/native-select"
 import { SegmentedControl } from "@/components/shared/segmented-control"
@@ -21,16 +13,16 @@ import Ionicons from "@expo/vector-icons/Ionicons"
 import { BottomSheetTextInput } from "@gorhom/bottom-sheet"
 import * as React from "react"
 import { ActivityIndicator, Pressable, Text, View } from "react-native"
-import { NONE_PROVIDER, TORRENT_RESOLUTIONS, TorrentResolution, TorrentSearchMode, TorrentSheetStage } from "@/features/stream-start"
-import type { StreamMode } from "@/features/stream-start"
-import { getFileSelectionValue } from "@/features/stream-start"
+import { NONE_PROVIDER, TORRENT_RESOLUTIONS, TorrentResolution, TorrentSearchMode, TorrentSheetStage } from "./hooks/use-torrent-stream-controller"
+import type { StreamMode } from "./hooks/use-torrent-stream-controller"
+import { getFileSelectionValue } from "../domain/torrent-stream-picker-utils.ts"
 
 
 type TorrentStreamPickerSheetProps = {
     bestRelease: boolean
-    episodes: Anime_Episode[]
+    episodes: StreamEpisode[]
     episodeCollectionHasMappingError: boolean
-    filePreviews?: Array<Torrentstream_FilePreview | DebridClient_FilePreview>
+    filePreviews?: Array<TorrentFilePreview | DebridFilePreview>
     isLoadingFilePreviews: boolean
     isSearching: boolean
     isStarting: boolean
@@ -43,31 +35,31 @@ type TorrentStreamPickerSheetProps = {
     onSelectProvider: (providerId: string) => void
     onSelectResolution: (resolution: TorrentResolution) => void
     onSelectSearchMode: (mode: TorrentSearchMode) => void
-    onSelectTorrent: (torrent: HibikeTorrent_AnimeTorrent | null) => void
+    onSelectTorrent: (torrent: StreamTorrent | null) => void
     onToggleBestRelease: () => void
     onToggleSmartBatch: () => void
     onUpdateSearchQuery: (value: string) => void
     open: boolean
     pickerStage: TorrentSheetStage
-    providerExtensions: ExtensionRepo_AnimeTorrentProviderExtensionItem[]
+    providerExtensions: TorrentProvider[]
     streamMode: StreamMode
     searchMode: TorrentSearchMode
     searchQuery: string
-    selectedEpisode: Anime_Episode | null
+    selectedEpisode: StreamEpisode | null
     selectedFileId: string | null
-    selectedProvider?: ExtensionRepo_AnimeTorrentProviderExtensionItem | null
+    selectedProvider?: TorrentProvider | null
     selectedProviderId: string
-    selectedTorrent: HibikeTorrent_AnimeTorrent | null
+    selectedTorrent: StreamTorrent | null
     smartSearchBatch: boolean
-    smartSearchFilters: HibikeTorrent_AnimeProviderSmartSearchFilter[]
+    smartSearchFilters: TorrentProviderSearchFilter[]
     supportsSmartSearch: boolean
-    torrents: HibikeTorrent_AnimeTorrent[]
-    torrentCache?: Record<string, Debrid_TorrentItemInstantAvailability>
-    torrentMetadataByInfoHash?: Record<string, Habari_Metadata | undefined>
+    torrents: StreamTorrent[]
+    torrentCache?: Record<string, DebridInstantAvailability>
+    torrentMetadataByInfoHash?: Record<string, ReleaseNameInfo | undefined>
     resolution: TorrentResolution
     mode?: "stream" | "download"
-    onDownloadTorrent?: (torrent: HibikeTorrent_AnimeTorrent, smartSelect: boolean) => void
-    onDownloadFile?: (torrent: HibikeTorrent_AnimeTorrent, fileId: string | null) => void
+    onDownloadTorrent?: (torrent: StreamTorrent, smartSelect: boolean) => void
+    onDownloadFile?: (torrent: StreamTorrent, fileId: string | null) => void
     isDownloading?: boolean
     hasTorrentClient?: boolean
     canChooseFile?: boolean
@@ -395,30 +387,30 @@ export function isTorrentCached(hash: string | null | undefined, cache: Readonly
 
 type TorrentSelectionStageProps = {
     bestRelease: boolean
-    episodes: Anime_Episode[]
+    episodes: StreamEpisode[]
     episodeCollectionHasMappingError: boolean
     isSearching: boolean
     onRefetchSearch: () => void
     onSelectProvider: (providerId: string) => void
     onSelectResolution: (resolution: TorrentResolution) => void
     onSelectSearchMode: (mode: TorrentSearchMode) => void
-    onSelectTorrent: (torrent: HibikeTorrent_AnimeTorrent | null) => void
+    onSelectTorrent: (torrent: StreamTorrent | null) => void
     onToggleBestRelease: () => void
     onToggleSmartBatch: () => void
     onUpdateSearchQuery: (value: string) => void
-    providerExtensions: ExtensionRepo_AnimeTorrentProviderExtensionItem[]
+    providerExtensions: TorrentProvider[]
     resolution: TorrentResolution
     searchMode: TorrentSearchMode
     searchQuery: string
-    selectedProvider?: ExtensionRepo_AnimeTorrentProviderExtensionItem | null
+    selectedProvider?: TorrentProvider | null
     selectedProviderId: string
-    selectedTorrent: HibikeTorrent_AnimeTorrent | null
+    selectedTorrent: StreamTorrent | null
     smartSearchBatch: boolean
-    smartSearchFilters: HibikeTorrent_AnimeProviderSmartSearchFilter[]
+    smartSearchFilters: TorrentProviderSearchFilter[]
     supportsSmartSearch: boolean
-    torrents: HibikeTorrent_AnimeTorrent[]
-    torrentCache?: Record<string, Debrid_TorrentItemInstantAvailability>
-    torrentMetadataByInfoHash?: Record<string, Habari_Metadata | undefined>
+    torrents: StreamTorrent[]
+    torrentCache?: Record<string, DebridInstantAvailability>
+    torrentMetadataByInfoHash?: Record<string, ReleaseNameInfo | undefined>
     searchAcrossProviders: boolean
     onToggleSearchAcrossProviders: () => void
     extraProviderIds: string[]
@@ -427,7 +419,7 @@ type TorrentSelectionStageProps = {
     availableModes: StreamMode[]
     onSelectStreamMode: (mode: StreamMode) => void
     streamMode: StreamMode
-    selectedEpisode: Anime_Episode | null
+    selectedEpisode: StreamEpisode | null
     onSelectEpisodeNumber?: (episodeNumber: number) => void
     mode?: "stream" | "download"
 }
@@ -812,7 +804,7 @@ function TorrentSearchQueryField({
 }
 
 type TorrentFileSelectionStageProps = {
-    filePreviews?: Array<Torrentstream_FilePreview | DebridClient_FilePreview>
+    filePreviews?: Array<TorrentFilePreview | DebridFilePreview>
     isLoading: boolean
     onBack: () => void
     selectedFileId: string | null
@@ -888,7 +880,7 @@ function TorrentFileSelectionStage({ filePreviews, isLoading, onBack, selectedFi
 }
 
 type TorrentProviderSelectionStageProps = {
-    providerExtensions: ExtensionRepo_AnimeTorrentProviderExtensionItem[]
+    providerExtensions: TorrentProvider[]
     extraProviderIds: string[]
     selectedProviderId: string
     onSelectExtraProviderIds: (ids: string[]) => void
@@ -1096,12 +1088,12 @@ function formatRelativeDate(dateStr: string): string {
     }
 }
 
-function normalizeEpisodeNumber(episodeNumber: number, episodes: Anime_Episode[]) {
+function normalizeEpisodeNumber(episodeNumber: number, episodes: StreamEpisode[]) {
     const matchingEpisode = episodes.find(episode => episode.absoluteEpisodeNumber === episodeNumber)
     return matchingEpisode?.episodeNumber ?? episodeNumber
 }
 
-function getTorrentCardTitle(torrent: HibikeTorrent_AnimeTorrent, metadata: Habari_Metadata | undefined, episodes: Anime_Episode[]) {
+function getTorrentCardTitle(torrent: StreamTorrent, metadata: ReleaseNameInfo | undefined, episodes: StreamEpisode[]) {
     const episodeNumbers = metadata?.episode_number
 
     if (!torrent.isBatch) {
@@ -1179,7 +1171,7 @@ function MetaTag({ label, tone = "default", icon }: { label: string; tone?: "def
     )
 }
 
-function TorrentMetadataTags({ metadata }: { metadata?: Habari_Metadata }) {
+function TorrentMetadataTags({ metadata }: { metadata?: ReleaseNameInfo }) {
     if (!metadata) return null
 
     const hasDubs = metadata.subtitles?.some(value => value.toLowerCase().includes("dub"))
@@ -1254,9 +1246,9 @@ function TorrentCard({
     isSelected,
     isCached = false,
 }: {
-    torrent: HibikeTorrent_AnimeTorrent
-    episodes: Anime_Episode[]
-    metadata?: Habari_Metadata
+    torrent: StreamTorrent
+    episodes: StreamEpisode[]
+    metadata?: ReleaseNameInfo
     isSelected: boolean
     isCached?: boolean
 }) {

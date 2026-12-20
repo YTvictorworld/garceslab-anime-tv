@@ -55,7 +55,8 @@ arguments, so the queries, their keys and when they run don't change.
 | `hooks/use-torrent-stream-controller.ts` | `useTorrentStreamController`: starts an episode's stream (auto-selected or the release and file picked), drives the release picker and the file chooser, resumes the stream the player left (webOS), stops the stream; it reaches the server only through the port |
 | `hooks/use-playable-auto-release.ts` | webOS: before an auto-selected start, checks the release the server's auto-select would pick and picks one without FLAC audio instead (the port's release check requests) |
 | `tv-torrent-stream-picker-drawer.tsx` | the TV release picker and file chooser (the drawer), typed with the feature's own types |
-| `public.ts` | what code outside the feature uses (re-exported by `index.ts`): the controller, the TV picker, its options (`StreamMode`, resolutions, sheet stages) and its result type |
+| `torrent-stream-picker-sheet.tsx` | the phone's release picker sheet (the anime page and the server download modal), typed with the feature's own types |
+| `public.ts` | what code outside the feature uses (re-exported by `index.ts`): the controller, the TV picker, the phone's picker sheet, its options (`StreamMode`, resolutions, sheet stages) and its result type |
 
 The controller opens the stream the player left through the port (`useOpenKeptStream`), which
 `src/composition/providers/stream-start-provider.tsx` fills with the player's hook: the stream
@@ -65,8 +66,7 @@ start doesn't import the player, whose screen imports the stream start (next epi
 
 The screens are still where they were:
 `src/components/features/torrentstream/` (the anime page's section
-`anime-entry-torrent-stream-section.tsx`, the list `torrent-stream-view.tsx`, the phone picker
-sheet, the player's next-episode stream `player-next-stream.tsx`) and the Continue watching starter
+`anime-entry-torrent-stream-section.tsx`, the list `torrent-stream-view.tsx`, the player's next-episode stream `player-next-stream.tsx`) and the Continue watching starter
 (`src/components/tv/tv-continue-stream-starter.tsx`). About 4,000 lines. They wait because:
 
 - **The screens pass the server's objects to components that stay outside the feature** (the

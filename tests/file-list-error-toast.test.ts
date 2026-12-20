@@ -19,5 +19,5 @@ test("the file list's error toast is muted only on the TV, whose file chooser sh
 })
 
 test("the phone's picker sheet doesn't show the file list's problem, so it needs the toast", () => {
-    assert.doesNotMatch(read("src/components/features/torrentstream/torrent-stream-picker-sheet.tsx"), /filePreviewsProblem/)
+    assert.doesNotMatch(read("src/features/stream-start/presentation/torrent-stream-picker-sheet.tsx"), /filePreviewsProblem/)
 })

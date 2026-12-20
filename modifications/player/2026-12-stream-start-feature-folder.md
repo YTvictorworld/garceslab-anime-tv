@@ -18,5 +18,6 @@ Files: `src/features/stream-start/`, `src/composition/providers/stream-start-pro
 - **The TV release picker** (`tv-torrent-stream-picker-drawer.tsx`) moves from `src/components/tv/`
   into `presentation/`, with the feature's own types; `src/components/tv/index.ts` no longer
   re-exports it (the anime page's section imports it from `@/features/stream-start`).
+- **The phone's release picker** (`torrent-stream-picker-sheet.tsx`) moves into `presentation/`.
 - Nothing changes for people using the app; the existing tests only change their import paths.
   Doc `docs/features/stream-start-code.md`.
