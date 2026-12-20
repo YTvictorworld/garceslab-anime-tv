@@ -64,7 +64,8 @@ the server's words (server issue #151):
   hasn't cached): the server's text, and when it says the release can still play
   (`details.canStartWithoutFile`), **Play anyway** (starts this release without picking a file;
   the server picks the episode's file once the files are known) and **Auto-select** (the best
-  release for the episode instead). **Retry** asks again.
+  release for the episode instead). **Retry** asks again; while it asks, the button says
+  "Retrying…" with a spinner and can't be pressed again.
 - **The release holds no video file** (an empty list): "This release has no video files."
 - **Any other error** (`DEBRID_ERROR`, `INVALID_TORRENT`, …): the server's text, with **Retry**
   only when the server says it can work.

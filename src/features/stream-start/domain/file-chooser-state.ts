@@ -42,3 +42,15 @@ export function fileChooserProblem(input: {
     if (Array.isArray(input.previews) && input.previews.length > 0) return null
     return { kind: "empty", message: NO_VIDEO_FILES_MESSAGE }
 }
+
+/**
+ * The file chooser's Retry button: hidden when the server says another try can't work (or there
+ * is nothing to retry), and disabled with a spinner while the list is being asked for again, so
+ * repeated presses don't send more requests or look like nothing happened.
+ */
+export type FileChooserRetry = "hidden" | "ready" | "retrying"
+
+export function fileChooserRetry(problem: FileChooserProblem, refetching: boolean): FileChooserRetry {
+    if (problem.kind === "empty" || !problem.retryable) return "hidden"
+    return refetching ? "retrying" : "ready"
+}

@@ -46,3 +46,13 @@ test("nothing to say while loading or with files", () => {
     assert.equal(fileChooserProblem({ isLoading: true, previews: undefined, error: pending }), null)
     assert.equal(fileChooserProblem({ isLoading: false, previews: [{ index: 0 }], error: null }), null)
 })
+
+test("Retry is disabled with a spinner while the file list is asked for again (review of #122)", async () => {
+    const { fileChooserRetry } = await import("../src/features/stream-start/domain/file-chooser-state.ts")
+    const pending = { kind: "pending" as const, message: "Not ready", canStartWithoutFile: true, retryable: true }
+    assert.equal(fileChooserRetry(pending, false), "ready")
+    assert.equal(fileChooserRetry(pending, true), "retrying")
+    assert.equal(fileChooserRetry({ kind: "error", message: "No", retryable: false }, false), "hidden")
+    assert.equal(fileChooserRetry({ kind: "error", message: "No", retryable: false }, true), "hidden")
+    assert.equal(fileChooserRetry({ kind: "empty", message: "None" }, false), "hidden")
+})

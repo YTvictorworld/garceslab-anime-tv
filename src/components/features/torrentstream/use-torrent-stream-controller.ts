@@ -45,7 +45,7 @@ import {
     type StreamFilePreview,
     torrentConfirmAction,
 } from "@/features/stream-start"
-import { fileChooserProblem } from "@/features/stream-start"
+import { fileChooserProblem, fileChooserRetry } from "@/features/stream-start"
 import { usePlayableAutoRelease } from "./use-playable-auto-release"
 
 const log = logger("torrent-stream")
@@ -307,6 +307,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const {
         data: debridFilePreviews,
         isLoading: isLoadingDebridFilePreviews,
+        isFetching: isFetchingDebridFilePreviews,
         error: debridFilePreviewsError,
         refetch: refetchDebridFilePreviews,
     } = useDebridGetTorrentFilePreviews(
@@ -330,9 +331,11 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         previews: filePreviews,
         error: streamMode === "debrid" ? debridFilePreviewsError : null,
     }), [debridFilePreviewsError, filePreviews, isLoadingFilePreviews, streamMode])
+    /** Retry pressed and the list is being asked for again (the problem stays on screen meanwhile). */
+    const isRetryingFilePreviews = streamMode === "debrid" && isFetchingDebridFilePreviews && !isLoadingDebridFilePreviews
     const retryFilePreviews = React.useCallback(() => {
-        if (filePreviewsProblem && filePreviewsProblem.kind !== "empty" && filePreviewsProblem.retryable) void refetchDebridFilePreviews()
-    }, [filePreviewsProblem, refetchDebridFilePreviews])
+        if (filePreviewsProblem && fileChooserRetry(filePreviewsProblem, isRetryingFilePreviews) === "ready") void refetchDebridFilePreviews()
+    }, [filePreviewsProblem, isRetryingFilePreviews, refetchDebridFilePreviews])
 
     const { mutate: startDebridStream, isPending: isStartingDebrid } = useDebridStartStream()
     const { mutate: cancelDebridStream, isPending: isStoppingDebrid } = useDebridCancelStream()
@@ -945,6 +948,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         filePreviews,
         filePreviewsProblem,
         retryFilePreviews,
+        isRetryingFilePreviews,
         startWithoutFile,
         autoSelectInstead,
         handleConfirmFileSelection,

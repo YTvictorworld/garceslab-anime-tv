@@ -14,6 +14,8 @@ Files: `src/api/hooks/debrid.hooks.ts`, `tests/file-list-error-toast.test.ts`, `
   FILE_LIST_PENDING with the server's text and *Play anyway* / *Auto-select* when the release can
   start without a file, "This release has no video files." for an empty list, other codes with
   their text and *Retry* only when retryable (server #151, TV #19).
+- **Retry** (`tv-torrent-stream-picker-drawer.tsx`, `fileChooserRetry`): disabled, with a spinner and
+  "Retrying…", while the file list is asked for again.
 - **Toasts** (`debrid.hooks.ts`): the file list's error toast is muted only on the TV, whose file
   chooser shows the problem; the phone's picker sheet keeps the toast.
 - **Retries** (`stream-start.ts`, `player.tsx`): a direct-play retry whose start the server

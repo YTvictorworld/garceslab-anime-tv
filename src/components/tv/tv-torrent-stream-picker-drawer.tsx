@@ -9,7 +9,7 @@ import {
     Torrentstream_FilePreview,
 } from "@/api/generated/types"
 import { releaseAudioProblem } from "@/features/stream-start"
-import { type FileChooserProblem, NO_VIDEO_FILES_MESSAGE } from "@/features/stream-start"
+import { type FileChooserProblem, fileChooserRetry, NO_VIDEO_FILES_MESSAGE } from "@/features/stream-start"
 import { getFileSelectionValue, isSameTorrent } from "@/features/stream-start"
 import {
     TORRENT_RESOLUTIONS,
@@ -26,7 +26,7 @@ import type { TVInputHandle } from "@/components/tv/tv-input"
 import { ROW_OVERFLOW, tvSize } from "@/components/tv/tv-scale"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import * as React from "react"
-import { Animated, FlatList, Platform, Pressable, ScrollView, Text, TVFocusGuideView, View } from "react-native"
+import { ActivityIndicator, Animated, FlatList, Platform, Pressable, ScrollView, Text, TVFocusGuideView, View } from "react-native"
 
 type TVTorrentStreamPickerDrawerProps = {
     open: boolean;
@@ -38,6 +38,8 @@ type TVTorrentStreamPickerDrawerProps = {
     /** Why there are no files to list (no video file, not ready yet, an error), or null. */
     filePreviewsProblem?: FileChooserProblem | null;
     onRetryFilePreviews?: () => void;
+    /** Retry was pressed and the file list is being asked for again. */
+    isRetryingFilePreviews?: boolean;
     /** FILE_LIST_PENDING: play this release without picking a file. */
     onStartWithoutFile?: () => void;
     /** FILE_LIST_PENDING: auto-select the best release instead. */
@@ -196,6 +198,7 @@ export function TVTorrentStreamPickerDrawer({
     isLoadingFilePreviews,
     filePreviewsProblem,
     onRetryFilePreviews,
+    isRetryingFilePreviews,
     onStartWithoutFile,
     onAutoSelectInstead,
     isSearching,
@@ -790,6 +793,7 @@ export function TVTorrentStreamPickerDrawer({
                             problem={filePreviewsProblem ?? { kind: "empty", message: NO_VIDEO_FILES_MESSAGE }}
                             isStarting={isStarting}
                             onRetry={onRetryFilePreviews}
+                            retrying={!!isRetryingFilePreviews}
                             onStartWithoutFile={onStartWithoutFile}
                             onAutoSelectInstead={onAutoSelectInstead}
                         />
@@ -1290,6 +1294,8 @@ type TVFileChooserProblemProps = {
     problem: FileChooserProblem
     isStarting: boolean
     onRetry?: () => void
+    /** The list is being asked for again: Retry is disabled and shows a spinner. */
+    retrying: boolean
     onStartWithoutFile?: () => void
     onAutoSelectInstead?: () => void
 }
@@ -1299,9 +1305,10 @@ type TVFileChooserProblemProps = {
  * isn't ready yet can still play when the server says so: "Play anyway" starts it without a file,
  * "Auto-select" picks the best release instead. Retry only when the server says it can work.
  */
-function TVFileChooserProblem({ problem, isStarting, onRetry, onStartWithoutFile, onAutoSelectInstead }: TVFileChooserProblemProps) {
+function TVFileChooserProblem({ problem, isStarting, onRetry, retrying, onStartWithoutFile, onAutoSelectInstead }: TVFileChooserProblemProps) {
     const canPlayAnyway = problem.kind === "pending" && problem.canStartWithoutFile
-    const canRetry = problem.kind !== "empty" && problem.retryable && !!onRetry
+    const retry = onRetry ? fileChooserRetry(problem, retrying) : "hidden"
+    const canRetry = retry !== "hidden"
     return (
         <View style={{ alignItems: "center", paddingVertical: tvSize(60), paddingHorizontal: tvSize(60), gap: tvSize(24) }}>
             <Text
@@ -1335,11 +1342,15 @@ function TVFileChooserProblem({ problem, isStarting, onRetry, onStartWithoutFile
                     )}
                     {canRetry && (
                         <TVButton
-                            label="Retry"
+                            label={retry === "retrying" ? "Retrying…" : "Retry"}
                             variant="secondary"
                             size="compact"
-                            icon={<Ionicons name="refresh" size={tvSize(18)} color="white" />}
+                            icon={retry === "retrying"
+                                ? <ActivityIndicator size="small" color="white" />
+                                : <Ionicons name="refresh" size={tvSize(18)} color="white" />}
                             onPress={onRetry}
+                            disabled={retry === "retrying"}
+                            accessibilityState={{ disabled: retry === "retrying", busy: retry === "retrying" }}
                         />
                     )}
                 </View>
