@@ -36,9 +36,35 @@ The server's generated types stay out of `domain/`: where a rule needs one, it d
 copy with the fields it reads (`WatchHistory`, `TorrentStatus`, `TVPlayerPrefs`), and the code that
 receives the server's data passes it in, so `npm run typecheck` checks that both still match.
 
+### `application/`: opening the player, and the port
+
+| File | What it does |
+|---|---|
+| `playback-session.ts` | opens the player on a source or on the stream it kept (`useStartOnlineStreamPlayback`, `useOpenKeptStream`) and clears the session when the player route closes (`useCleanupPlaybackSession`) |
+| `use-player-events.ts` | `usePlayerEventListener`, mounted once by the signed-in layout: runs the port's server events |
+| `ports.ts`, `ports-context.ts` | what the player needs from outside (`PlayerPorts`) and the feature's context that holds it |
+
+The port's members are hooks (for example `useServerEvents`): the server wiring runs inside
+React as before, and the implementation is a fixed object, so a component always calls the same
+hooks.
+
+### `infrastructure/`: the server side
+
+| File | What it does |
+|---|---|
+| `session.ts` | the server's playback and stream events over the WebSocket: stream loading steps, direct stream ready or failed, the torrent stats, opening the player (or an external player) |
+| `player-api.ts` | the port's implementation (`playerApi`) |
+
+`src/composition/providers/player-provider.tsx` puts `playerApi` in the feature's context; the
+app mounts it in `app/_layout.tsx`.
+
 ## Still in `src/lib/player`
 
 The rest of the player is still in `src/lib/player/` and moves in the next steps of T-08.
+`session-state.ts` is the playback and stream session state (what plays, whether the player is
+open, how a stream start is going): the player's events write it, and the player, the stream
+start and the Profile tab read it. It stays outside the feature because it is built from the
+server's generated types and most of it belongs to the stream start (refactor step T-09).
 `subtitle-search.ts` (the phone's online subtitle search) asks two outside services, so it isn't a
 pure rule. `next-episode-availability.ts` stays there with its relative import of the episode
 tags feature's `contracts/` (node can't load another feature's root).

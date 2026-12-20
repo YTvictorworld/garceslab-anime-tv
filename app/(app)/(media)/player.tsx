@@ -63,8 +63,8 @@ import {
     playerLoadingMessageAtom,
     switchOnlineSource,
     useActivePlaybackSource,
-    useCleanupPlaybackSession,
 } from "@/lib/player"
+import { useCleanupPlaybackSession } from "@/features/player"
 import type { PlayerChapter } from "@/lib/player"
 import { getLocalEpisodePlaybackSource } from "@/lib/player"
 import { endKeptStream } from "@/lib/player/kept-direct-stream"

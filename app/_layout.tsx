@@ -26,6 +26,7 @@ import "react-native-reanimated"
 import { useTVFocusLogger } from "@/components/tv/tv-focus"
 import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provider"
 import { MyListsProvider } from "@/composition/providers/my-lists-provider"
+import { PlayerProvider } from "@/composition/providers/player-provider"
 import { ProfilesProvider } from "@/composition/providers/profiles-provider"
 import { SearchProvider } from "@/composition/providers/search-provider"
 import { SeasonsProvider } from "@/composition/providers/seasons-provider"
@@ -152,15 +153,17 @@ export default function RootLayout() {
                                         <SeasonsProvider>
                                             <TVUpdatesProvider>
                                                 <ProfilesProvider>
-                                                    <WebsocketProvider>
-                                                        <ServerUrlWrapper>
-                                                            {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                                            {!isTVDev && <OtaUpdatePrompt />}
-                                                            {!isTVDev && <AppReleaseUpdatePrompt />}
-                                                            <Slot />
-                                                            <PortalHost />
-                                                        </ServerUrlWrapper>
-                                                    </WebsocketProvider>
+                                                    <PlayerProvider>
+                                                        <WebsocketProvider>
+                                                            <ServerUrlWrapper>
+                                                                {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                                                {!isTVDev && <OtaUpdatePrompt />}
+                                                                {!isTVDev && <AppReleaseUpdatePrompt />}
+                                                                <Slot />
+                                                                <PortalHost />
+                                                            </ServerUrlWrapper>
+                                                        </WebsocketProvider>
+                                                    </PlayerProvider>
                                                 </ProfilesProvider>
                                             </TVUpdatesProvider>
                                         </SeasonsProvider>

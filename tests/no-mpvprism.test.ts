@@ -11,7 +11,7 @@ const root = path.join(import.meta.dirname, "..")
 const read = (file: string) => readFileSync(path.join(root, file), "utf8")
 
 test("the player no longer listens for the server's mpvcore event or warns about MpvPrism", () => {
-    for (const file of ["src/lib/player/session.ts", "src/lib/player/direct-stream.ts"]) {
+    for (const file of ["src/features/player/infrastructure/session.ts", "src/lib/player/direct-stream.ts"]) {
         const text = read(file)
         assert.doesNotMatch(text, /MPVCORE_EVENT|"mpvcore"|MpvPrism/, file)
     }
@@ -20,5 +20,5 @@ test("the player no longer listens for the server's mpvcore event or warns about
 test("the direct stream events the TV still needs are kept", () => {
     const text = read("src/lib/player/direct-stream.ts")
     assert.match(text, /export const NATIVE_PLAYER_EVENT = "native-player"/)
-    assert.match(read("src/lib/player/session.ts"), /message\.type === NATIVE_PLAYER_EVENT/)
+    assert.match(read("src/features/player/infrastructure/session.ts"), /message\.type === NATIVE_PLAYER_EVENT/)
 })

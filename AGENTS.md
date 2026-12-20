@@ -71,7 +71,7 @@ tests/*.test.ts           node:test unit tests (pure modules only)
 | Player keys/shortcuts on TV | `useTVEventHandler` + `handleRemoteShortcut` in `app/(app)/(media)/player.tsx` |
 | What the webOS player plays (codecs, transcode, subs) | `src/lib/player/web-playback-plan.web.ts`, `src/lib/webos/playback-capabilities.ts` |
 | Torrent/debrid stream start | `src/components/features/torrentstream/use-torrent-stream-controller.ts` (`streamPlaybackType()`) |
-| Stream WS events -> player source | `usePlayerEventListener` in `src/lib/player/session.ts` |
+| Stream WS events -> player source | `usePlayerEventListener` in `src/features/player/infrastructure/session.ts` |
 | Subtitle rendering on webOS | `modules/expo-mpv-player/src/web/` (`web-video-player.ts`, `subtitles.ts`, `libass.ts`) |
 | Server endpoint or type | `grep -n "<Name>" src/api/generated/endpoints.ts src/api/generated/types.ts` |
 | Server-side behaviour | the Seanime repo at the matching tag, e.g. `gh api repos/5rahim/seanime/contents/<path>?ref=v3.10.4` |

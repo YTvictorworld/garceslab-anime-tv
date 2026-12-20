@@ -2,3 +2,4 @@
 // controls and panels, resume, marking watched, up next): the only way in from
 // outside. See docs/features/player.md.
 export * from "./contracts/index.ts"
+export * from "./contracts/hooks"

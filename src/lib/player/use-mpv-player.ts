@@ -1,4 +1,4 @@
-import { playerErrorAtom, playerLoadingMessageAtom } from "@/lib/player/session"
+import { playerErrorAtom, playerLoadingMessageAtom } from "@/lib/player/session-state"
 import type { MobilePlaybackSource, PlayerState } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
 import type {
@@ -17,7 +17,7 @@ import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
 import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "./player-preferences"
 import { createAudioAutoSelect, createSubtitleAutoSelect } from "@/features/player"
-import { useActivePlaybackSource } from "./session"
+import { useActivePlaybackSource } from "./session-state"
 import { useWebPlaybackPlan } from "./web-playback-plan"
 
 const log = logger("use-mpv-player")
