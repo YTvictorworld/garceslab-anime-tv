@@ -48,7 +48,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### base-and-branding
 
-- 2026-12 · [Unused features are parked: Nakama, manga, online streaming, downloads, offline mode (#122)](modifications/base-and-branding/2026-12-parked-features.md)
+- 2026-12 · [Unused features are parked: Nakama, manga, online streaming, downloads, part of offline mode (#122)](modifications/base-and-branding/2026-12-parked-features.md)
 - 2026-11 · [First webOS changes, Garceslab Anime branding and project files (phase 0)](modifications/base-and-branding/2026-11-base-phase-0.md)
 - 2026-11 · [Lilac colours, logo and icons for Garceslab Anime](modifications/base-and-branding/2026-11-lilac-colour-identity.md)
 

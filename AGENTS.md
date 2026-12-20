@@ -86,7 +86,8 @@ src/lib/
   webos/                  the webOS platform layer (see below); luna-websocket.ts relays the
                           WebSocket through the app's JS service (webos/service/)
   debug-log-receiver.ts   streams logs to `npm run debug:logs` (tools/debug-log-receiver.mjs)
-  offline/                offline mode, mutation queue, local snapshots
+  offline/                what is left of offline mode (the TV uses it): connection state, Switch to
+                          offline mode, queued list changes, the server's local catalog (src/parked/offline)
 src/atoms/                jotai atoms (server URL/token in MMKV via atoms/storage.ts)
 modules/expo-mpv-player/  player module: native mpv + web/ (web-video-player.ts, subtitles.ts,
                           libass.ts = JASSUB/libass for ASS; streamed tracks feed it)

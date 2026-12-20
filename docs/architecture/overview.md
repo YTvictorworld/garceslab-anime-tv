@@ -121,8 +121,8 @@ Features this project doesn't use are **parked**: they leave the app, but can co
 - Its Expo Router routes are removed, or show a "not available" screen.
 - The server keeps its routes (they answer "parked"), so the generated API types don't change.
 
-To park in the TV app (refactor step T-11): **downloads**, **offline mode**, **online
-streaming**, **manga** and **Nakama**. Each one's state:
+Parked in the TV app (refactor step T-11): **downloads**, **online streaming**, **manga** and
+**Nakama**; **offline mode** only in part. Each one's state:
 
 | Feature | State | Skeleton |
 |---|---|---|
@@ -130,6 +130,7 @@ streaming**, **manga** and **Nakama**. Each one's state:
 | Manga | Parked: the phone's Manga tab, manga page, reader and its routes, the manga module's hooks and the unread badge deleted; opening a manga title on the phone shows "not available". The phone still browses manga titles from AniList (lists, Discover, search). The TV never had manga | [`src/parked/manga`](../../src/parked/manga/README.md) |
 | Online streaming | Parked: the Online tab (TV and phone), its controller, the manual match (sheet and TV drawer) and the server's online stream hooks deleted; the app behaves as with the server's online streaming setting off (Continue watching never picks it). The player keeps playing an online source (nothing starts one), since removing it touches the player's start-up code | [`src/parked/onlinestream`](../../src/parked/onlinestream/README.md) |
 | Downloads (device) | Parked: the phone's episode and manga chapter downloads (store, queue, native downloads, settings, screens, modal, badges, the downloaded tab and shelf, the offline copies of downloaded pages, the player's downloaded-file branch) deleted. Kept: `isLocalServer` (moved to `src/lib/local-server.ts`) and download to the server (debrid or the server's torrent client). The TV never ran any of it | [`src/parked/downloads`](../../src/parked/downloads/README.md) |
+| Offline mode | **Parked only in part**: the saved offline copies of anime pages (no screen used them any more) deleted. The rest stays in `src/lib/offline` because the webOS TV uses it: the connection state, *Switch to offline mode* on the connection screen, the offline banner, the queue of list changes made while disconnected, and the server's local catalog (the On the server row and On Server tab). The README says what finishing it needs | [`src/parked/offline`](../../src/parked/offline/README.md) |
 
 The Android, iOS, Android TV, tvOS and Samsung Tizen code is **not** parked: it stays as it
 is, but CI doesn't build it. See the [platforms table](../../README.md#platforms).
