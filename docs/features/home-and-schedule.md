@@ -15,6 +15,11 @@
   search as Discover's: the whole AniList catalogue, not only your library
   ([search](remote-and-navigation.md#on-screen-keyboard-and-search)).
 - Progress bars and resuming follow one rule: from 10 seconds in up to 90 %.
+- **Order of Continue watching** (the row and the hero's first slides): the server theme's
+  *Continue watching* order when it sets one; otherwise **most recently watched first**, so the
+  show you were just watching is the first card, however old it is (before, the default was the
+  newest air date first, which pushed a show from 2004 to the end of the row, off-screen).
+  Shows you haven't watched on this server yet come last.
 
 ## Anime page
 

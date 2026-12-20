@@ -45,7 +45,10 @@ export type CollectionSorting =
     | "TITLE_DESC"
 
 export const THEME_SETTING_DEFAULTS = {
-    continueWatchingDefaultSorting: "AIRDATE_DESC" as ContinueWatchingSorting,
+    // Garceslab Anime: most recently watched first, so the show you were just watching leads
+    // Continue watching. Newest air date first put an older show you are watching (Bleach, 2004)
+    // last, off-screen.
+    continueWatchingDefaultSorting: "LAST_WATCHED_DESC" as ContinueWatchingSorting,
     animeLibraryCollectionDefaultSorting: "TITLE" as AnimeCollectionSorting,
     mangaLibraryCollectionDefaultSorting: "TITLE" as MangaCollectionSorting,
     hideAnimeSpoilers: false,

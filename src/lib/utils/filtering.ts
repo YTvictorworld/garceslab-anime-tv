@@ -12,6 +12,7 @@ import {
     Manga_CollectionEntry,
 } from "@/api/generated/types"
 import { getMangaEntryLatestChapterNumber, MangaEntryFilters } from "@/hooks/use-manga-chapters"
+import { getAnimeUnwatchedCount } from "@/lib/continue-watching-order"
 import { hasMediaTags } from "@/lib/search/tag-filter"
 import type { AnimeCollectionSorting, ContinueWatchingSorting, MangaCollectionSorting } from "@/lib/theme-settings"
 import sortBy from "lodash/sortBy"
@@ -129,22 +130,6 @@ function getParamValue<T extends any>(value: T | ""): any {
     if (typeof value === "string" && !isNaN(parseInt(value))) return Number(value)
     if (value === null) return undefined
     return value
-}
-
-function getCurrentAnimeEpisodeCount(media: AL_BaseAnime | undefined) {
-    const nextAiringEpisode = media?.nextAiringEpisode?.episode
-    if (nextAiringEpisode) {
-        return Math.max(0, nextAiringEpisode - 1)
-    }
-
-    return media?.episodes ?? 0
-}
-
-function getAnimeUnwatchedCount(entry: Anime_LibraryCollectionEntry) {
-    if (entry.libraryData?.mainFileCount) return entry.libraryData.unwatchedCount
-    if (entry.nakamaLibraryData?.mainFileCount) return entry.nakamaLibraryData.unwatchedCount
-
-    return Math.max(0, getCurrentAnimeEpisodeCount(entry.media) - (entry.listData?.progress ?? 0))
 }
 
 function getMangaUnreadCount(
@@ -422,70 +407,6 @@ export function filterMangaCollectionEntries(
     }
     if (getParamValue(params.sorting) === "UNREAD_CHAPTERS_DESC") {
         arr = sortBy(arr, entry => getMangaUnreadCount(entry, latestChapterNumbers, storedProviders, storedFilters)).reverse()
-    }
-
-    return arr
-}
-
-export function sortContinueWatchingEpisodes(
-    entries: Anime_Episode[] | null | undefined,
-    sorting: ContinueWatchingSorting,
-    libraryEntries: Anime_LibraryCollectionEntry[] | null | undefined,
-    watchHistory: Continuity_WatchHistory | null | undefined,
-) {
-    if (!entries) return []
-    let arr = sortBy([...entries], episode => episode.displayTitle)
-
-    // continue watching uses anime entry context so the card row matches web ordering
-    if (sorting === "EPISODE_NUMBER") arr = sortBy(arr, episode => episode.episodeNumber)
-    if (sorting === "EPISODE_NUMBER_DESC") arr = sortBy(arr, episode => episode.episodeNumber).reverse()
-    if (sorting === "AIRDATE") arr = sortBy(arr, episode => episode.episodeMetadata?.airDate || new Date(9999, 0, 1).toISOString())
-    if (sorting === "AIRDATE_DESC") arr = sortBy(arr, episode => episode.episodeMetadata?.airDate || new Date(1000, 0, 1).toISOString()).reverse()
-
-    if (sorting === "UNWATCHED_EPISODES") {
-        arr = sortBy(arr, episode => {
-            const entry = libraryEntries?.find(item => item.mediaId === episode.baseAnime?.id)
-            return entry ? getAnimeUnwatchedCount(entry) || 999999 : 999999
-        })
-    }
-    if (sorting === "UNWATCHED_EPISODES_DESC") {
-        arr = sortBy(arr, episode => {
-            const entry = libraryEntries?.find(item => item.mediaId === episode.baseAnime?.id)
-            return entry ? getAnimeUnwatchedCount(entry) : 0
-        }).reverse()
-    }
-
-    if (sorting === "SCORE") {
-        arr = sortBy(arr, episode => libraryEntries?.find(item => item.mediaId === episode.baseAnime?.id)?.listData?.score || 999999)
-    }
-    if (sorting === "SCORE_DESC") {
-        arr = sortBy(arr, episode => libraryEntries?.find(item => item.mediaId === episode.baseAnime?.id)?.listData?.score || 0).reverse()
-    }
-
-    if (sorting === "START_DATE") {
-        arr = sortBy(arr,
-            episode => libraryEntries?.find(item => item.mediaId === episode.baseAnime?.id)?.listData?.startedAt || new Date(9999,
-                0,
-                1).toISOString())
-    }
-    if (sorting === "START_DATE_DESC") {
-        arr = sortBy(arr,
-            episode => libraryEntries?.find(item => item.mediaId === episode.baseAnime?.id)?.listData?.startedAt || new Date(1000,
-                0,
-                1).toISOString()).reverse()
-    }
-
-    if (sorting === "LAST_WATCHED") {
-        arr = sortBy(arr,
-            episode => episode.baseAnime?.id
-                ? watchHistory?.[episode.baseAnime.id]?.timeUpdated || new Date(9999, 0, 1).toISOString()
-                : new Date(9999, 0, 1).toISOString())
-    }
-    if (sorting === "LAST_WATCHED_DESC") {
-        arr = sortBy(arr,
-            episode => episode.baseAnime?.id
-                ? watchHistory?.[episode.baseAnime.id]?.timeUpdated || new Date(1000, 0, 1).toISOString()
-                : new Date(1000, 0, 1).toISOString()).reverse()
     }
 
     return arr
