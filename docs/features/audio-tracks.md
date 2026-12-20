@@ -46,7 +46,7 @@ file's default (English on "DUAL" releases) played.
 
 - `src/features/player/domain/track-matching.ts`: `chooseAudioTrack` (the choice) and
   `createAudioAutoSelect` (when it runs), next to the subtitle ones.
-- `src/lib/player/use-mpv-player.ts`: applies it to the player, reads the tracks back after a
+- `src/features/player/presentation/hooks/use-mpv-player.ts`: applies it to the player, reads the tracks back after a
   switch, and marks a track picked in the player as the viewer's choice.
 - `modules/expo-mpv-player/src/web/web-video-player.ts` and `web/audio-tracks.ts`: how the web
   player lists the TV's audio tracks and matches them with the file's.

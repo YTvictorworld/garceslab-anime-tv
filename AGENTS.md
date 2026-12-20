@@ -68,7 +68,7 @@ tests/*.test.ts           node:test unit tests (pure modules only)
 | A TV screen's layout or focus | `src/components/tv/tv-<screen>.tsx`, focus visuals in `tv-focus.tsx` |
 | D-pad focus, scrolling to the focused card | `src/lib/webos/spatial-navigation.ts`, `scroll-animator.ts` |
 | Remote keys, Magic Remote pointer, wheel, drag, Back | `src/lib/webos/remote.ts`, `remote-input.ts` |
-| Player keys/shortcuts on TV | `useTVEventHandler` + `handleRemoteShortcut` in `app/(app)/(media)/player.tsx` |
+| Player keys/shortcuts on TV | `useTVEventHandler` + `handleRemoteShortcut` in `src/features/player/presentation/player-screen.tsx` |
 | What the webOS player plays (codecs, transcode, subs) | `src/lib/player/web-playback-plan.web.ts`, `src/lib/webos/playback-capabilities.ts` |
 | Torrent/debrid stream start | `src/components/features/torrentstream/use-torrent-stream-controller.ts` (`streamPlaybackType()`) |
 | Stream WS events -> player source | `usePlayerEventListener` in `src/features/player/infrastructure/session.ts` |

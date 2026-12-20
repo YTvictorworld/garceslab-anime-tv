@@ -53,10 +53,13 @@ hooks.
 
 ### `presentation/`: what you see
 
-The TV controls and panels and the phone player's pieces, used by the player screen:
+The player screen and its parts. `app/(app)/(media)/player.tsx` is only the route: it imports
+`PlayerScreen` from `@/features/player`.
 
 | File | What it shows |
 |---|---|
+| `player-screen.tsx` | `PlayerScreen`, phone and TV: the video, resume, the remote keys, panels and dialogs, up next, the viewer session's end, the stream errors and retries |
+| `hooks/use-mpv-player.ts` | the bridge to the video view (the native mpv player, or the webOS `<video>` with its playback plan) and the automatic audio and subtitle choice |
 | `tv-player-controls.tsx` | the TV's control bar: seek bar and scrubbing, the top bar with the episode and its tag, the buttons (skip, next, audio and subtitles, the eye) |
 | `tv-player-panel.tsx`, `tv-player-dialog.tsx` | the TV's side panels (audio, subtitles, episodes, sources) and dialogs |
 | `tv-up-next-card.tsx`, `tv-mark-watched-card.tsx` | the Up next card and its airing note, and the "Mark as watched?" card |
@@ -64,8 +67,10 @@ The TV controls and panels and the phone player's pieces, used by the player scr
 | `player-controls.tsx`, `player-overlays.tsx`, `player-panel.tsx`, `player-auto-next.tsx` | the phone's controls, overlays, panels and up next card |
 | `external-player-picker-sheet.tsx` | the phone's external player picker (the Profile tab opens it too) |
 | `hooks/` | the screen hooks: controls visibility, gestures and seeking, skip data, up next, the mark-watched prompt and the player's eye |
-| `public.ts` | what code outside the feature places (re-exported by `index.ts`) |
+| `public.ts` | what code outside the feature uses (re-exported by `index.ts`): the phone's external player picker and the time format |
 
+The screen reaches the server only through the port: the watch history it resumes from, the
+server's messages (a viewer session that ended) and the viewer session it takes again.
 The player's eye saves through the port (`saveEpisodeProgress`), with the same save as the anime
 page's episode actions, which `src/composition/providers/player-provider.tsx` connects.
 
@@ -79,6 +84,19 @@ page's episode actions, which `src/composition/providers/player-provider.tsx` co
 
 `src/composition/providers/player-provider.tsx` puts `playerApi` in the feature's context; the
 app mounts it in `app/_layout.tsx`.
+
+## Imports from outside into the feature
+
+Code outside the feature imports `@/features/player`. A few files in `src/lib/` that the player
+screen itself uses import the feature's `contracts/index.ts` (the rules) or `contracts/hooks.ts`
+(the hooks and preferences) by relative path instead, because importing the root, which also
+exports the screen, would close an import cycle (madge, and the webOS build, which picks the
+`.web.ts` files madge can't see): `src/lib/player/index.ts`, `kept-direct-stream.ts`,
+`playback-coordinator.ts`, `direct-play-session.ts`, `web-playback-plan.web.ts`,
+`src/lib/use-app-time-zone.ts` and the stream start's controller
+(`src/components/features/torrentstream/use-torrent-stream-controller.ts`). The same exception the
+refactor plan allows for `next-episode-availability.ts`; they switch to the root when they move
+into a feature.
 
 ## Still in `src/lib/player`
 

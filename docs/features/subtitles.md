@@ -97,7 +97,7 @@ choose the TV's subtitle track.
   subtitle track the player lists, such as a translated Spanish track added later, is chosen by
   these same rules. The language table matches the server's
   (`internal/torrents/trackprobe/language.go`).
-- `src/lib/player/use-mpv-player.ts`: applies it to the player.
+- `src/features/player/presentation/hooks/use-mpv-player.ts`: applies it to the player.
 - `src/features/player/domain/subtitle-defaults.ts`: the default and the old-default migration (device in
   `player-preferences.ts`, profiles in `player-prefs-sync.ts`); tests in
   `tests/subtitle-defaults.test.ts`.

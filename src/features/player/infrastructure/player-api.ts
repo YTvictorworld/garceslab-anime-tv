@@ -1,6 +1,7 @@
 import { getClientIdentity } from "@/api/client/client-identity"
 import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
-import { useUpdateContinuityWatchHistoryItem } from "@/api/hooks/continuity.hooks"
+import { subscribeWsMessage } from "@/api/components/websocket-hub"
+import { useGetContinuityWatchHistory, useUpdateContinuityWatchHistoryItem } from "@/api/hooks/continuity.hooks"
 import { usePlaybackCancelManualTracking, usePlaybackStartManualTracking } from "@/api/hooks/playback_manager.hooks"
 import { AppState } from "react-native"
 import type { PlayerPorts } from "../application/ports"
@@ -19,6 +20,8 @@ export function createPlayerApi(preferences: SessionPreferences): Omit<PlayerPor
     setSessionPreferences(preferences)
     return {
         useServerEvents: usePlayerEventListener,
+        subscribeServerMessages: subscribeWsMessage,
+        useWatchHistory: useGetContinuityWatchHistory,
         useSaveWatchHistory: () => useUpdateContinuityWatchHistoryItem().mutate,
         useSaveEpisodeProgress: (mediaId, episodeNumber) => useUpdateAnimeEntryProgress(mediaId, episodeNumber, false).mutate,
         useStartViewerSession: () => usePlaybackStartManualTracking().mutate,

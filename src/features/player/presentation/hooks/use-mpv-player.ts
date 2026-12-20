@@ -15,10 +15,10 @@ import type {
 } from "expo-mpv-player"
 import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
-import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "@/features/player"
-import { createAudioAutoSelect, createSubtitleAutoSelect } from "@/features/player"
-import { useActivePlaybackSource } from "./session-state"
-import { useWebPlaybackPlan } from "./web-playback-plan"
+import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "../../application/player-preferences"
+import { createAudioAutoSelect, createSubtitleAutoSelect } from "../../domain/track-matching"
+import { useActivePlaybackSource } from "@/lib/player/session-state"
+import { useWebPlaybackPlan } from "@/lib/player/web-playback-plan"
 
 const log = logger("use-mpv-player")
 

@@ -1,4 +1,4 @@
-import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "@/features/player"
+import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "../features/player/contracts/hooks"
 import { appTimeZone, resolveTimeZone, type ResolvedTimeZone } from "@/lib/time-zone"
 import * as React from "react"
 

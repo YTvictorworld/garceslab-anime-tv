@@ -45,12 +45,6 @@ export type {
     ActiveStreamSessionStatus,
 } from "./session-state"
 
-export { useMpvPlayer } from "./use-mpv-player"
 export { usePlaybackCoordinator } from "./playback-coordinator"
-export {
-    usePlayerPreferences,
-    getPlayerPreferences,
-    setPlayerPreferences,
-    findPreferredTrack,
-    type PlayerPreferences,
-} from "@/features/player"
+export { usePlayerPreferences, getPlayerPreferences, setPlayerPreferences, type PlayerPreferences } from "../../features/player/contracts/hooks"
+export { findPreferredTrack } from "../../features/player/contracts/index.ts"

@@ -4,3 +4,4 @@
 export * from "./contracts/index.ts"
 export * from "./contracts/hooks"
 export * from "./presentation/public"
+export { PlayerScreen } from "./presentation/player-screen"

@@ -1,5 +1,9 @@
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import type { CompletionSaveQueue, CompletionSaveRequest, CompletionSaveScope } from "../domain/completion-save-queue.ts"
+import type { WatchHistory } from "../domain/resume-position.ts"
+
+/** A message the server sent over the WebSocket. */
+export type ServerMessage = { type: string; payload?: unknown }
 
 /** Where the episode is, for the server's watch history ("continue watching"). */
 export type WatchHistoryUpdate = {
@@ -38,6 +42,10 @@ export type PlayerPorts = {
      * and opens the player (mounted once, by the signed-in layout).
      */
     useServerEvents(): void
+    /** Calls `listener` with each message the server sends over the WebSocket; returns the unsubscribe. */
+    subscribeServerMessages(listener: (message: ServerMessage) => void): () => void
+    /** The watch history (where each series was left), for resuming. */
+    useWatchHistory(): { data?: WatchHistory | undefined }
     /** Saves where the episode is (the watch history). */
     useSaveWatchHistory(): (variables: { options: WatchHistoryUpdate }) => void
     /** Marks the episode watched in the list, without a toast (the offline path). */
