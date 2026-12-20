@@ -1,6 +1,7 @@
 import { subscribeWsMessage, type WebsocketMessage } from "@/api/components/websocket-hub"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { requestServerLocalSync } from "@/lib/offline"
+import { withoutProviderNames } from "@/lib/server-errors"
 import { createKeyBatcher } from "@/lib/utils/key-batcher"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
@@ -211,22 +212,22 @@ export function useWebsocketEventRouter() {
             switch (message.type) {
                 case WEBSOCKET_EVENTS.ErrorToast:
                     if (typeof message.payload === "string") {
-                        toast.error(message.payload)
+                        toast.error(withoutProviderNames(message.payload))
                     }
                     return
                 case WEBSOCKET_EVENTS.SuccessToast:
                     if (typeof message.payload === "string") {
-                        toast.success(message.payload)
+                        toast.success(withoutProviderNames(message.payload))
                     }
                     return
                 case WEBSOCKET_EVENTS.InfoToast:
                     if (typeof message.payload === "string") {
-                        toast.info(message.payload)
+                        toast.info(withoutProviderNames(message.payload))
                     }
                     return
                 case WEBSOCKET_EVENTS.WarningToast:
                     if (typeof message.payload === "string") {
-                        toast.warning(message.payload)
+                        toast.warning(withoutProviderNames(message.payload))
                     }
                     return
                 case WEBSOCKET_EVENTS.SettingsChanged:

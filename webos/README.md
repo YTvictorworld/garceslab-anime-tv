@@ -554,6 +554,14 @@ the WebSocket from Node, which sends no Origin, and relays it to the app over th
   that is refused, and Settings and the stream error ask for a password, as they did before
   the service existed.
 
+**When the connection comes back** (#121): events the server sent while the socket was down are
+lost, so on every reconnect (not the first connection) the app reads again the server status,
+the library and *Continue watching*, the watch history, the open anime page and its episodes,
+and the home's upcoming and missing episodes (`src/api/components/use-resync-on-reconnect.ts`,
+tested in `tests/reconnect-resync.test.ts`). Torrent searches and file lists are not refetched.
+A stream start that was in flight can't be asked for its state (the server has no route for it),
+so it keeps waiting until the stream comes or the server's stall limit ends it.
+
 Settings › *Live updates* says "Connected through the app's relay service" when the socket
 goes through it. In the debug logs every WebSocket attempt shows `via: "relay"` or
 `via: "browser"`, and the relay's errors come through as the socket's `error` events. The

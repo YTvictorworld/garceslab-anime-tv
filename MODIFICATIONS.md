@@ -127,6 +127,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### webos-platform
 
+- 2026-12 · [The TV refreshes what it missed after the server connection comes back](modifications/webos-platform/2026-12-resync-after-reconnect.md)
 - 2026-11 · [TEST ENVIRONMENT tag in the GA Test app (#32)](modifications/webos-platform/2026-11-ga-test-environment-tag.md)
 - 2026-11 · [Test builds that install next to the everyday app](modifications/webos-platform/2026-11-side-by-side-test-build.md)
 - 2026-11 · [Up and Down stay in the page, and the page scrolls back to the top](modifications/webos-platform/2026-11-up-down-stay-in-the-page.md)
