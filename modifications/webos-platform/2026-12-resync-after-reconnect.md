@@ -1,4 +1,4 @@
-# The TV refreshes what it missed after the server connection comes back
+# The TV refreshes what it missed after the server connection comes back (#122)
 
 Date: 2026-12
 Files: `src/lib/reconnect-resync.ts`, `src/api/components/use-resync-on-reconnect.ts`, `src/api/components/websocket-provider.tsx`, `src/api/components/websocket-event-router.ts`, `tests/reconnect-resync.test.ts`

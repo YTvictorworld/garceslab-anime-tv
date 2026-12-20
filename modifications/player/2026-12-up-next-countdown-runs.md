@@ -1,4 +1,4 @@
-# The Up next countdown goes down and plays the next episode
+# The Up next countdown goes down and plays the next episode (#122)
 
 Date: 2026-12
 Files: `src/lib/player/up-next-countdown.ts`, `src/components/features/player/hooks/use-auto-next-episode.ts`, `tests/up-next-countdown.test.ts`

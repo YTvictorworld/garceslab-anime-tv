@@ -1,4 +1,4 @@
-# The seasons row moves into its own feature folder (nothing changes for you) (#117)
+# The seasons row moves into its own feature folder (nothing changes for you) (#122)
 
 Date: 2026-12
 Files: `src/features/seasons/`, `src/composition/providers/seasons-provider.tsx`, `app/_layout.tsx`, `src/components/tv/tv-anime-entry-screen.tsx`, `src/components/tv/tv-seasons-row.tsx`, `src/api/hooks/anime-franchise.hooks.ts`, `src/lib/anime-seasons/franchise.ts`, `tests/anime-seasons.test.ts`, `tests/seasons-data.test.ts`

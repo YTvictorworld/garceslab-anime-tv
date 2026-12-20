@@ -1,4 +1,4 @@
-# A late answer of an old stream start no longer clears the new one
+# A late answer of an old stream start no longer clears the new one (#122)
 
 Date: 2026-12
 Files: `src/lib/player/stream-start.ts`, `src/components/features/torrentstream/use-torrent-stream-controller.ts`, `tests/stream-start.test.ts`

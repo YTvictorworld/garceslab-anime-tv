@@ -1,4 +1,4 @@
-# The seasons row asks for each entry only once
+# The seasons row asks for each entry only once (#122)
 
 Date: 2026-12
 Files: `src/features/seasons/application/use-anime-franchise.ts`, `tests/seasons-data.test.ts`

@@ -1,4 +1,4 @@
-# The stream start shows generic step names, never the debrid service's name
+# The stream start shows generic step names, never the debrid service's name (#122)
 
 Date: 2026-12
 Files: `src/lib/player/stream-start-steps.ts`, `src/lib/player/session.ts`, `src/components/features/torrentstream/use-torrent-stream-controller.ts`, `tests/stream-start-steps.test.ts`

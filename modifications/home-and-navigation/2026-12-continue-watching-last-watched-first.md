@@ -1,4 +1,4 @@
-# Continue watching puts the show you watched last first
+# Continue watching puts the show you watched last first (#122)
 
 Date: 2026-12
 Files: `src/lib/theme-settings.ts`, `src/lib/continue-watching-order.ts`, `src/hooks/use-anime-library-collection.ts`, `src/lib/utils/filtering.ts`, `tests/continue-watching-order.test.ts`

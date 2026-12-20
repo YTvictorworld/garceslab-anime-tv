@@ -1,4 +1,4 @@
-# Clear messages from the server's error codes, and no pointless retries
+# Clear messages from the server's error codes, and no pointless retries (#122)
 
 Date: 2026-12
 Files: `src/lib/server-errors.ts`, `src/api/client/requests.ts`, `src/api/hooks/debrid.hooks.ts`, `src/components/features/torrentstream/file-chooser-state.ts`, `src/components/features/torrentstream/use-torrent-stream-controller.ts`, `src/components/features/torrentstream/anime-entry-torrent-stream-section.tsx`, `src/components/tv/tv-torrent-stream-picker-drawer.tsx`, `src/lib/player/stream-start.ts`, `src/lib/player/session.ts`, `app/(app)/(media)/player.tsx`, `tests/server-errors.test.ts`, `tests/file-chooser-state.test.ts`

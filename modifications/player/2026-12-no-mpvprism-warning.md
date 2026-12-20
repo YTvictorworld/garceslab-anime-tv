@@ -1,4 +1,4 @@
-# The player no longer warns about the server's mpv player (MpvPrism)
+# The player no longer warns about the server's mpv player (MpvPrism) (#122)
 
 Date: 2026-12
 Files: `src/lib/player/session.ts`, `src/lib/player/direct-stream.ts`, `tests/no-mpvprism.test.ts`
