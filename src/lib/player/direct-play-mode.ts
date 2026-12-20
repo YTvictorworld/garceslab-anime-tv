@@ -1,5 +1,5 @@
 import { Platform } from "react-native"
-import { directPlayFlags } from "./direct-play-policy"
+import { directPlayFlags } from "@/features/direct-play"
 
 /**
  * Direct play of debrid streams (phase 2): a debrid stream asks the server

@@ -9,8 +9,8 @@ import {
     startupLogLine,
     startupSettled,
     type StartupTiming,
-} from "../src/lib/player/direct-play-startup.ts"
-import { directPlayDiagnostics, summarizeDiagnostics } from "../src/lib/player/direct-play-diagnostics.ts"
+} from "../src/features/direct-play/domain/direct-play-startup.ts"
+import { directPlayDiagnostics, summarizeDiagnostics } from "../src/features/direct-play/domain/direct-play-diagnostics.ts"
 
 /*
  * Issue #53: Playback stats (Info key) and the log show when each step of a

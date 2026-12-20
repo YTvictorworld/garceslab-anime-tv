@@ -14,8 +14,8 @@ import {
     RELAY_NOTICE,
     SUBTITLES_NOTICE,
     VIDEO_FAILED_MESSAGE,
-} from "../src/lib/player/direct-play-policy.ts"
-import { directPlayDiagnostics, summarizeDiagnostics } from "../src/lib/player/direct-play-diagnostics.ts"
+} from "../src/features/direct-play/domain/direct-play-policy.ts"
+import { directPlayDiagnostics, summarizeDiagnostics } from "../src/features/direct-play/domain/direct-play-diagnostics.ts"
 
 const base = { loud: false, relayTried: false, canRetry: true, playedSec: 0, canRetryDirect: true }
 

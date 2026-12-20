@@ -28,7 +28,7 @@ lists what is not yet verified on a real TV. `tizen/README.md` covers Samsung (u
 
 ```
 app/                      expo-router routes; each screen branches on Platform.isTV
-  (app)/(media)/player.tsx  the player screen (phone + TV), TV remote keys, panels
+  (app)/(media)/player.tsx  the player route: it only imports PlayerScreen from @/features/player
   (out)/set-server-url.tsx  server URL + password setup
 src/api/
   generated/              endpoints.ts + types.ts, generated from the Seanime server. DO NOT EDIT
@@ -39,13 +39,20 @@ src/api/
 src/components/
   tv/                     every TV screen and widget (tv-*.tsx); sizes via tvSize()/TV in tv-scale.ts
   features/               phone screens' building blocks (player, torrentstream, media, ...)
+src/features/
+  player/                 the player (docs/features/player-code.md): domain/ (rules: tracks, resume,
+                          mark watched, up next, scrub), application/ (open the player, progress,
+                          preferences, the port), infrastructure/ (session.ts: WS events -> source,
+                          server hooks, completion saves), presentation/ (player-screen.tsx: the
+                          screen, TV remote keys; TV controls and panels; hooks/use-mpv-player.ts:
+                          the view bridge)
+  direct-play/            direct play's retry, start-up and diagnostics rules and the diagnostics panel
 src/lib/
-  player/                 playback: session.ts (WS events -> source), use-mpv-player.ts (view bridge),
-                          web-playback-plan.web.ts (webOS: direct play vs transcode, subs, fonts),
+  player/                 the player's parts still to move: web-playback-plan.web.ts (webOS: direct
+                          play vs transcode, subs, fonts), direct-play-session.ts, session-state.ts,
                           direct-stream.ts + direct-stream-format.ts (webOS torrent/debrid via the
                           server's direct stream, "nativeplayer": streamed MKV subtitles, ASS packets
-                          and PGS images, VideoCore client events), online-proxy.ts,
-                          player-preferences.ts (MMKV-backed prefs)
+                          and PGS images, VideoCore client events), mkv/ (the MKV reader)
   webos/                  the webOS platform layer (see below); luna-websocket.ts relays the
                           WebSocket through the app's JS service (webos/service/)
   debug-log-receiver.ts   streams logs to `npm run debug:logs` (tools/debug-log-receiver.mjs)

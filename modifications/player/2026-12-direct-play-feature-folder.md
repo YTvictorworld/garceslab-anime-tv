@@ -1,0 +1,17 @@
+# Direct play's rules and diagnostics panel move into their own feature folder (nothing changes for you) (#122)
+
+Date: 2026-12
+Files: `src/features/direct-play/`, `src/lib/player/direct-play-policy.ts`, `src/lib/player/direct-play-startup.ts`, `src/lib/player/direct-play-diagnostics.ts`, `src/components/tv/tv-direct-play-diagnostics.tsx`, `src/lib/player/direct-play-mode.ts`, `src/lib/player/direct-play-session.ts`, `src/features/player/presentation/player-screen.tsx`, `tests/direct-play-*.test.ts`
+
+## 2026-12 (direct play feature folder, refactor step T-08 f)
+
+- **Direct play becomes a feature**, `src/features/direct-play/`. Its pure rules move with
+  `git mv` into `domain/`: retries and failure causes (`direct-play-policy.ts`), the start-up
+  timings (`direct-play-startup.ts`) and what the diagnostics panel says
+  (`direct-play-diagnostics.ts`). The panel (`tv-direct-play-diagnostics.tsx`) moves into
+  `presentation/`, exported by `public.ts` for the player screen.
+- **Still in `src/lib/player`:** the direct play session and readers, the server's direct stream,
+  the webOS playback plan and the MKV reader: they and the player call each other, so they move
+  once ports exist in both directions (listed in `docs/features/player-code.md`).
+- Nothing changes for people using the app; the tests only change their import paths. Docs
+  `docs/features/direct-play.md`, `docs/features/player-code.md`, `docs/architecture/overview.md`.

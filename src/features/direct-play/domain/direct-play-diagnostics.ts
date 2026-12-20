@@ -2,10 +2,10 @@
  * What direct play found out about the current episode, for the
  * on-screen diagnostics panel (Info key) and the log summary. Never holds
  * the debrid URL: it carries the account's access token.
- * Kept free of React Native (and of `@/` imports) so the tests load it.
+ * Kept free of React Native (its only `@/` imports are types, which node drops) so the tests load it.
  */
-import type { PacedReaderStats } from "./mkv/range-reader.ts"
-import type { ExtractorStats } from "./mkv/subtitle-extractor.ts"
+import type { PacedReaderStats } from "@/lib/player/mkv/range-reader"
+import type { ExtractorStats } from "@/lib/player/mkv/subtitle-extractor"
 
 import { DIRECT_PLAY_RETRIES, type DirectPlayFailureCause, type DirectPlayFailureKind } from "./direct-play-policy.ts"
 import { formatStartupTiming, type StartupTiming } from "./direct-play-startup.ts"

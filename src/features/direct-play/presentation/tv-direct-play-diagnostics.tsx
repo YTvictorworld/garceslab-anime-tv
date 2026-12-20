@@ -1,5 +1,5 @@
 import { tvSize } from "@/components/tv/tv-scale"
-import { directPlayDiagnostics, summarizeDiagnostics } from "@/lib/player/direct-play-diagnostics"
+import { directPlayDiagnostics, summarizeDiagnostics } from "../domain/direct-play-diagnostics"
 import * as React from "react"
 import { Text, View } from "react-native"
 

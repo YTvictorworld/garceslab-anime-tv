@@ -24,11 +24,14 @@ a feature has moved, new code follows the current layout of the area it touches.
 | T-07 | TV updates: the update banner and See what's new (`presentation/`, the banner in `presentation/public.ts`), the data hooks and port (`application/`), the server requests (`infrastructure/`), the rules for the banner and the change list (`domain/`), and its provider | `src/features/tv-updates`, `src/composition/providers/tv-updates-provider.tsx` ([tv-updates.md](../features/tv-updates.md#code)) |
 | T-07 | Profiles: "Who's watching?", the profile editor and the nav bar's switcher (`presentation/`, the switcher in `presentation/public.ts`), switching profile and the port (`application/`), the profile requests and queries (`infrastructure/`), the types, avatar URL and edit rules (`domain/`), and its provider, which also connects the player | `src/features/profiles`, `src/composition/providers/profiles-provider.tsx` ([profiles.md](../features/profiles.md#code-and-tests)) |
 | T-07 | Seasons: the seasons row of the anime page (`presentation/`, exported by `presentation/public.ts`), its data hook and port (`application/`), the server request (`infrastructure/`), the grouping and order rules (`domain/`), and its provider | `src/features/seasons`, `src/composition/providers/seasons-provider.tsx` ([seasons.md](../features/seasons.md#code-and-tests)) |
+| T-08 | The player: its rules (`domain/`), opening the player, saving progress, marking watched and its preferences (`application/`), its server events, server hooks and completion saves (`infrastructure/`), the screen, TV controls and panels (`presentation/`), and its provider; the route only imports the screen | `src/features/player`, `src/composition/providers/player-provider.tsx` ([player-code.md](../features/player-code.md)) |
+| T-08 | Direct play: its retry, start-up and diagnostics rules (`domain/`) and the diagnostics panel (`presentation/`) | `src/features/direct-play` ([player-code.md](../features/player-code.md#the-direct-play-feature)) |
 
 Still outside the episode tags feature, on purpose:
 
 - **Up next, the Skip filler and recaps setting and the chapter names** belong to the player
-  (`src/lib/player`, `src/components/tv`); they use the feature through its root. Pure files
+  (`src/features/player`, and `src/lib/player` for what is still there); they use the feature
+  through its root. Pure files
   that `node --test` loads directly (`next-episode-availability.ts`) import its `contracts/`
   by relative path, since node can't resolve `@/` or load the root's React components.
 

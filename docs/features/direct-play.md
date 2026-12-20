@@ -179,9 +179,14 @@ contains the link.
 
 ## Code and tests
 
-`src/lib/player/direct-play-*.ts` (`direct-play-readers.ts`: the header and subtitle readers;
-`direct-play-startup.ts`: the startup timings; `direct-play-first-subtitles.ts`: the first lines
-before play), `src/lib/player/mkv/`, the web player's start hold
+The direct play feature, `src/features/direct-play/` (refactor step T-08): its rules in
+`domain/` (`direct-play-policy.ts`: retries and failure causes; `direct-play-startup.ts`: the
+startup timings; `direct-play-diagnostics.ts`: what the diagnostics panel shows) and the panel
+itself in `presentation/` (`tv-direct-play-diagnostics.tsx`, which the player places). The rest
+is still in `src/lib/player/` (see the [player code map](player-code.md)):
+`direct-play-*.ts` (`direct-play-session.ts`: the session; `direct-play-readers.ts`: the header and
+subtitle readers; `direct-play-first-subtitles.ts`: the first lines before play),
+`src/lib/player/mkv/`, the web player's start hold
 (`modules/expo-mpv-player/src/web/start-hold.ts`). Tests:
 `tests/direct-play-*.test.ts` (`direct-play-startup.test.ts`: the startup plan, with a CDN of
 fixed latency; `direct-play-startup-timing.test.ts`: the timing lines;

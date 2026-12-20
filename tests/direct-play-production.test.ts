@@ -7,7 +7,7 @@ import {
     SUBTITLES_NOTICE,
     VIDEO_FAILED_MESSAGE,
     viewerSessionEndedAction,
-} from "../src/lib/player/direct-play-policy.ts"
+} from "../src/features/direct-play/domain/direct-play-policy.ts"
 import { errorCode, lanesFullMessage, profileErrorMessage } from "../src/lib/profile/profile-errors.ts"
 
 test("direct play is the default on webOS only, and can be turned off", () => {

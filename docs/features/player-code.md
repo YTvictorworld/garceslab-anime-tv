@@ -85,6 +85,18 @@ page's episode actions, which `src/composition/providers/player-provider.tsx` co
 `src/composition/providers/player-provider.tsx` puts `playerApi` in the feature's context; the
 app mounts it in `app/_layout.tsx`.
 
+## The direct play feature
+
+Direct play (webOS plays a debrid stream straight from its URL and reads the MKV's subtitles
+itself) is its own feature, `src/features/direct-play/`, used through `@/features/direct-play`:
+
+| Folder | What is there |
+|---|---|
+| `domain/` | `direct-play-policy.ts` (retries, failure causes, the viewer session's end), `direct-play-startup.ts` (start-up timings), `direct-play-diagnostics.ts` (what the diagnostics panel and the log summary say) |
+| `presentation/` | `tv-direct-play-diagnostics.tsx`, the panel the Info key opens, exported by `public.ts` for the player |
+
+It doesn't import the player, so the player screen can import it without a cycle.
+
 ## Imports from outside into the feature
 
 Code outside the feature imports `@/features/player`. A few files in `src/lib/` that the player
@@ -100,11 +112,28 @@ into a feature.
 
 ## Still in `src/lib/player`
 
-The rest of the player is still in `src/lib/player/` and moves in the next steps of T-08.
-`session-state.ts` is the playback and stream session state (what plays, whether the player is
-open, how a stream start is going): the player's events write it, and the player, the stream
-start and the Profile tab read it. It stays outside the feature because it is built from the
-server's generated types and most of it belongs to the stream start (refactor step T-09).
-`subtitle-search.ts` (the phone's online subtitle search) asks two outside services, so it isn't a
-pure rule. `next-episode-availability.ts` stays there with its relative import of the episode
-tags feature's `contracts/` (node can't load another feature's root).
+The rest is still in `src/lib/player/`, and moves in the next steps:
+
+- **Direct play's session and readers** (`direct-play-session.ts`, `direct-play-readers.ts`,
+  `direct-play-first-subtitles.ts`, `direct-play-mode.ts`, `direct-play-starts.ts`), **the
+  server's direct stream** (`direct-stream*.ts`, `kept-direct-stream.ts`), **the webOS playback
+  plan** (`web-playback-plan*.ts`) and **the MKV reader** (`mkv/`, which only direct play uses):
+  they call the player (its preferences, its source type) and the player calls them, both ways,
+  so moving them into `features/direct-play` needs ports in both directions first. The MKV
+  reader goes with them rather than into the player's `infrastructure/`, so it moves once.
+- **Where a source comes from** (`local-file-source.ts`, `server-local-source.ts`,
+  `source-resolver.ts`, `playback-coordinator.ts`, `online-proxy`'s callers), `external-players.ts`,
+  `player-prefs-remote.ts` and `types.ts` (the playback source type, built from the server's
+  generated types: it needs translating into the feature's own types before it can move).
+- **The stream start's parts** (`stream-start.ts`, `stream-start-steps.ts`) go with the stream
+  start feature (refactor step T-09).
+- **The session state** (`session-state.ts`: what plays, whether the player is open, how a
+  stream start is going): the player's events write it, and the player, the stream start and
+  the Profile tab read it. It is built from the server's generated types and most of it belongs
+  to the stream start (T-09).
+- **The phone's online subtitle search** (`subtitle-search.ts`) asks two outside services, so it
+  isn't a pure rule; it needs a port.
+- **Which episode comes next** (`next-episode-availability.ts`) stays with its relative import of
+  the episode tags feature's `contracts/` (node can't load another feature's root).
+- **The resume position of each episode** (`domain/resume-position.ts` keeps the same functions)
+  waits for the server route that gives each episode's own position.

@@ -32,7 +32,7 @@ import { TVPlayerControls } from "./tv-player-controls"
 import { TVPlayerDialog } from "./tv-player-dialog"
 import { TVPlayerPanel } from "./tv-player-panel"
 import { TVUpNextAiringNote, TVUpNextCard } from "./tv-up-next-card"
-import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/components/tv/tv-direct-play-diagnostics"
+import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/features/direct-play"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
 import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, takeStartFailure } from "@/lib/player/stream-start"
 import {
@@ -43,7 +43,7 @@ import {
     VIEWER_SESSION_ENDED_EVENT,
     type ViewerSessionEnded,
     viewerSessionEndedAction,
-} from "@/lib/player/direct-play-policy"
+} from "@/features/direct-play"
 import { getEpisodeSpoilerState, getSpoilerSafeAnimeImage } from "@/lib/anime-spoilers"
 import { playPlayerExit } from "./tv-player-exit"
 import { tvSize } from "@/components/tv/tv-scale"
