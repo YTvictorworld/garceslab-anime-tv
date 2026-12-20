@@ -20,7 +20,9 @@
   *Continue watching* order when it sets one; otherwise **most recently watched first**, so the
   show you were just watching is the first card, however old it is (before, the default was the
   newest air date first, which pushed a show from 2004 to the end of the row, off-screen).
-  Shows you haven't watched on this server yet come last.
+  Shows you haven't watched on this server yet come last, and shows watched at the same time go
+  A to Z by title (both used to come out Z to A). Until the watch history has loaded, the row
+  keeps the server's order instead of sorting by title first and then again.
 
 ## Anime page
 

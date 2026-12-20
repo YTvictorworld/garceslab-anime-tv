@@ -12,4 +12,7 @@ Files: `src/lib/theme-settings.ts`, `src/lib/continue-watching-order.ts`, `src/h
 - **The list itself** (new `src/lib/continue-watching-order.ts`): one card per show, the order
   and the adult filter moved out of `use-anime-library-collection.ts` into a pure module (with
   the sort that was in `src/lib/utils/filtering.ts`), unchanged otherwise, so it can be tested.
+- **Ties** (`continue-watching-order.ts`): in the default order, shows watched at the same time and
+  shows never watched go A to Z by title (they came out Z to A), never watched last; before the
+  watch history loads, the server's order is kept.
 - Tests in `tests/continue-watching-order.test.ts`; doc in `docs/features/home-and-schedule.md`.

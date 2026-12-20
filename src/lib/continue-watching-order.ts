@@ -62,6 +62,7 @@ export function sortContinueWatchingEpisodes(
     watchHistory: Continuity_WatchHistory | null | undefined,
 ) {
     if (!entries) return []
+    if (sorting === "LAST_WATCHED_DESC") return sortByLastWatchedDesc(entries, watchHistory)
     let arr = sortBy([...entries], episode => episode.displayTitle)
     const entryOf = (episode: Anime_Episode) => libraryEntries?.find(item => item.mediaId === episode.baseAnime?.id)
     const lastWatched = (episode: Anime_Episode, fallback: string) => episode.baseAnime?.id
@@ -94,9 +95,38 @@ export function sortContinueWatchingEpisodes(
     if (sorting === "START_DATE_DESC") arr = sortBy(arr, episode => entryOf(episode)?.listData?.startedAt || FAR_PAST).reverse()
 
     if (sorting === "LAST_WATCHED") arr = sortBy(arr, episode => lastWatched(episode, FAR_FUTURE))
-    if (sorting === "LAST_WATCHED_DESC") arr = sortBy(arr, episode => lastWatched(episode, FAR_PAST)).reverse()
 
     return arr
+}
+
+function showTitle(episode: Anime_Episode): string {
+    const title = episode.baseAnime?.title
+    return (title?.userPreferred || title?.romaji || title?.english || episode.displayTitle || "").toLowerCase()
+}
+
+/**
+ * Most recently watched first (the default order). Shows watched at the same time, or never
+ * watched on this server, go A→Z by title, and the never watched ones come last. Until the watch
+ * history has loaded, the server's order is kept as it is, so the row doesn't reorder twice.
+ */
+function sortByLastWatchedDesc(entries: Anime_Episode[], watchHistory: Continuity_WatchHistory | null | undefined): Anime_Episode[] {
+    if (!watchHistory) return [...entries]
+    const lastWatched = (episode: Anime_Episode) => {
+        const id = episode.baseAnime?.id
+        return (id ? watchHistory[id]?.timeUpdated : undefined) || null
+    }
+    return entries
+        .map((episode, index) => ({ episode, index, watched: lastWatched(episode), title: showTitle(episode) }))
+        .sort((left, right) => {
+            if (left.watched !== right.watched) {
+                if (left.watched === null) return 1
+                if (right.watched === null) return -1
+                return left.watched < right.watched ? 1 : -1
+            }
+            if (left.title !== right.title) return left.title < right.title ? -1 : 1
+            return left.index - right.index
+        })
+        .map(entry => entry.episode)
 }
 
 export type ContinueWatchingInput = {

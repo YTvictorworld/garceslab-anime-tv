@@ -105,9 +105,29 @@ test("one card per show, a local file winning over a stream", () => {
     assert.equal(list[0].sourceView, "library")
 })
 
-test("the sort keeps lodash's rules: missing values last, ties in title order", () => {
+test("the other orders keep lodash's rules: missing values last, then ascending", () => {
     const episodes = [episodeOf(SHOWS[4]), episodeOf(SHOWS[5])]
     episodes[0] = { ...episodes[0], episodeMetadata: {} } as unknown as Anime_Episode
     assert.deepEqual(sortContinueWatchingEpisodes(episodes, "AIRDATE", [], {}).map(e => e.baseAnime?.id), [269, 5])
     assert.deepEqual(sortContinueWatchingEpisodes(episodes, "EPISODE_NUMBER", [], {}).map(e => e.episodeNumber), [6, 30])
+})
+
+test("most recently watched first: ties and never watched shows go A to Z by title, never watched last", () => {
+    const show = (id: number, title: string, lastWatched?: string): Show => ({ id, title, episode: 1, airDate: "2026-01-01", lastWatched })
+    const shows = [
+        show(10, "Zom 100"),
+        show(11, "Kaiju No. 8", "2026-12-18T10:00:00Z"),
+        show(12, "Akira"),
+        show(13, "Mushishi", "2026-12-18T10:00:00Z"),
+        show(14, "Blue Lock", "2026-12-19T09:00:00Z"),
+        show(15, "Haikyu"),
+    ]
+    const ids = (history: Continuity_WatchHistory | null | undefined) =>
+        sortContinueWatchingEpisodes(shows.map(episodeOf), "LAST_WATCHED_DESC", [], history).map(e => e.baseAnime?.id)
+    // Blue Lock last watched; Kaiju and Mushishi at the same time (A to Z); then the never watched ones A to Z.
+    assert.deepEqual(ids(historyOf(shows)), [14, 11, 13, 12, 15, 10])
+    // A loaded but empty history: everything is a tie, A to Z (it used to come out Z to A).
+    assert.deepEqual(ids({}), [12, 14, 15, 11, 13, 10])
+    // Before the history has loaded: the server's order, unchanged, so the row doesn't reorder twice.
+    assert.deepEqual(ids(undefined), [10, 11, 12, 13, 14, 15])
 })
