@@ -67,6 +67,9 @@ the server's words (server issue #151):
 - **Any other error** (`DEBRID_ERROR`, `INVALID_TORRENT`, …): the server's text, with **Retry**
   only when the server says it can work.
 
+This is the TV's file chooser. On the TV the file list's error is not shown as a toast as well;
+the phone's picker sheet doesn't show these messages, so it keeps the error toast.
+
 ## What still reads torrent streaming data
 
 - **"Include in library"** of the torrent streaming settings still decides whether *Continue
