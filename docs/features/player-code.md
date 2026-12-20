@@ -95,9 +95,16 @@ itself) is its own feature, `src/features/direct-play/`, used through `@/feature
 | Folder | What is there |
 |---|---|
 | `domain/` | `direct-play-policy.ts` (retries, failure causes, the viewer session's end), `direct-play-startup.ts` (start-up timings), `direct-play-diagnostics.ts` (what the diagnostics panel and the log summary say), `direct-play-readers.ts` (the header and subtitle readers: the startup reader and the paced reader behind the first-frame gate), `mkv/` (the MKV reader: header, Cues, subtitle blocks, attachments, Range reads; `mkv-types.ts` holds its own copies of the server's MKV metadata and the player's subtitle line), `direct-play-source.ts` (what the session reads of the episode it plays) |
+| `application/` | `ports.ts`: what the player's webOS playback plan uses from direct play (`DirectPlayPorts`: the session hook and the error handler) and what direct play needs from the player (`DirectPlayDependencies`: its preferences when a session starts); `ports-context.ts`: the feature's context, read with `useDirectPlayPorts` (exported by `contracts/hooks.ts`) |
+| `infrastructure/` | `direct-play-session.ts`: the session (reads the header, hands the player streamed subtitle tracks, reads the first lines before play, opens the paced reads at the first frame, records the diagnostics), the port's implementation (`createDirectPlayPorts`) |
 | `presentation/` | `tv-direct-play-diagnostics.tsx`, the panel the Info key opens, exported by `public.ts` for the player |
 
-It doesn't import the player, so the player screen can import it without a cycle.
+It doesn't import the player, so the player screen can import it without a cycle: the player's
+preferences reach the session through `DirectPlayDependencies`, which
+`src/composition/providers/direct-play-provider.tsx` fills with `getPlayerPreferences` (mounted
+in `app/_layout.tsx`, inside the player's provider). The playback plan (`src/lib/player/web-playback-plan.web.ts`)
+calls `useDirectPlayPorts().useDirectPlaySession(...)` where it called the session's hook
+before, and passes `directPlayErrorMessage` from the same object.
 
 ## The video player's contract (`src/platform/player`)
 
@@ -119,7 +126,7 @@ screen itself uses import the feature's `contracts/index.ts` (the rules) or `con
 (the hooks and preferences) by relative path instead, because importing the root, which also
 exports the screen, would close an import cycle (madge, and the webOS build, which picks the
 `.web.ts` files madge can't see): `src/lib/player/index.ts`, `kept-direct-stream.ts`,
-`playback-coordinator.ts`, `direct-play-session.ts`, `web-playback-plan.web.ts`,
+`playback-coordinator.ts`, `web-playback-plan.web.ts`,
 and `src/lib/use-app-time-zone.ts`. (The stream start's controller no longer needs it: it opens the
 kept stream through its port, which the composition fills with the player's hook.) The same exception the
 refactor plan allows for `next-episode-availability.ts`; they switch to the root when they move
@@ -129,11 +136,11 @@ into a feature.
 
 The rest is still in `src/lib/player/`, and moves in the next steps:
 
-- **Direct play's session** (`direct-play-session.ts`,
-  `direct-play-first-subtitles.ts`, `direct-play-mode.ts`, `direct-play-starts.ts`), **the
+- **Direct play's first-subtitles plan, mode and starts** (`direct-play-first-subtitles.ts`,
+  `direct-play-mode.ts`, `direct-play-starts.ts`), **the
   server's direct stream** (`direct-stream*.ts`, `kept-direct-stream.ts`) and **the webOS playback
-  plan** (`web-playback-plan*.ts`). The MKV reader and the readers moved in T-08 (f)'s last part
-  (above):
+  plan** (`web-playback-plan*.ts`). The MKV reader, the readers and the session moved in
+  T-08 (f)'s last part (above); the rest is left for these reasons:
   they call the player (its preferences, its source type) and the player calls them, both ways,
   so moving them into `features/direct-play` needs ports in both directions first.
   Checked again in T-08's last part and left for now, because none of it can move on its own

@@ -22,7 +22,7 @@ import { describeTVAudioTrack } from "@/lib/webos/tv-audio"
 import type { MpvChapter, MpvExternalSubtitle, MpvSourceAudioTrack } from "@/platform/player"
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
-import { directPlayErrorMessage, useDirectPlaySession } from "./direct-play-session"
+import { useDirectPlayPorts } from "@/features/direct-play"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
 import { proxiedUrl } from "../../features/player/contracts/index.ts"
@@ -324,8 +324,10 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
     const { data: watchHistory } = useGetContinuityWatchHistory()
     const episodePositions = useEpisodePositions(source?.mediaId)
     const directStream = useDirectStreamSession(source)
+    // Direct play's session, through its port (filled by src/composition/providers/direct-play-provider.tsx).
+    const directPlayPorts = useDirectPlayPorts()
     // Direct-play streams from Continue watching carry no position: the watch history has it.
-    const directPlay = useDirectPlaySession(source, directPlayStartSec(
+    const directPlay = directPlayPorts.useDirectPlaySession(source, directPlayStartSec(
         source?.resumePositionSec,
         source?.directPlay ? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE, episodePositions) : null,
     ))
@@ -395,7 +397,7 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         if (source.directPlay) {
             // Direct-play test: wait for the file's header (tracks, Cues), then play the link as it is.
             if (!directPlay) return undefined
-            return { ...directPlay.plan, onPlaybackError: directPlayErrorMessage }
+            return { ...directPlay.plan, onPlaybackError: directPlayPorts.directPlayErrorMessage }
         }
         if (source.directStreamPlaybackId) {
             // Wait for the session, or the server would never hear the player loaded.
@@ -445,5 +447,5 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         }
         if (!current) return undefined
         return { ...current.plan, onPlaybackError }
-    }, [current, directPlay, directStream, library, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
+    }, [current, directPlay, directPlayPorts, directStream, library, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
 }

@@ -23,19 +23,18 @@ import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
 import { canUseRelayRanges, createRelayRangeReader } from "@/lib/webos/luna-range"
 import React from "react"
-import { describeStreamCodecs, directStreamChapters } from "./direct-stream"
-import { describeRanges, directPlayDiagnostics, summarizeDiagnostics } from "@/features/direct-play"
-import { createStartupTiming, type FirstSubtitlesTiming, markStartup, type StartupMark, startupLogLine, startupSettled } from "@/features/direct-play"
-import { attachmentsBytes, FIRST_SUBTITLES_CAP_MS, FIRST_WINDOW_SEC, planFirstSubtitles, readFirstSubtitles, windowCues } from "./direct-play-first-subtitles"
-import { getPlayerPreferences } from "../../features/player/contracts/hooks"
-import { DIRECT_PLAY_LOUD } from "./direct-play-mode"
-import { createDirectPlayReaders } from "@/features/direct-play"
-import { type DirectPlayFailureKind, mediaErrorCause, readFailureCause } from "@/features/direct-play"
-import { isFontAttachment, isTextSubtitle, type MkvIndex, MkvError, readAttachedFiles, readMkvIndex, type RangeReader, toMkvMetadata } from "@/features/direct-play"
-import { createFetchRangeReader, isFatalRangeError, RangeFetchError, type ReaderEvent } from "@/features/direct-play"
-import { createSubtitleExtractor, type SubtitleExtractor } from "@/features/direct-play"
-import type { DirectPlaySource } from "@/features/direct-play"
-import type { WebPlaybackPlan } from "./types"
+import { describeStreamCodecs, directStreamChapters } from "@/lib/player/direct-stream"
+import { describeRanges, directPlayDiagnostics, summarizeDiagnostics } from "../domain/direct-play-diagnostics"
+import { createStartupTiming, type FirstSubtitlesTiming, markStartup, type StartupMark, startupLogLine, startupSettled } from "../domain/direct-play-startup"
+import { attachmentsBytes, FIRST_SUBTITLES_CAP_MS, FIRST_WINDOW_SEC, planFirstSubtitles, readFirstSubtitles, windowCues } from "@/lib/player/direct-play-first-subtitles"
+import { DIRECT_PLAY_LOUD } from "@/lib/player/direct-play-mode"
+import { createDirectPlayReaders } from "../domain/direct-play-readers"
+import { type DirectPlayFailureKind, mediaErrorCause, readFailureCause } from "../domain/direct-play-policy"
+import { isFontAttachment, isTextSubtitle, type MkvIndex, MkvError, readAttachedFiles, readMkvIndex, type RangeReader, toMkvMetadata } from "../domain/mkv/mkv-demux"
+import { createFetchRangeReader, isFatalRangeError, RangeFetchError, type ReaderEvent } from "../domain/mkv/range-reader"
+import { createSubtitleExtractor, type SubtitleExtractor } from "../domain/mkv/subtitle-extractor"
+import type { DirectPlaySource } from "../domain/direct-play-source"
+import type { DirectPlayDependencies, DirectPlayPlan, DirectPlayPorts, DirectPlaySession } from "../application/ports"
 
 const log = logger("direct-play")
 
@@ -59,11 +58,6 @@ const MIN_GAP_MS = Number(process.env.EXPO_PUBLIC_DIRECT_PLAY_MIN_GAP_MS) || 100
 const RELAY_CALL_BYTES = 1024 * 1024
 const SUMMARY_INTERVAL_MS = 60_000
 const POLL_MS = 1000
-
-export type DirectPlayPlan = Pick<WebPlaybackPlan,
-    "externalSubtitles" | "streamedSubtitles" | "onMediaEvent" | "subtitleFontData" | "audioTracks" | "chapters" | "mediaInfoSummary" | "startHold" | "startPosition">
-
-type Session = { id: string; plan: DirectPlayPlan; dispose: () => void }
 
 function describeError(error: unknown): string {
     if (error instanceof RangeFetchError) {
@@ -370,7 +364,7 @@ function logSummary(reason: string) {
  * Starts the direct-play session for `source`: resolves the plan once the
  * header is read (or failed, then without the file's subtitles).
  */
-async function startSession(source: DirectPlaySource, startSec: number, isCurrent: () => boolean): Promise<Session> {
+async function startSession(source: DirectPlaySource, startSec: number, isCurrent: () => boolean, deps: DirectPlayDependencies): Promise<DirectPlaySession> {
     directPlayDiagnostics.reset(source.id)
     if (source.directRetryAttempt) directPlayDiagnostics.update({ directRetries: source.directRetryAttempt })
     log.info("Direct play: reading the file's header", { sourceId: source.id, mediaId: source.mediaId, episodeNumber: source.episodeNumber })
@@ -564,7 +558,7 @@ async function startSession(source: DirectPlaySource, startSec: number, isCurren
 
     // The shown track's first lines (and small font sets) are read now, while the <video> loads,
     // and play() waits for them, at most FIRST_SUBTITLES_CAP_MS after the video could start (issue #58).
-    const prefs = getPlayerPreferences()
+    const prefs = deps.getPlayerPreferences()
     const firstPlan = planFirstSubtitles({
         tracks: store.streamed.tracks,
         prefs,
@@ -659,8 +653,8 @@ async function startSession(source: DirectPlaySource, startSec: number, isCurren
  * The direct-play plan for a `directPlay` source, or null while its header
  * is read (and for other sources).
  */
-export function useDirectPlaySession(source: DirectPlaySource | null, startSec = 0): Session | null {
-    const [session, setSession] = React.useState<Session | null>(null)
+function useDirectPlaySession(source: DirectPlaySource | null, startSec: number, deps: DirectPlayDependencies): DirectPlaySession | null {
+    const [session, setSession] = React.useState<DirectPlaySession | null>(null)
     const latest = React.useRef(source)
     latest.current = source
     // Read when the session starts; a resume point known later is the player's seek, as before.
@@ -675,8 +669,8 @@ export function useDirectPlaySession(source: DirectPlaySource | null, startSec =
             return
         }
         let active = true
-        let started: Session | null = null
-        void startSession(current, latestStart.current, () => active).then((created) => {
+        let started: DirectPlaySession | null = null
+        void startSession(current, latestStart.current, () => active, deps).then((created) => {
             if (!active) {
                 created.dispose()
                 return
@@ -717,4 +711,17 @@ export function directPlayErrorMessage(error: { message: string; code?: number; 
 function currentVideoTime(): number {
     const video = typeof document !== "undefined" ? document.querySelector("video") : null
     return video && Number.isFinite(video.currentTime) ? video.currentTime : 0
+}
+
+/**
+ * Direct play's port, implemented here: the session hook and the error
+ * handler, with what the session reads from the player (`deps`, filled by
+ * src/composition/providers/direct-play-provider.tsx). A fixed object, made
+ * once: the session runs exactly as it did when the plan imported it.
+ */
+export function createDirectPlayPorts(deps: DirectPlayDependencies): DirectPlayPorts {
+    return {
+        useDirectPlaySession: (source, startSec = 0) => useDirectPlaySession(source, startSec, deps),
+        directPlayErrorMessage,
+    }
 }

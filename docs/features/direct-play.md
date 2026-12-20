@@ -183,11 +183,12 @@ The direct play feature, `src/features/direct-play/` (refactor step T-08): its r
 `domain/` (`direct-play-policy.ts`: retries and failure causes; `direct-play-startup.ts`: the
 startup timings; `direct-play-diagnostics.ts`: what the diagnostics panel shows;
 `direct-play-readers.ts`: the header and subtitle readers; `mkv/`: the MKV reader, with its own
-copies of the server's MKV metadata and the player's subtitle line in `mkv/mkv-types.ts`) and the panel
+copies of the server's MKV metadata and the player's subtitle line in `mkv/mkv-types.ts`), the
+session in `infrastructure/direct-play-session.ts`, reached through the port in
+`application/ports.ts` (filled by `src/composition/providers/direct-play-provider.tsx`), and the panel
 itself in `presentation/` (`tv-direct-play-diagnostics.tsx`, which the player places). The rest
 is still in `src/lib/player/` (see the [player code map](player-code.md)):
-`direct-play-*.ts` (`direct-play-session.ts`: the session; `direct-play-first-subtitles.ts`: the
-first lines before play), the web player's start hold
+`direct-play-first-subtitles.ts` (the first lines before play), the web player's start hold
 (`modules/expo-mpv-player/src/web/start-hold.ts`). Tests:
 `tests/direct-play-*.test.ts` (`direct-play-startup.test.ts`: the startup plan, with a CDN of
 fixed latency; `direct-play-startup-timing.test.ts`: the timing lines;

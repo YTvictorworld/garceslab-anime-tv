@@ -1,7 +1,7 @@
 # Direct play's rules and diagnostics panel move into their own feature folder (nothing changes for you) (#122)
 
 Date: 2026-12
-Files: `src/features/direct-play/`, `src/lib/player/direct-play-policy.ts`, `src/lib/player/direct-play-startup.ts`, `src/lib/player/direct-play-diagnostics.ts`, `src/components/tv/tv-direct-play-diagnostics.tsx`, `src/lib/player/direct-play-mode.ts`, `src/lib/player/direct-play-session.ts`, `src/features/player/presentation/player-screen.tsx`, `tests/direct-play-*.test.ts`, `src/lib/player/mkv/`, `src/lib/player/direct-play-readers.ts`, `src/lib/player/direct-play-first-subtitles.ts`, `src/lib/webos/luna-range.ts`, `tests/mkv-*.test.ts`, `tests/direct-play-types.test.ts`
+Files: `src/features/direct-play/`, `src/lib/player/direct-play-policy.ts`, `src/lib/player/direct-play-startup.ts`, `src/lib/player/direct-play-diagnostics.ts`, `src/components/tv/tv-direct-play-diagnostics.tsx`, `src/lib/player/direct-play-mode.ts`, `src/lib/player/direct-play-session.ts`, `src/features/player/presentation/player-screen.tsx`, `tests/direct-play-*.test.ts`, `src/lib/player/mkv/`, `src/lib/player/direct-play-readers.ts`, `src/lib/player/direct-play-first-subtitles.ts`, `src/lib/webos/luna-range.ts`, `tests/mkv-*.test.ts`, `tests/direct-play-types.test.ts`, `src/lib/player/web-playback-plan.web.ts`, `src/composition/providers/direct-play-provider.tsx`, `app/_layout.tsx`
 
 ## 2026-12 (direct play feature folder, refactor step T-08 f)
 
@@ -29,3 +29,10 @@ Files: `src/features/direct-play/`, `src/lib/player/direct-play-policy.ts`, `src
   `DirectPlaySource`, the fields of the player's playback source it reads (id, link, anime and
   episode, retry, when the link came). The player's source fits it as it is, so the same object is
   passed (checked by `tests/direct-play-types.test.ts`).
+- **The session** (`src/lib/player/direct-play-session.ts`) moves with `git mv` into
+  `infrastructure/direct-play-session.ts`, unchanged apart from its imports: the player's webOS
+  playback plan reaches it through direct play's port (`application/ports.ts`,
+  `ports-context.ts`, `useDirectPlayPorts`), which `src/composition/providers/direct-play-provider.tsx`
+  fills (mounted in `app/_layout.tsx`); the player's preferences reach it the other way through
+  `DirectPlayDependencies` (read at the same point of the start as before). So direct play never
+  imports the player, and the session no longer imports the player's `contracts/` by relative path.

@@ -47,7 +47,8 @@ src/features/
                           screen, TV remote keys; TV controls and panels; hooks/use-mpv-player.ts:
                           the view bridge)
   direct-play/            direct play: domain/ (retry, start-up and diagnostics rules, readers, mkv/:
-                          the MKV reader), the diagnostics panel
+                          the MKV reader), application/ports.ts (both ways with the player),
+                          infrastructure/direct-play-session.ts (the session), the diagnostics panel
   stream-start/           the stream start (docs/features/stream-start-code.md): domain/ (current start
                           and late answers, step names, file chooser messages, release rules, own
                           types), application/ports.ts (the server), infrastructure/, presentation/
@@ -57,7 +58,7 @@ src/platform/
   player/                 the video player's contract: the only import of expo-mpv-player (T-08 g)
 src/lib/
   player/                 the player's parts still to move: web-playback-plan.web.ts (webOS: direct
-                          play vs transcode, subs, fonts), direct-play-session.ts, session-state.ts,
+                          play vs transcode, subs, fonts), session-state.ts,
                           direct-stream.ts + direct-stream-format.ts (webOS torrent/debrid via the
                           server's direct stream, "nativeplayer": streamed MKV subtitles, ASS packets
                           and PGS images, VideoCore client events)
@@ -85,6 +86,7 @@ tests/*.test.ts           node:test unit tests (pure modules only)
 | Remote keys, Magic Remote pointer, wheel, drag, Back | `src/lib/webos/remote.ts`, `remote-input.ts` |
 | Player keys/shortcuts on TV | `useTVEventHandler` + `handleRemoteShortcut` in `src/features/player/presentation/player-screen.tsx` |
 | What the webOS player plays (codecs, transcode, subs) | `src/lib/player/web-playback-plan.web.ts`, `src/lib/webos/playback-capabilities.ts` |
+| Direct play: first frame, first subtitles, MKV reads | `src/features/direct-play/infrastructure/direct-play-session.ts`, `domain/direct-play-readers.ts`, `domain/mkv/` |
 | Torrent/debrid stream start | `src/features/stream-start/presentation/hooks/use-torrent-stream-controller.ts` (the server through its port, `streamPlaybackType()`) |
 | Stream WS events -> player source | `usePlayerEventListener` in `src/features/player/infrastructure/session.ts` |
 | Subtitle rendering on webOS | `modules/expo-mpv-player/src/web/` (`web-video-player.ts`, `subtitles.ts`, `libass.ts`) |

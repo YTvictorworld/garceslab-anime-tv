@@ -24,6 +24,7 @@ import Toast from "react-native-toast-message"
 import type { BaseToastProps } from "react-native-toast-message"
 import "react-native-reanimated"
 import { useTVFocusLogger } from "@/components/tv/tv-focus"
+import { DirectPlayProvider } from "@/composition/providers/direct-play-provider"
 import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provider"
 import { MyListsProvider } from "@/composition/providers/my-lists-provider"
 import { PlayerProvider } from "@/composition/providers/player-provider"
@@ -155,17 +156,19 @@ export default function RootLayout() {
                                             <TVUpdatesProvider>
                                                 <ProfilesProvider>
                                                     <PlayerProvider>
-                                                        <StreamStartProvider>
-                                                            <WebsocketProvider>
-                                                                <ServerUrlWrapper>
-                                                                    {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                                                    {!isTVDev && <OtaUpdatePrompt />}
-                                                                    {!isTVDev && <AppReleaseUpdatePrompt />}
-                                                                    <Slot />
-                                                                    <PortalHost />
-                                                                </ServerUrlWrapper>
-                                                            </WebsocketProvider>
-                                                        </StreamStartProvider>
+                                                        <DirectPlayProvider>
+                                                            <StreamStartProvider>
+                                                                <WebsocketProvider>
+                                                                    <ServerUrlWrapper>
+                                                                        {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                                                        {!isTVDev && <OtaUpdatePrompt />}
+                                                                        {!isTVDev && <AppReleaseUpdatePrompt />}
+                                                                        <Slot />
+                                                                        <PortalHost />
+                                                                    </ServerUrlWrapper>
+                                                                </WebsocketProvider>
+                                                            </StreamStartProvider>
+                                                        </DirectPlayProvider>
                                                     </PlayerProvider>
                                                 </ProfilesProvider>
                                             </TVUpdatesProvider>
