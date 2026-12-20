@@ -6,12 +6,10 @@ import {
     Anime_NakamaEntryLibraryData,
     Manga_EntryListData,
 } from "@/api/generated/types"
-import { useGetMangaLatestChapterNumbersMap } from "@/api/hooks/manga.hooks"
 import { useAnimeLibraryEntryDataValue, useMediaEntryListDataValue } from "@/atoms/anilist-collection.atoms"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { MediaEntryQuickInfoSheet } from "@/components/features/media/media-entry-quick-info-sheet"
 import { SeaImage } from "@/components/shared/sea-image"
-import { getMangaEntryLatestChapterNumber, useStoredMangaSelectionState } from "@/hooks/use-manga-chapters"
 import { Ionicons } from "@/lib/icons/Ionicons"
 import { animeCardStats, scoreColor } from "@/lib/media-metadata"
 import { cn } from "@/lib/utils"
@@ -101,6 +99,7 @@ function AnimeEntryCardProgressBadge({
     )
 }
 
+/** A manga's list progress (manga reading is parked, so there is no unread chapter count). */
 function MangaEntryCardProgressBadge({
     media,
     listData,
@@ -110,32 +109,8 @@ function MangaEntryCardProgressBadge({
     listData?: Manga_EntryListData
     cardWidth: number
 }) {
-    const { data: latestChapterNumbers } = useGetMangaLatestChapterNumbersMap()
-    const { storedProviders, storedFilters } = useStoredMangaSelectionState()
-
-    const unreadCount = React.useMemo(() => {
-        const latestChapterNumber = getMangaEntryLatestChapterNumber(
-            media.id,
-            latestChapterNumbers,
-            storedProviders,
-            storedFilters,
-        )
-
-        if (!latestChapterNumber) return 0
-
-        return Math.max(0, latestChapterNumber - (listData?.progress ?? 0))
-    }, [latestChapterNumbers, listData?.progress, media.id, storedFilters, storedProviders])
-
-    const topContent = unreadCount > 0 ? (
-        <>
-            <Ionicons name="book-outline" size={10} color="white" />
-            <Text className="text-xs font-semibold text-white/85">{unreadCount}</Text>
-        </>
-    ) : undefined
-
     return (
         <CardProgressBadgeContainer
-            topContent={topContent}
             progress={listData?.progress}
             total={media.chapters}
             cardWidth={cardWidth}

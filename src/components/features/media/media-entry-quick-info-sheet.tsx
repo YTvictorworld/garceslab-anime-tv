@@ -1,6 +1,5 @@
 import { AL_BaseAnime, AL_BaseManga, AL_MediaFormat, AL_MediaStatus } from "@/api/generated/types"
 import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
-import { useGetMangaEntry } from "@/api/hooks/manga.hooks"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { SheetFooter, SheetFooterButton } from "@/components/shared/sheet-footer"
 import { Surface } from "@/components/shared/surface"
@@ -108,9 +107,9 @@ export function MediaEntryQuickInfoSheet<T extends "anime" | "manga">({
 
     const serverStatus = useServerStatus()
     const { data: animeEntry, isLoading: animeEntryLoading } = useGetAnimeEntry(type === "anime" && open ? media.id : undefined)
-    const { data: mangaEntry, isLoading: mangaEntryLoading } = useGetMangaEntry(type === "manga" && open ? media.id : undefined)
-    const entry = type === "anime" ? animeEntry : mangaEntry
-    const entryLoading = (type === "anime" ? animeEntryLoading : mangaEntryLoading) && !entry
+    // Manga is parked (src/parked/manga): a manga shows the media it was given.
+    const entry = type === "anime" ? animeEntry : undefined
+    const entryLoading = type === "anime" && animeEntryLoading && !entry
     const displayMedia = (preferFetchedMedia && entry?.media ? entry.media : media) as T extends "anime" ? AL_BaseAnime : AL_BaseManga
 
     const anime = type === "anime" ? (displayMedia as AL_BaseAnime) : null

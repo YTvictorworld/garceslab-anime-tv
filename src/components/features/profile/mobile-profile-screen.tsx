@@ -10,14 +10,10 @@ import { useIOSScrollRefreshRateWorkaround } from "@/hooks/use-ios-scroll-refres
 import { checkForAppReleaseUpdateManually } from "@/lib/app-release-updates"
 import {
     useActiveAnimeDownloads,
-    useActiveMangaDownloads,
     useAllDownloadedAnime,
-    useAllDownloadedManga,
     useAnimeTotalDownloadSize,
     useFailedAnimeDownloads,
-    useFailedMangaDownloads,
     useIsLocalServer,
-    useMangaDownloadDiskUsage,
 } from "@/lib/downloads"
 import { useIsServerConnected, useManualOfflineMode, useServerConnectionState } from "@/lib/offline"
 import { checkForOtaUpdateManually, getOtaVersionInfo } from "@/lib/ota/updates"
@@ -86,10 +82,6 @@ export function MobileProfileScreen() {
     const activeAnimeDownloads = useActiveAnimeDownloads()
     const failedAnimeDownloads = useFailedAnimeDownloads()
     const totalAnimeSize = useAnimeTotalDownloadSize()
-    const downloadedManga = useAllDownloadedManga()
-    const activeMangaDownloads = useActiveMangaDownloads()
-    const failedMangaDownloads = useFailedMangaDownloads()
-    const totalMangaSize = useMangaDownloadDiskUsage()
 
     const [playerPickerOpen, setPlayerPickerOpen] = React.useState(false)
     const [isClearingImageCache, setIsClearingImageCache] = React.useState(false)
@@ -283,22 +275,6 @@ export function MobileProfileScreen() {
                                 ? <QueueBadges activeCount={activeAnimeDownloads.length} failedCount={failedAnimeDownloads.length} />
                                 : undefined}
                             onPress={() => router.push("/(app)/(media)/anime-downloads" as never)}
-                        />
-                        <RowDivider />
-                        <ProfileMenuItem
-                            icon="book-outline"
-                            label="Manga Downloads"
-                            detail={downloadLabel({
-                                active: activeMangaDownloads.length,
-                                failed: failedMangaDownloads.length,
-                                downloaded: downloadedManga.length,
-                                size: totalMangaSize.formatted,
-                                media: "manga",
-                            })}
-                            accessory={activeMangaDownloads.length > 0 || failedMangaDownloads.length > 0
-                                ? <QueueBadges activeCount={activeMangaDownloads.length} failedCount={failedMangaDownloads.length} />
-                                : undefined}
-                            onPress={() => router.push("/(app)/(media)/manga-downloads" as never)}
                         />
                         <RowDivider />
                         <ProfileMenuItem

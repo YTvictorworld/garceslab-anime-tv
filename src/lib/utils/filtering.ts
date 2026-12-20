@@ -11,10 +11,9 @@ import {
     Continuity_WatchHistory,
     Manga_CollectionEntry,
 } from "@/api/generated/types"
-import { getMangaEntryLatestChapterNumber, MangaEntryFilters } from "@/hooks/use-manga-chapters"
 import { getAnimeUnwatchedCount } from "@/lib/continue-watching-order"
 import { hasMediaTags } from "@/lib/search/tag-filter"
-import type { AnimeCollectionSorting, ContinueWatchingSorting, MangaCollectionSorting } from "@/lib/theme-settings"
+import type { AnimeCollectionSorting, ContinueWatchingSorting } from "@/lib/theme-settings"
 import sortBy from "lodash/sortBy"
 
 export type CollectionSorting =
@@ -83,12 +82,6 @@ export const ANIME_COLLECTION_SORTING_OPTIONS: { label: string; value: AnimeColl
     ...COLLECTION_SORTING_OPTIONS,
 ]
 
-export const MANGA_COLLECTION_SORTING_OPTIONS: { label: string; value: MangaCollectionSorting }[] = [
-    { label: "Most unread chapters", value: "UNREAD_CHAPTERS_DESC" },
-    { label: "Least unread chapters", value: "UNREAD_CHAPTERS" },
-    ...COLLECTION_SORTING_OPTIONS,
-]
-
 export type CollectionParams = {
     sorting: CollectionSorting
     genre: string[] | null
@@ -131,25 +124,6 @@ function getParamValue<T extends any>(value: T | ""): any {
     if (value === null) return undefined
     return value
 }
-
-function getMangaUnreadCount(
-    entry: Manga_CollectionEntry,
-    latestChapterNumbers: Parameters<typeof getMangaEntryLatestChapterNumber>[1],
-    storedProviders: Record<string, string>,
-    storedFilters: Record<string, MangaEntryFilters>,
-) {
-    const latestChapterNumber = getMangaEntryLatestChapterNumber(
-        entry.mediaId,
-        latestChapterNumbers,
-        storedProviders,
-        storedFilters,
-    )
-
-    if (!latestChapterNumber) return 0
-
-    return Math.max(0, latestChapterNumber - (entry.listData?.progress ?? 0))
-}
-
 
 export function filterEntriesByTitle<T extends { media?: AL_BaseAnime | AL_BaseManga }[] | null | undefined>(arr: T, input: string): T {
     // @ts-expect-error
@@ -386,27 +360,6 @@ export function filterAnimeCollectionEntries(
     }
     if (getParamValue(params.sorting) === "LAST_WATCHED_DESC") {
         arr = sortBy(arr, entry => watchHistory?.[entry.mediaId]?.timeUpdated || new Date(1000, 0, 1).toISOString()).reverse()
-    }
-
-    return arr
-}
-
-export function filterMangaCollectionEntries(
-    entries: Manga_CollectionEntry[] | null | undefined,
-    params: CollectionParams,
-    showAdultContent: boolean | undefined,
-    latestChapterNumbers: Parameters<typeof getMangaEntryLatestChapterNumber>[1],
-    storedProviders: Record<string, string>,
-    storedFilters: Record<string, MangaEntryFilters>,
-) {
-    let arr = filterCollectionEntries(entries, params, showAdultContent)
-
-    // unread chapter sorting depends on the selected manga provider and filters
-    if (getParamValue(params.sorting) === "UNREAD_CHAPTERS") {
-        arr = sortBy(arr, entry => getMangaUnreadCount(entry, latestChapterNumbers, storedProviders, storedFilters) || 999999)
-    }
-    if (getParamValue(params.sorting) === "UNREAD_CHAPTERS_DESC") {
-        arr = sortBy(arr, entry => getMangaUnreadCount(entry, latestChapterNumbers, storedProviders, storedFilters)).reverse()
     }
 
     return arr

@@ -30,12 +30,6 @@ export default function TabLayout() {
         },
         {
             show: true,
-            name: "(manga)",
-            displayName: "Manga",
-            icon: "book",
-        },
-        {
-            show: true,
             name: "schedule",
             displayName: "Schedule",
             icon: "calendar",

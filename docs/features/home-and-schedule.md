@@ -115,7 +115,8 @@ implementation (`infrastructure/discover-api.ts`, around the existing hooks of
 `src/components/features/discover/discover-queries.ts`), plugged in by
 `src/composition/providers/discover-provider.tsx`. The route `app/(app)/(tabs)/discover/index.tsx`
 only picks the TV screen or the phone's (`src/components/features/discover/mobile-discover-screen.tsx`,
-not built by CI, which still has the manga shelves parked by T-11 and the phone search route).
+not built by CI; it still shows manga titles from AniList, which open "not available" since manga
+is parked, [`src/parked/manga`](../../src/parked/manga/README.md)).
 
 **Schedule** is its own feature too, `src/features/schedule/`, used through `@/features/schedule`:
 the TV screen (`presentation/tv-schedule-screen.tsx`), the week and day rules with the schedule's

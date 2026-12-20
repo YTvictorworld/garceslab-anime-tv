@@ -127,6 +127,7 @@ streaming**, **manga** and **Nakama**. Each one's state:
 | Feature | State | Skeleton |
 |---|---|---|
 | Nakama (watch together) | Parked: its server hooks (no screen used them) deleted | [`src/parked/nakama`](../../src/parked/nakama/README.md) |
+| Manga | Parked: the phone's Manga tab, manga page, reader and its routes, the manga module's hooks and the unread badge deleted; opening a manga title on the phone shows "not available". The phone still browses manga titles from AniList (lists, Discover, search). The TV never had manga | [`src/parked/manga`](../../src/parked/manga/README.md) |
 
 The Android, iOS, Android TV, tvOS and Samsung Tizen code is **not** parked: it stays as it
 is, but CI doesn't build it. See the [platforms table](../../README.md#platforms).
