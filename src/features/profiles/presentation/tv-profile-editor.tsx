@@ -1,13 +1,12 @@
-import type { Avatar, Profile } from "@/api/generated/types"
-import { avatarImageUrl } from "@/api/hooks/profiles.hooks"
 import { TVConfirmDrawer } from "@/components/tv/tv-confirm-drawer"
 import { TVButton } from "@/components/tv/tv-focus"
-import { AvatarImage, Message, Screen, TVAvatarGrid, TVPinPad, TVTextEntry, useBack } from "@/components/tv/tv-profile-picker"
 import { tvSize } from "@/components/tv/tv-scale"
-import { checkProfileName, deleteProfileQuestion, PROFILE_NAME_MAX_LENGTH, pinActions } from "@/lib/profile/profile-edit"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import * as React from "react"
 import { ActivityIndicator, Text, TVFocusGuideView, View } from "react-native"
+import { type Avatar, avatarImageUrl, type Profile } from "../domain/profile"
+import { checkProfileName, deleteProfileQuestion, PROFILE_NAME_MAX_LENGTH, pinActions } from "../domain/profile-edit"
+import { AvatarImage, Message, Screen, TVAvatarGrid, TVPinPad, TVTextEntry, useBack } from "./tv-profile-picker"
 
 /**
  * Garceslab Anime: "Edit profile" on the TV, opened with the Edit button

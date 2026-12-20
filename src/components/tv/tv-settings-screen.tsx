@@ -7,10 +7,9 @@ import {
     websocketTransportAtom,
 } from "@/api/components/websocket-provider"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { avatarImageUrl } from "@/api/hooks/profiles.hooks"
 import { useProfileSession } from "@/atoms/profile.atoms"
 import { useCurrentUser, useServerStatus, useServerUrl } from "@/atoms/server.atoms"
-import { useProfileSwitch } from "@/lib/profile/use-profile-switch"
+import { avatarImageUrl, useProfileSwitch } from "@/features/profiles"
 import {
     buildDescription,
     lastResultLabel,

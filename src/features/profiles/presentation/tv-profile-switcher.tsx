@@ -1,16 +1,15 @@
-import type { SeaError } from "@/api/client/requests"
-import type { Profile } from "@/api/generated/types"
-import { avatarImageUrl, selectProfile, useGetProfiles } from "@/api/hooks/profiles.hooks"
 import { useServerUrl } from "@/atoms/server.atoms"
 import { TVDrawer } from "@/components/tv/tv-drawer"
 import { useTVFocus } from "@/components/tv/tv-focus"
-import { AvatarImage, TVPinPad } from "@/components/tv/tv-profile-picker"
 import { tvSize } from "@/components/tv/tv-scale"
 import { profileErrorMessage } from "@/lib/profile/profile-errors"
-import { useProfileSwitch } from "@/lib/profile/use-profile-switch"
 import Ionicons from "@expo/vector-icons/Ionicons"
 import * as React from "react"
 import { ActivityIndicator, Animated, Pressable, ScrollView, Text, TVFocusGuideView, View } from "react-native"
+import { useProfilesPorts } from "../application/ports-context"
+import { useProfileSwitch } from "../application/use-profile-switch"
+import { avatarImageUrl, type Profile, type ProfileRequestError } from "../domain/profile"
+import { AvatarImage, TVPinPad } from "./tv-profile-picker"
 
 /**
  * Garceslab Anime: the nav bar's profile switcher, like the web's profile
@@ -20,13 +19,13 @@ import { ActivityIndicator, Animated, Pressable, ScrollView, Text, TVFocusGuideV
  */
 
 function errorText(error: unknown, fallback: string): string {
-    const seaError = error as Partial<SeaError> | null
+    const seaError = error as Partial<ProfileRequestError> | null
     const code = typeof seaError?.error === "string" ? seaError.error : null
     return profileErrorMessage(code, seaError?.retryAfter) ?? fallback
 }
 
 function errorCode(error: unknown): string | null {
-    const code = (error as Partial<SeaError> | null)?.error
+    const code = (error as Partial<ProfileRequestError> | null)?.error
     return typeof code === "string" ? code : null
 }
 
@@ -45,7 +44,8 @@ export function TVProfileSwitcher({ open, onOpenChange, currentProfileId }: Prop
 function SwitcherDrawer({ onOpenChange, currentProfileId }: Omit<Props, "open">) {
     const serverUrl = useServerUrl()
     const { changeProfile, switchProfile } = useProfileSwitch()
-    const profilesQuery = useGetProfiles(!!serverUrl)
+    const { selectProfile, useProfiles } = useProfilesPorts()
+    const profilesQuery = useProfiles(!!serverUrl)
     const profiles = profilesQuery.data ?? []
     const [pinFor, setPinFor] = React.useState<Profile | null>(null)
     const [busyId, setBusyId] = React.useState<number | null>(null)
@@ -70,7 +70,7 @@ function SwitcherDrawer({ onOpenChange, currentProfileId }: Omit<Props, "open">)
         finally {
             setBusyId(null)
         }
-    }, [changeProfile, onOpenChange, serverUrl])
+    }, [changeProfile, onOpenChange, selectProfile, serverUrl])
 
     const choose = React.useCallback((profile: Profile) => {
         if (busyId !== null) return

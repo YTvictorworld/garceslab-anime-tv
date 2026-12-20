@@ -42,7 +42,9 @@ What may import what (checked by ESLint, `npm run lint`):
 
 The providers are `providers/episode-tags-provider.tsx`, `providers/my-lists-provider.tsx`,
 `providers/search-provider.tsx` (which also opens the anime page from a search result),
-`providers/tv-updates-provider.tsx` (which also says whether this build shows update UI) and
+`providers/tv-updates-provider.tsx` (which also says whether this build shows update UI),
+`providers/profiles-provider.tsx` (which also connects the profile screens to the player: ending
+its kept stream and loading the profile's player preferences) and
 `providers/seasons-provider.tsx` (which also hands the seasons row the app's React Query cache,
 where the anime page's Details tab keeps its entry), mounted
 in `app/_layout.tsx` with the app's other providers. Code moves here during the refactor (#60). See the

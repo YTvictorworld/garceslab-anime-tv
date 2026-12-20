@@ -1,11 +1,18 @@
 import { buildSeaQuery, useServerQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { Avatar, Profile, ProfileImportResult, ProfileSession } from "@/api/generated/types"
+import { useGetStatus } from "@/api/hooks/status.hooks"
+import type { ProfilesPorts } from "../application/ports"
 
 /**
  * Garceslab Anime: local profiles ("Who's watching?", "Create your profile").
  * The selector and setup routes work without a profile, so these run before
  * one is selected. Errors are shown by the screens (muteError).
+ *
+ * The profiles feature's ports that talk to the server (profilesApi, at the
+ * end). The server's generated types are assigned to the feature's own
+ * (../domain/profile.ts) there, so a change on the server fails
+ * `npm run typecheck` in this file, the one place to adapt.
  */
 
 export function useGetProfiles(enabled = true) {
@@ -132,9 +139,21 @@ export function importServerAccountList(serverUrl: string | null, id: number) {
     })
 }
 
-/** An avatar's image URL on the server (`/profile-avatars/<file>`, public). */
-export function avatarImageUrl(serverUrl: string | null | undefined, path: string | null | undefined): string | null {
-    if (!serverUrl || !path) return null
-    if (/^https?:\/\//.test(path)) return path
-    return serverUrl.replace(/\/+$/, "") + (path.startsWith("/") ? path : `/${path}`)
+/**
+ * The ports' server part, a fixed object so the screens always call the same
+ * query hooks. The player's two members (ending the kept stream, syncing the
+ * player preferences) are added by src/composition/providers/profiles-provider.tsx.
+ */
+export const profilesApi: Omit<ProfilesPorts, "endKeptStream" | "startPlayerPrefsSync"> = {
+    useProfiles: useGetProfiles,
+    useAvatarCatalog: useGetAvatarCatalog,
+    useServerStatus: useGetStatus,
+    selectProfile,
+    createProfile,
+    logoutProfile,
+    updateProfile,
+    setProfilePin,
+    deleteProfile,
+    importAnilistList,
+    importServerAccountList,
 }

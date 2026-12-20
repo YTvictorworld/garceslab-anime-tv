@@ -1,13 +1,11 @@
-import type { Profile, ProfileSession } from "@/api/generated/types"
-import { logoutProfile } from "@/api/hooks/profiles.hooks"
 import { useServerUrl, useSetServerStatus } from "@/atoms/server.atoms"
-import { endKeptStream } from "@/lib/player/kept-direct-stream"
-import { startProfilePlayerPrefsSync } from "@/lib/player/player-prefs-remote"
 import { endProfileSession, setProfileSession } from "@/lib/profile/profile-session"
 import { switchQueryCacheProfile } from "@/lib/query-persistence"
 import { useQueryClient } from "@tanstack/react-query"
 import { router } from "expo-router"
 import * as React from "react"
+import type { Profile, ProfileSession } from "../domain/profile.ts"
+import { useProfilesPorts } from "./ports-context.ts"
 
 /** A profile opened by the nav bar's switcher, entered by the select-profile route (changeProfile). */
 let pendingEntry: { session: ProfileSession; profile: Profile } | null = null
@@ -29,27 +27,28 @@ export function useProfileSwitch() {
     const queryClient = useQueryClient()
     const setServerStatus = useSetServerStatus()
     const serverUrl = useServerUrl()
+    const { endKeptStream, logoutProfile, startPlayerPrefsSync } = useProfilesPorts()
 
     const enterProfile = React.useCallback((session: ProfileSession, selected: Profile) => {
         const profile = session.profile ?? selected
         setProfileSession({ profileToken: session.profileToken, expiresAt: session.expiresAt, profile })
         switchQueryCacheProfile(queryClient, profile.id)
         // The profile's player preferences replace this TV's (phase 4).
-        startProfilePlayerPrefsSync(serverUrl, profile.id)
+        startPlayerPrefsSync(serverUrl, profile.id)
         // The saved status is the previous profile's (its settings, its user).
         void setServerStatus(null)
         router.replace("/(app)/(tabs)/(library)")
-    }, [queryClient, serverUrl, setServerStatus])
+    }, [queryClient, serverUrl, setServerStatus, startPlayerPrefsSync])
 
     const switchProfile = React.useCallback(() => {
         // A stream the player left belongs to this profile's playback.
-        endKeptStream("terminate")
+        endKeptStream()
         void logoutProfile(serverUrl).catch(() => undefined)
         endProfileSession("switch")
         switchQueryCacheProfile(queryClient, null)
         void setServerStatus(null)
         router.replace("/(out)/select-profile")
-    }, [queryClient, serverUrl, setServerStatus])
+    }, [endKeptStream, logoutProfile, queryClient, serverUrl, setServerStatus])
 
     /**
      * Straight from one profile to another (the nav bar's profile switcher).
@@ -60,10 +59,10 @@ export function useProfileSwitch() {
      * after "Switch profile", instead of staying mounted on an emptied cache.
      */
     const changeProfile = React.useCallback((session: ProfileSession, selected: Profile) => {
-        endKeptStream("terminate")
+        endKeptStream()
         pendingEntry = { session, profile: selected }
         router.replace("/(out)/select-profile")
-    }, [])
+    }, [endKeptStream])
 
     return { enterProfile, switchProfile, changeProfile }
 }

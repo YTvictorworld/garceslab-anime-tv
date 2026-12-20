@@ -66,6 +66,27 @@ which goes back to "Who's watching?". Settings also has **Switch profile**.
 
 ## Code and tests
 
-`src/lib/profile/`, `src/components/tv/tv-profile-*.tsx`, `src/lib/player/player-prefs-sync.ts`.
+The profiles feature, `src/features/profiles/` (refactor step T-07):
+
+- `presentation/`: "Who's watching?" and "Create your profile" (`select-profile-screen.tsx`,
+  the screen of the `app/(out)/select-profile.tsx` route), the picker, PIN pad and avatar grid
+  (`tv-profile-picker.tsx`), *Edit profile* (`tv-profile-editor.tsx`) and the nav bar's
+  switcher (`tv-profile-switcher.tsx`, exported by `presentation/public.ts`).
+- `application/`: entering, leaving and changing profile (`use-profile-switch.ts`, used by
+  Settings through the root) and the port (`ports.ts`), read from the feature's context
+  (`ports-context.ts`).
+- `infrastructure/profiles-api.ts`: the profile requests and the profile list, avatar and
+  status queries, with the same cache keys and options as before.
+- `domain/`: the feature's own types and the avatar URL (`profile.ts`), and the name and PIN
+  rules of *Edit profile* (`profile-edit.ts`).
+- `src/composition/providers/profiles-provider.tsx` plugs it into the server and into the
+  player (ending the kept stream, loading the profile's player preferences).
+
+Still in `src/lib/profile/`, on purpose: the session itself (`profile-session.ts`) and the
+profile error messages (`profile-errors.ts`), which the API client uses for every request (a
+feature can't be imported by `src/api` without an import cycle), and the Profile tab's labels
+(`profile-info.ts`, moves with Settings in T-10). `src/lib/player/player-prefs-sync.ts` is the
+player's.
+
 Tests: `tests/profile-session.test.ts`, `tests/profile-edit.test.ts`,
-`tests/player-prefs-sync.test.ts`.
+`tests/profiles-feature.test.ts`, `tests/player-prefs-sync.test.ts`.

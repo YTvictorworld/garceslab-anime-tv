@@ -1,5 +1,3 @@
-import type { Avatar, Profile } from "@/api/generated/types"
-import { avatarImageUrl } from "@/api/hooks/profiles.hooks"
 import { TVButton, useTVFocus } from "@/components/tv/tv-focus"
 import { tvKeyAction } from "@/components/tv/tv-native"
 import { TVOnScreenKeyboard } from "@/components/tv/tv-on-screen-keyboard"
@@ -10,6 +8,7 @@ import Ionicons from "@expo/vector-icons/Ionicons"
 import { Image } from "expo-image"
 import * as React from "react"
 import { ActivityIndicator, Animated, BackHandler, Pressable, ScrollView, Text, TVFocusGuideView, useTVEventHandler, View } from "react-native"
+import { type Avatar, avatarImageUrl, type Profile } from "../domain/profile"
 
 /**
  * Garceslab Anime: "Who's watching?", the PIN pad and "Create your profile",

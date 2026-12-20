@@ -26,6 +26,7 @@ import "react-native-reanimated"
 import { useTVFocusLogger } from "@/components/tv/tv-focus"
 import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provider"
 import { MyListsProvider } from "@/composition/providers/my-lists-provider"
+import { ProfilesProvider } from "@/composition/providers/profiles-provider"
 import { SearchProvider } from "@/composition/providers/search-provider"
 import { SeasonsProvider } from "@/composition/providers/seasons-provider"
 import { TVUpdatesProvider } from "@/composition/providers/tv-updates-provider"
@@ -150,15 +151,17 @@ export default function RootLayout() {
                                     <SearchProvider>
                                         <SeasonsProvider>
                                             <TVUpdatesProvider>
-                                                <WebsocketProvider>
-                                                    <ServerUrlWrapper>
-                                                        {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                                        {!isTVDev && <OtaUpdatePrompt />}
-                                                        {!isTVDev && <AppReleaseUpdatePrompt />}
-                                                        <Slot />
-                                                        <PortalHost />
-                                                    </ServerUrlWrapper>
-                                                </WebsocketProvider>
+                                                <ProfilesProvider>
+                                                    <WebsocketProvider>
+                                                        <ServerUrlWrapper>
+                                                            {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                                            {!isTVDev && <OtaUpdatePrompt />}
+                                                            {!isTVDev && <AppReleaseUpdatePrompt />}
+                                                            <Slot />
+                                                            <PortalHost />
+                                                        </ServerUrlWrapper>
+                                                    </WebsocketProvider>
+                                                </ProfilesProvider>
                                             </TVUpdatesProvider>
                                         </SeasonsProvider>
                                     </SearchProvider>

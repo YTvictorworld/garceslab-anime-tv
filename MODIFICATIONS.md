@@ -109,6 +109,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### profiles
 
+- 2026-12 · [The profile screens move into their own feature folder (nothing changes for you) (#122)](modifications/profiles/2026-12-profiles-feature-folder.md)
 - 2026-11 · [Favourite button on the anime page and favourites in My Lists (profiles, phase 3)](modifications/profiles/2026-11-profiles-phase-3-favourites.md)
 - 2026-11 · [Player preferences per profile, avatars and app texts (profiles, phase 4)](modifications/profiles/2026-11-profiles-phase-4-polish.md)
 - 2026-11 · [Profiles on the TV: "Who's watching?", PIN, creating, editing and switching profiles (profiles, phase 1)](modifications/profiles/2026-11-profiles-phase-1-whos-watching.md)

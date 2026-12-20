@@ -21,6 +21,6 @@ src/features/<name>/
   putting it in the feature's context (see [src/composition](../composition/README.md)).
 
 Features move here one by one during the refactor (#60); the first were `episode-tags`, `search`,
-the start of `my-lists`, `tv-updates` and `seasons`. See the
+the start of `my-lists`, `tv-updates`, `seasons` and `profiles`. See the
 [architecture overview](../../docs/architecture/overview.md) and the
 [folder rules](../../docs/architecture/folder-rules.md) that ESLint checks.
