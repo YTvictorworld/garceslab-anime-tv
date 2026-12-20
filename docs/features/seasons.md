@@ -56,6 +56,10 @@ anonymously by the server and cached in its memory) lists one entry's relations.
 5. an OVA or movie whose only link is **PARENT** walks from its parent, so its row shows the
    seasons too.
 
+Entries the anime page's Details tab already loaded are not asked again, and every missing entry
+is asked once: before #118 one entry's request was cancelled and sent again when the Details tab
+already had the open entry.
+
 Only each entry's relations are kept (not characters, staff or recommendations), in the app's
 memory for the session; a page opened from the row shows its row at once. Nothing is fetched
 offline, and the row is hidden then. Cycles and branches meeting again are walked once.

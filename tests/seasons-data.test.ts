@@ -176,17 +176,18 @@ test("the walk asks for two entries at a time at most, the open entry first", as
     }
 })
 
-test("entries the Details tab already has are not asked again", async () => {
+test("entries the Details tab already has are not asked again, and no entry is asked twice (#118)", async () => {
     const { ports, fetched, aborted, answered } = fakePorts({ inDetails: [5, 6] })
     const view = render(ports)
     try {
         await waitFor(() => walked(answered, [4, 7], view.client))
         assert.equal(view.last().length, 5)
-        // 5 and 6 come from the Details tab's entries. As before the move, entry 4's first
-        // request is cancelled once (the walk starts again from the open entry while its
-        // relations aren't in the row's cache yet) and asked again; only 4 and 7 are answered.
+        // 5 and 6 come from the Details tab's entries. Before #118, entry 4's first request was
+        // cancelled (the walk shrank back to the open entry while its relations were only in
+        // the Details tab's cache) and sent again; now each missing entry is asked once.
         assert.ok(!fetched.includes(5) && !fetched.includes(6), `asked again: ${fetched}`)
-        assert.deepEqual(aborted, [4])
+        assert.deepEqual(aborted, [])
+        assert.deepEqual([...fetched].sort((a, b) => a - b), [4, 7])
         assert.deepEqual([...answered].sort((a, b) => a - b), [4, 7])
     } finally {
         await view.unmount()

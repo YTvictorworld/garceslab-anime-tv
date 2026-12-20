@@ -25,9 +25,17 @@ function cachedRelations(queryClient: QueryClient, ports: SeasonsPorts, id: numb
     return ports.relationsFromDetails(id)
 }
 
-/** The plan as far as the cache already goes, so a revisited franchise shows at once. */
-function planFromCache(queryClient: QueryClient, ports: SeasonsPorts, currentId: number): number[] {
-    const known = new Map<number, FranchiseRelations>()
+/**
+ * The plan as far as the cache already goes (the row's cache and the Details tab's entries), so a
+ * revisited franchise shows at once. `loaded` are relations the row's queries already answered.
+ */
+function planFromCache(
+    queryClient: QueryClient,
+    ports: SeasonsPorts,
+    currentId: number,
+    loaded: ReadonlyMap<number, FranchiseRelations> = new Map(),
+): number[] {
+    const known = new Map<number, FranchiseRelations>(loaded)
     let plan = planFranchiseFetches(currentId, known)
     for (let round = 0; round < FRANCHISE_LIMITS.maxFetches; round++) {
         let added = false
@@ -99,8 +107,11 @@ export function useAnimeFranchise(
     })
     const loadedKey = activePlan.map((id, index) => `${id}:${results[index]?.dataUpdatedAt ?? 0}`).join(",")
 
+    // #118: the next plan also counts what the Details tab already has, as the first plan did.
+    // Counting only answered queries shrank the plan back to the open entry on the first
+    // answer, which cancelled the next entry's request and sent it again once the plan grew.
     const nextPlan = React.useMemo(
-        () => currentId ? planFranchiseFetches(currentId, relationsById) : [],
+        () => currentId ? planFromCache(queryClient, ports, currentId, relationsById) : [],
         // relationsById is rebuilt every render; loadedKey says when it changed.
         // eslint-disable-next-line react-hooks/exhaustive-deps
         [currentId, loadedKey],
