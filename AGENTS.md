@@ -67,6 +67,9 @@ src/features/
                           screen: presentation/ (tv-my-lists-screen.tsx), domain/ (list status, own
                           list types), application/ports.ts + infrastructure/ (the collection, tags,
                           favourites)
+  anime-entry/            the anime page (docs/features/seasons.md): presentation/ (tv-anime-entry-
+                          screen.tsx: tabs, Details, "open another season"), domain/ (own types),
+                          application/ports.ts + infrastructure/ (watch history, AniList details)
   settings/               the TV's Settings tab (General, time zone, Updates, Server, diagnostics):
                           presentation/ (tv-settings-screen.tsx, tv-time-zone-screen.tsx),
                           application/ports.ts + infrastructure/ (live connection state, server test)

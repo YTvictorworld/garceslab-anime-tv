@@ -95,8 +95,21 @@ The row is the `seasons` feature, `src/features/seasons/` (see the
   server's generated type into the feature's own; `src/composition/providers/seasons-provider.tsx`
   plugs it in for the connected server and is mounted in `app/_layout.tsx`.
 - `presentation/tv-seasons-row.tsx`: the row, exported by `presentation/public.ts`;
-  `src/components/tv/tv-anime-entry-screen.tsx` places it and opens another entry (the anime
-  page itself moves later, with the `anime-entry` feature).
+  the anime page (`src/features/anime-entry/presentation/tv-anime-entry-screen.tsx`, refactor
+  step T-10) places it and opens another season (`selectSeason`: it replaces the page and keeps
+  the open tab).
+
+**The anime page** is its own feature, `src/features/anime-entry/`, used through
+`@/features/anime-entry`: the TV page (`presentation/tv-anime-entry-screen.tsx`, with the
+Details tab and "open another season"), its own copies of the server's anime, episode and
+AniList details (`domain/anime-entry-types.ts`; `tests/anime-entry-types.test.ts`), the port to
+the watch history and AniList's details (`application/ports.ts`, hooks in a fixed object) and its
+implementation (`infrastructure/anime-entry-api.ts`, the same hooks as before), plugged in by
+`src/composition/providers/anime-entry-provider.tsx`. The route
+`app/(app)/entry/anime/[id]/index.tsx` only renders `AnimeEntryPage`
+(`src/components/features/media/anime-entry-page.tsx`, moved unchanged out of the route: it loads
+the entry, with the offline copy and the downloads snapshot T-11 parks), which shows the TV page
+or the phone's.
 
 The web interface's anime page doesn't have this row yet; it is a follow-up in the server
 repository (`seanime-web`).

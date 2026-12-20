@@ -82,7 +82,7 @@ with its date and the files it touched. This index is generated from those files
 
 - 2026-12 · [Continue watching puts the show you watched last first (#122)](modifications/home-and-navigation/2026-12-continue-watching-last-watched-first.md)
 - 2026-12 · [Discover, Schedule and the home screen move into their feature folders (nothing changes for you) (#122)](modifications/home-and-navigation/2026-12-home-schedule-discover-feature-folders.md)
-- 2026-12 · [My Lists and Settings move into their feature folders (nothing changes for you) (#122)](modifications/home-and-navigation/2026-12-anime-page-my-lists-settings-feature-folders.md)
+- 2026-12 · [My Lists, Settings and the anime page move into their feature folders (nothing changes for you) (#122)](modifications/home-and-navigation/2026-12-anime-page-my-lists-settings-feature-folders.md)
 - 2026-12 · [The seasons row asks for each entry only once (#122)](modifications/home-and-navigation/2026-12-seasons-row-one-request-per-entry.md)
 - 2026-12 · [The seasons row moves into its own feature folder (nothing changes for you) (#122)](modifications/home-and-navigation/2026-12-seasons-feature-folder.md)
 - 2026-12 · [Time zone setting for the schedule and airing times (#62)](modifications/home-and-navigation/2026-12-time-zone-setting.md)

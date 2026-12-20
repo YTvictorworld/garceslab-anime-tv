@@ -4,13 +4,13 @@ import { TVFavouriteButton } from "@/components/tv/tv-favourite-button"
 import { TVLazyImage } from "@/components/tv/tv-lazy-image"
 import { isAiringStatus, TVReleasingBadge } from "@/components/tv/tv-releasing-badge"
 import { TV_VISUAL } from "@/lib/tv/visual-flags"
-import type {
-    Anime_Episode,
-    AL_AnimeDetailsById_Media_Characters_Edges,
-    AL_AnimeDetailsById_Media_Relations_Edges,
-    AL_BaseAnime,
-} from "@/api/generated/types"
-import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
+import { useAnimeEntryPorts } from "../application/ports-context"
+import {
+    type AnimeEntryCharacterEdge,
+    type AnimeEntryEpisode,
+    type AnimeEntryRelatedAnime,
+    recommendedAnime,
+} from "../domain/anime-entry-types.ts"
 import { getSavedEpisodePercent, useEpisodePositions } from "@/features/player"
 import { episodeTagFor, useEpisodeTags } from "@/features/episode-tags"
 import { tvReturnFocusAtom, tvSeasonsFocusAtom } from "@/atoms/anime-entry.atoms"
@@ -40,7 +40,6 @@ import { AnimeEntryTorrentStreamSection } from "@/components/features/torrentstr
 import { AnimeEntryOnlinestreamSection } from "@/components/features/onlinestream/anime-entry-onlinestream-section"
 import { OfflineBanner } from "@/components/shared/offline-banner"
 import Ionicons from "@expo/vector-icons/Ionicons"
-import { useGetAnilistAnimeDetails } from "@/api/hooks/anilist.hooks"
 import { CenteredSpinner } from "@/components/shared/centered-spinner"
 import type { AnimeEntryView } from "@/components/features/media/anime-entry-view-switcher"
 import { tvEntryView } from "@/components/features/media/anime-entry-view-utils"
@@ -86,7 +85,8 @@ export function TVAnimeEntryScreen({
     const isOffline = connectionState === "disconnected"
     const serverLocalIdentity = useServerLocalIdentity()
     const serverLocalEntry = useServerLocalAnimeEntry(entry.mediaId)
-    const { data: watchHistory } = useGetContinuityWatchHistory()
+    const animeEntryPorts = useAnimeEntryPorts()
+    const watchHistory = animeEntryPorts.useWatchHistory()
     // Each episode's own saved position (the watch history's when the server is older).
     const episodePositions = useEpisodePositions(entry.mediaId)
     const episodeTags = useEpisodeTags(entry.mediaId)
@@ -143,10 +143,10 @@ export function TVAnimeEntryScreen({
     React.useLayoutEffect(() => {
         playbackRef.current = { playLocalFileEpisode, playServerLocalFileEpisode, serverLocalEntry }
     })
-    const playEpisode = React.useCallback((episode: Anime_Episode) => {
+    const playEpisode = React.useCallback((episode: AnimeEntryEpisode) => {
         playbackRef.current.playLocalFileEpisode(episode)
     }, [])
-    const playServerEpisode = React.useCallback((episode: Anime_Episode) => {
+    const playServerEpisode = React.useCallback((episode: AnimeEntryEpisode) => {
         const { playServerLocalFileEpisode: play, serverLocalEntry: localEntry } = playbackRef.current
         void play(episode, localEntry)
     }, [])
@@ -154,10 +154,10 @@ export function TVAnimeEntryScreen({
     const { mainEpisodes, specialEpisodes, ncEpisodes, unwatchedMainEpisodes, progress } = React.useMemo(() => {
         if (!entry.episodes) {
             return {
-                mainEpisodes: [] as Anime_Episode[],
-                specialEpisodes: [] as Anime_Episode[],
-                ncEpisodes: [] as Anime_Episode[],
-                unwatchedMainEpisodes: [] as Anime_Episode[],
+                mainEpisodes: [] as AnimeEntryEpisode[],
+                specialEpisodes: [] as AnimeEntryEpisode[],
+                ncEpisodes: [] as AnimeEntryEpisode[],
+                unwatchedMainEpisodes: [] as AnimeEntryEpisode[],
                 progress: 0,
             }
         }
@@ -208,7 +208,7 @@ export function TVAnimeEntryScreen({
     // No `entry.media?.…` default parameter here: the React Compiler can't
     // handle one and would skip this whole screen.
     const cardProps = React.useCallback((
-        item: Anime_Episode,
+        item: AnimeEntryEpisode,
         watchedProgress = progress,
         fallbackImageArg?: string,
     ) => {
@@ -243,7 +243,7 @@ export function TVAnimeEntryScreen({
         }
     }, [entry.media?.bannerImage, entry.media?.coverImage?.large, entry.media?.episodes, entry.media?.isAdult, entry.mediaId, episodeTags, episodePositions, progress, serverStatus, watchHistory])
 
-    const renderEpisode = React.useCallback((item: Anime_Episode, index: number) => {
+    const renderEpisode = React.useCallback((item: AnimeEntryEpisode, index: number) => {
         const props = cardProps(item)
         return (
             <TVEpisodeCardWithEye
@@ -257,7 +257,7 @@ export function TVAnimeEntryScreen({
         )
     }, [cardProps, episodeRef, playEpisode])
 
-    const renderServerEpisode = React.useCallback((item: Anime_Episode, index: number) => {
+    const renderServerEpisode = React.useCallback((item: AnimeEntryEpisode, index: number) => {
         const props = cardProps(
             item,
             serverGroups.progress,
@@ -773,7 +773,7 @@ export const TVAnimeEntryInfoView = React.memo(function TVAnimeEntryInfoView({
     mediaId,
     fallbackDescription,
 }: TVAnimeEntryInfoViewProps) {
-    const { data, isLoading } = useGetAnilistAnimeDetails(mediaId)
+    const { data, isLoading } = useAnimeEntryPorts().useAnimeDetails(mediaId)
 
     const description = React.useMemo(() => {
         return cleanHtml(data?.description || fallbackDescription, true)
@@ -785,7 +785,7 @@ export const TVAnimeEntryInfoView = React.memo(function TVAnimeEntryInfoView({
 
     const relations = React.useMemo(() => {
         return (data?.relations?.edges ?? []).filter(
-            (edge): edge is AL_AnimeDetailsById_Media_Relations_Edges & { node: AL_BaseAnime } =>
+            (edge): edge is AnimeEntryRelatedAnime =>
                 !!edge.node
                 && edge.relationType !== "CHARACTER"
                 && edge.node.format !== "MANGA"
@@ -805,11 +805,7 @@ export const TVAnimeEntryInfoView = React.memo(function TVAnimeEntryInfoView({
         }),
     ), [relations])
 
-    const recommendations = React.useMemo(() => {
-        return (data?.recommendations?.edges ?? [])
-            .map(edge => edge.node?.mediaRecommendation)
-            .filter((m): m is NonNullable<typeof m> => !!m) as AL_BaseAnime[]
-    }, [data?.recommendations?.edges])
+    const recommendations = React.useMemo(() => recommendedAnime(data?.recommendations?.edges), [data?.recommendations?.edges])
 
     if (isLoading && !data) {
         return <CenteredSpinner />
@@ -882,7 +878,7 @@ export const TVAnimeEntryInfoView = React.memo(function TVAnimeEntryInfoView({
 })
 
 type TVCharacterCardProps = {
-    edge: AL_AnimeDetailsById_Media_Characters_Edges
+    edge: AnimeEntryCharacterEdge
 }
 
 const TVCharacterCard = React.memo(function TVCharacterCard({ edge }: TVCharacterCardProps) {

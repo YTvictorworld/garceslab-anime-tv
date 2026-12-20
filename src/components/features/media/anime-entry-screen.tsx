@@ -26,7 +26,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Platform, RefreshControl, View } from "react-native"
 import { runAfterInteractions } from "@/lib/run-after-interactions"
 import Animated, { FadeIn, useSharedValue } from "react-native-reanimated"
-import { TVAnimeEntryScreen } from "@/components/tv/tv-anime-entry-screen"
+import { TVAnimeEntryScreen } from "@/features/anime-entry"
 
 type AnimeEntryScreenProps = {
     initialView?: AnimeEntryView
