@@ -73,6 +73,9 @@ src/features/
   settings/               the TV's Settings tab (General, time zone, Updates, Server, diagnostics):
                           presentation/ (tv-settings-screen.tsx, tv-time-zone-screen.tsx),
                           application/ports.ts + infrastructure/ (live connection state, server test)
+src/composition/
+  providers/              plugs each feature's infrastructure/ into its port (one provider per feature)
+  tabs/                   the tab structure (tab-layout.tsx; the (tabs) route only imports it), T-13 b
 src/parked/               switched-off features (T-11): each <name>/ has contracts/ (the interface a
                           future implementation meets) and a README.md (what it did, TODO, old code)
 src/platform/

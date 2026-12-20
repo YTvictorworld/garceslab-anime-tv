@@ -1,7 +1,7 @@
 # The TV gets lighter: CPU and memory measurement (#122, refactor step T-13)
 
 Date: 2026-12
-Files: `tools/tv-perf.sh`, `tests/tv-perf.test.ts`, `tests/fixtures/tv-perf/snapshot.txt`, `docs/development/testing-on-tv.md`
+Files: `src/composition/tabs`, `app/(app)/(tabs)/_layout.tsx`, `src/components/tv/tv-screen-transition.tsx`, `tests/tabs-composition.test.ts`, `docs/features/remote-and-navigation.md`, `tools/tv-perf.sh`, `tests/tv-perf.test.ts`, `tests/fixtures/tv-perf/snapshot.txt`, `docs/development/testing-on-tv.md`
 
 ## 2026-12 (T-13 a: measuring CPU and memory on the TV)
 
@@ -12,3 +12,15 @@ Files: `tools/tv-perf.sh`, `tests/tv-perf.test.ts`, `tests/fixtures/tv-perf/snap
 - No baseline is measured yet: the maintainer runs it on GA Test (how, in
   `docs/development/testing-on-tv.md`, "Measuring CPU and memory").
 - Tests parse a saved snapshot and run the command on the computer itself, never on a TV.
+
+## 2026-12 (T-13 b: the tab structure in src/composition/tabs)
+
+- The tab layout moved from `app/(app)/(tabs)/_layout.tsx` (which now only imports it) to
+  `src/composition/tabs/`, with the tab list and the TV's tab options in `tab-config.ts`
+  (`lazy`, the navigator's default, written out). Tabs mount on first visit and stay mounted,
+  as before.
+- Each TV tab's mount and unmount is written to the debug log, so a TV test can tell whether
+  switching tabs rebuilds them (#63).
+- Hidden tabs are not frozen: the available ways re-run the hidden tab's effects and, with
+  `activityEnabled`, hide tabs under pushed pages, which can only be judged on a TV
+  (`docs/features/remote-and-navigation.md`, "Tabs").

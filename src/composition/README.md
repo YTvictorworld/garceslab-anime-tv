@@ -7,7 +7,7 @@ src/composition/
   providers/   plugs each feature into what is outside it: its infrastructure/ (the server
                through @/api, or third parties such as TorBox's CDN) and src/platform/
                (player, webOS remote, logger, storage). One provider per feature.
-  tabs/        the tab structure: how the tabs are mounted and frozen
+  tabs/        the tab structure: how the tabs are mounted (and, later, frozen), T-13 b
   README.md
 ```
 

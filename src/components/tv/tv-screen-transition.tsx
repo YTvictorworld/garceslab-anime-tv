@@ -6,8 +6,8 @@ import { Platform, View } from "react-native"
  * Screen transitions for the webOS TV build.
  *
  * Expo Router's stacks and tabs switch screens instantly on the web. Stacks
- * get a `screenLayout` that wraps each screen; tabs (whose navigator takes no
- * `screenLayout`) animate the container showing the current tab. Either way,
+ * get a `screenLayout` that wraps each screen with the entrance; tabs animate
+ * the container showing the current tab instead. Either way,
  * the screen coming in plays a short entrance with the
  * Web Animations API on opacity and transform only, which the TV's
  * compositor runs without JavaScript per frame. Exits aren't animated: the

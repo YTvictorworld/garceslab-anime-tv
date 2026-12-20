@@ -70,6 +70,28 @@ The Anime tab's button used to open a second screen that only filtered the
 server's library, which has just the titles with downloaded files plus the ones you are
 watching, so most searches found nothing (issue #76).
 
+## Tabs
+
+The nav bar's tabs (Anime, Schedule, Discover, Profile, and My Lists) are set up in
+`src/composition/tabs/` (`tab-layout.tsx`; the route `app/(app)/(tabs)/_layout.tsx` only
+imports it, refactor step T-13 b). A tab **mounts the first time it is opened and then stays
+mounted**: switching tabs hides the others (`display: none` on webOS), it doesn't rebuild them.
+
+Each mount and unmount of a tab is written to the debug log (`npm run debug:logs`), for
+example `Tab "discover" mounted (mount 1)`. Switching tabs should never log a second mount of
+the same tab; if it does, the tabs are being rebuilt (the suspected cause of the black flicker
+of #63).
+
+**Not frozen yet.** The refactor plan (§5.5) also wants hidden tabs frozen (no rendering while
+hidden). This Expo Router build ignores `freezeOnBlur`; its own way (`activityEnabled`, React's
+`<Activity>`) and `react-freeze` both run the hidden tab's effect cleanups and run them again
+when it shows, and `activityEnabled` also hides a tab while a page is opened on top of it (an
+anime page, the player). On the TV that could move the focus when you come back to a tab, stop
+a Continue watching start begun on home, or refresh data at a different moment. It can only be
+judged on a TV, so it waits for one: first the mount log above and `tools/tv-perf.sh` on GA
+Test (see [testing on a TV](../development/testing-on-tv.md#measuring-cpu-and-memory)), then a
+freeze keyed to the selected tab only, with its own TV test.
+
 ## Not yet verified on a TV
 
 Some remote behaviour has only been checked in desktop Chromium (CH+/CH- delivery, OK in
