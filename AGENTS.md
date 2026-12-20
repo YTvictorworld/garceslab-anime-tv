@@ -154,6 +154,7 @@ npm run serve:tizen         # serves dist/tizen/app on :8090
 npm run dev:webos           # dev server on :8083 (TV UI in Chrome at 1920x1080; arrows/Enter/Esc = remote)
 npm run lint                # ESLint, folder rules only (docs/architecture/folder-rules.md); CI runs it
 npm run docs:index          # regenerates the tables of docs/README.md from the page headers
+tools/tv-perf.sh --device tv  # the app's CPU/RAM on a real TV (maintainer only; docs/development/testing-on-tv.md)
 ```
 
 In a browser, set the viewport to 1920x1080 and point the app at a server (the saved
