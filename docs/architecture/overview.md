@@ -121,8 +121,12 @@ Features this project doesn't use are **parked**: they leave the app, but can co
 - Its Expo Router routes are removed, or show a "not available" screen.
 - The server keeps its routes (they answer "parked"), so the generated API types don't change.
 
-Parked in the TV app: **downloads**, **offline mode**, **online streaming**, **manga** and
-**Nakama**.
+To park in the TV app (refactor step T-11): **downloads**, **offline mode**, **online
+streaming**, **manga** and **Nakama**. Each one's state:
+
+| Feature | State | Skeleton |
+|---|---|---|
+| Nakama (watch together) | Parked: its server hooks (no screen used them) deleted | [`src/parked/nakama`](../../src/parked/nakama/README.md) |
 
 The Android, iOS, Android TV, tvOS and Samsung Tizen code is **not** parked: it stays as it
 is, but CI doesn't build it. See the [platforms table](../../README.md#platforms).

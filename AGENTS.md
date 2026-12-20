@@ -73,6 +73,8 @@ src/features/
   settings/               the TV's Settings tab (General, time zone, Updates, Server, diagnostics):
                           presentation/ (tv-settings-screen.tsx, tv-time-zone-screen.tsx),
                           application/ports.ts + infrastructure/ (live connection state, server test)
+src/parked/               switched-off features (T-11): each <name>/ has contracts/ (the interface a
+                          future implementation meets) and a README.md (what it did, TODO, old code)
 src/platform/
   player/                 the video player's contract: the only import of expo-mpv-player (T-08 g)
 src/lib/
