@@ -99,6 +99,19 @@ itself) is its own feature, `src/features/direct-play/`, used through `@/feature
 
 It doesn't import the player, so the player screen can import it without a cycle.
 
+## The video player's contract (`src/platform/player`)
+
+The video view and its module (`MpvPlayerView`, `MpvPlayerModule`) and their types come from
+`@/platform/player` (refactor step T-08 g), the only code that imports the native module
+`expo-mpv-player`: libmpv on phones and Android TV / tvOS, the HTML5 `<video>` player on webOS
+and Tizen (Metro still picks the module's `.web.ts` files). ESLint's `layers/native-modules`
+rule fails on a direct import anywhere else in `app/` and `src/`. `application/player-preferences.ts`
+keeps its own copy of the video output type (`VideoOutput`), since `application/` doesn't import
+the platform. One file still reaches into the module by relative path:
+`src/lib/player/direct-stream-format.ts` uses `streamedLineKey` from
+`modules/expo-mpv-player/src/web/subtitles.ts`, because `node --test` loads it directly and can't
+resolve `@/` paths; it switches when direct play's stream moves (below).
+
 ## Imports from outside into the feature
 
 Code outside the feature imports `@/features/player`. A few files in `src/lib/` that the player

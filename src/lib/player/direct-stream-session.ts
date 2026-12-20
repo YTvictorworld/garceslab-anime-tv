@@ -1,4 +1,4 @@
-import type { MpvMediaEvent, MpvStreamedSubtitles } from "expo-mpv-player"
+import type { MpvMediaEvent, MpvStreamedSubtitles } from "@/platform/player"
 
 // The session type lives apart from direct-stream.ts so kept-direct-stream.ts can use it
 // without importing direct-stream.ts, which imports kept-direct-stream.ts (no import cycle).

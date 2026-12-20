@@ -14,7 +14,7 @@ import {
 } from "@/lib/player/subtitle-search"
 import { normalizeLanguage } from "../domain/track-matching"
 import { cn } from "@/lib/utils"
-import type { MpvVideoOutput } from "expo-mpv-player"
+import type { MpvVideoOutput } from "@/platform/player"
 import Activity from "lucide-react-native/icons/activity"
 import Captions from "lucide-react-native/icons/captions"
 import Check from "lucide-react-native/icons/check"

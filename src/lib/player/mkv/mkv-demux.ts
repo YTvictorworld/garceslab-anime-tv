@@ -5,7 +5,7 @@
  * Kept free of React Native (and of `@/` imports) so the tests load it.
  */
 import type { MKVParser_Metadata, MKVParser_TrackInfo } from "@/api/generated/types"
-import type { MpvStreamedSubtitleLine } from "expo-mpv-player"
+import type { MpvStreamedSubtitleLine } from "@/platform/player"
 import {
     type ByteWindow,
     children,

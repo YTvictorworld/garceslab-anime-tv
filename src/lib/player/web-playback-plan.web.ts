@@ -19,7 +19,7 @@ import {
 } from "@/lib/webos/playback-capabilities"
 import { tvBrand } from "@/lib/webos/tizen-platform"
 import { describeTVAudioTrack } from "@/lib/webos/tv-audio"
-import type { MpvChapter, MpvExternalSubtitle, MpvSourceAudioTrack } from "expo-mpv-player"
+import type { MpvChapter, MpvExternalSubtitle, MpvSourceAudioTrack } from "@/platform/player"
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
 import { directPlayErrorMessage, useDirectPlaySession } from "./direct-play-session"

@@ -99,6 +99,7 @@ with its date and the files it touched. This index is generated from those files
 - 2026-12 · [Clear messages from the server's error codes, and no pointless retries (#122)](modifications/player/2026-12-structured-server-errors.md)
 - 2026-12 · [Direct play's rules and diagnostics panel move into their own feature folder (nothing changes for you) (#122)](modifications/player/2026-12-direct-play-feature-folder.md)
 - 2026-12 · [Saving progress and marking watched move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-application-folder.md)
+- 2026-12 · [The app uses the video player through one contract in src/platform (nothing changes for you) (#122)](modifications/player/2026-12-player-platform-contract.md)
 - 2026-12 · [The player no longer warns about the server's mpv player (MpvPrism) (#122)](modifications/player/2026-12-no-mpvprism-warning.md)
 - 2026-12 · [The player screen moves into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-screen-folder.md)
 - 2026-12 · [The player's controls and panels move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-presentation-folder.md)

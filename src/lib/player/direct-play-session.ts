@@ -18,7 +18,7 @@
  * with its kind; the player then falls back to the server quietly, or opens
  * the diagnostics dialog in the test build (direct-play-policy.ts).
  */
-import type { MpvFontData, MpvMediaEvent, MpvStreamedSubtitleLine, MpvStreamedSubtitles } from "expo-mpv-player"
+import type { MpvFontData, MpvMediaEvent, MpvStreamedSubtitleLine, MpvStreamedSubtitles } from "@/platform/player"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
 import { canUseRelayRanges, createRelayRangeReader } from "@/lib/webos/luna-range"

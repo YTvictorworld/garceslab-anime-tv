@@ -1,4 +1,4 @@
-import { MpvPlayerModule } from "expo-mpv-player"
+import { MpvPlayerModule } from "@/platform/player"
 import * as NavigationBar from "expo-navigation-bar"
 import React from "react"
 import { Platform } from "react-native"

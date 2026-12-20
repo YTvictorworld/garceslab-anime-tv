@@ -26,6 +26,7 @@ a feature has moved, new code follows the current layout of the area it touches.
 | T-07 | Seasons: the seasons row of the anime page (`presentation/`, exported by `presentation/public.ts`), its data hook and port (`application/`), the server request (`infrastructure/`), the grouping and order rules (`domain/`), and its provider | `src/features/seasons`, `src/composition/providers/seasons-provider.tsx` ([seasons.md](../features/seasons.md#code-and-tests)) |
 | T-08 | The player: its rules (`domain/`), opening the player, saving progress, marking watched and its preferences (`application/`), its server events, server hooks and completion saves (`infrastructure/`), the screen, TV controls and panels (`presentation/`), and its provider; the route only imports the screen | `src/features/player`, `src/composition/providers/player-provider.tsx` ([player-code.md](../features/player-code.md)) |
 | T-08 | Direct play: its retry, start-up and diagnostics rules (`domain/`) and the diagnostics panel (`presentation/`) | `src/features/direct-play` ([player-code.md](../features/player-code.md#the-direct-play-feature)) |
+| T-08 | The video player's contract: the app uses the native player module only through `@/platform/player` (ESLint `layers/native-modules`) | `src/platform/player` ([player-code.md](../features/player-code.md#the-video-players-contract-srcplatformplayer)) |
 
 Still outside the episode tags feature, on purpose:
 

@@ -12,7 +12,7 @@ import type {
     OnProgressEventPayload,
     SubtitleHorizontalAlignment,
     SubtitleVerticalAlignment,
-} from "expo-mpv-player"
+} from "@/platform/player"
 import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
 import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "../../application/player-preferences"

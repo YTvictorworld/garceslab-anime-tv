@@ -1,5 +1,5 @@
 import type { PlayerChapter } from "@/lib/player/types"
-import type { TechnicalInfo } from "expo-mpv-player"
+import type { TechnicalInfo } from "@/platform/player"
 import FastForward from "lucide-react-native/icons/fast-forward"
 import Pause from "lucide-react-native/icons/pause"
 import Play from "lucide-react-native/icons/play"

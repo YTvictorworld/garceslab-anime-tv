@@ -20,7 +20,7 @@
  *   This downloads the file a second time (paced to playback): a fallback.
  * Kept free of React Native (and of `@/` imports) so the tests load it.
  */
-import type { MpvStreamedSubtitleLine } from "expo-mpv-player"
+import type { MpvStreamedSubtitleLine } from "@/platform/player"
 import { type ByteWindow, children, dataOf, type ElementHeader, hasData, ID, readElementHeader, readUint, readVint } from "./ebml.ts"
 import {
     decodeFrame,

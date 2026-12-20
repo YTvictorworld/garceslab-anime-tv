@@ -1,7 +1,9 @@
-import type { MpvVideoOutput } from "expo-mpv-player"
 import React from "react"
 import { createMMKV } from "react-native-mmkv"
 import { DEFAULT_SUBTITLE_LANGUAGES, migrateDeviceSubtitleDefault, SUBTITLE_DEFAULT_VERSION } from "../domain/subtitle-defaults.ts"
+
+/** Android's mpv video output (the player's copy of the platform's MpvVideoOutput, which application/ can't import). */
+export type VideoOutput = "gpu-next" | "gpu"
 
 const storage = createMMKV({ id: "seanime-player-prefs" })
 
@@ -64,7 +66,7 @@ export type PlayerPreferences = {
      */
     externalPlayerTemplate: string | null
     /** mpv video output. gpu-next is the default. */
-    androidVideoOutput: MpvVideoOutput
+    androidVideoOutput: VideoOutput
     /** Whether to show live playback diagnostics over the video. */
     showStats: boolean
     /**

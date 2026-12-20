@@ -47,6 +47,8 @@ src/features/
                           screen, TV remote keys; TV controls and panels; hooks/use-mpv-player.ts:
                           the view bridge)
   direct-play/            direct play's retry, start-up and diagnostics rules and the diagnostics panel
+src/platform/
+  player/                 the video player's contract: the only import of expo-mpv-player (T-08 g)
 src/lib/
   player/                 the player's parts still to move: web-playback-plan.web.ts (webOS: direct
                           play vs transcode, subs, fonts), direct-play-session.ts, session-state.ts,

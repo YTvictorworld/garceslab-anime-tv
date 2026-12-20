@@ -3,7 +3,7 @@
  * Kept free of React Native so the tests can load it.
  */
 import type { MKVParser_Metadata, MKVParser_SubtitleEvent, MKVParser_TrackInfo, NativePlayer_SubtitleEventsPayload } from "@/api/generated/types"
-import type { MpvStreamedSubtitleLine, MpvStreamedSubtitleTrack, MpvSubtitleImage } from "expo-mpv-player"
+import type { MpvStreamedSubtitleLine, MpvStreamedSubtitleTrack, MpvSubtitleImage } from "@/platform/player"
 import { streamedLineKey } from "../../../modules/expo-mpv-player/src/web/subtitles.ts"
 import { h264ProfileProblem } from "../webos/playback-capabilities.ts"
 import { tvBrand } from "../webos/tizen-platform.ts"

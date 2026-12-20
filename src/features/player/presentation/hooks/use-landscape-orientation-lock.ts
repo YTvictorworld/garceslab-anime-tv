@@ -1,4 +1,4 @@
-import { MpvPlayerModule } from "expo-mpv-player"
+import { MpvPlayerModule } from "@/platform/player"
 import React from "react"
 import { AppState, Platform } from "react-native"
 import { runAfterInteractions } from "@/lib/run-after-interactions"
