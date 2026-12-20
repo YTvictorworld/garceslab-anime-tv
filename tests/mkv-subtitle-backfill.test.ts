@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { type MkvIndex, readMkvIndex, type RangeReader } from "../src/lib/player/mkv/mkv-demux.ts"
-import { coalesceAround, createSubtitleExtractor, type ExtractorOptions } from "../src/lib/player/mkv/subtitle-extractor.ts"
+import { type MkvIndex, readMkvIndex, type RangeReader } from "../src/features/direct-play/domain/mkv/mkv-demux.ts"
+import { coalesceAround, createSubtitleExtractor, type ExtractorOptions } from "../src/features/direct-play/domain/mkv/subtitle-extractor.ts"
 import type { MpvStreamedSubtitleLine } from "../modules/expo-mpv-player/src/MpvPlayer.types.ts"
 
 /*

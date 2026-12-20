@@ -29,11 +29,11 @@ import { createStartupTiming, type FirstSubtitlesTiming, markStartup, type Start
 import { attachmentsBytes, FIRST_SUBTITLES_CAP_MS, FIRST_WINDOW_SEC, planFirstSubtitles, readFirstSubtitles, windowCues } from "./direct-play-first-subtitles"
 import { getPlayerPreferences } from "../../features/player/contracts/hooks"
 import { DIRECT_PLAY_LOUD } from "./direct-play-mode"
-import { createDirectPlayReaders } from "./direct-play-readers"
+import { createDirectPlayReaders } from "@/features/direct-play"
 import { type DirectPlayFailureKind, mediaErrorCause, readFailureCause } from "@/features/direct-play"
-import { isFontAttachment, isTextSubtitle, type MkvIndex, MkvError, readAttachedFiles, readMkvIndex, type RangeReader, toMkvMetadata } from "./mkv/mkv-demux"
-import { createFetchRangeReader, isFatalRangeError, RangeFetchError, type ReaderEvent } from "./mkv/range-reader"
-import { createSubtitleExtractor, type SubtitleExtractor } from "./mkv/subtitle-extractor"
+import { isFontAttachment, isTextSubtitle, type MkvIndex, MkvError, readAttachedFiles, readMkvIndex, type RangeReader, toMkvMetadata } from "@/features/direct-play"
+import { createFetchRangeReader, isFatalRangeError, RangeFetchError, type ReaderEvent } from "@/features/direct-play"
+import { createSubtitleExtractor, type SubtitleExtractor } from "@/features/direct-play"
 import type { MobilePlaybackSource, WebPlaybackPlan } from "./types"
 
 const log = logger("direct-play")

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { isFontAttachment, readAttachedFiles, readMkvIndex, type RangeReader } from "../src/lib/player/mkv/mkv-demux.ts"
-import { createPacedReader } from "../src/lib/player/mkv/range-reader.ts"
-import { createSubtitleExtractor } from "../src/lib/player/mkv/subtitle-extractor.ts"
-import { createDirectPlayReaders } from "../src/lib/player/direct-play-readers.ts"
+import { isFontAttachment, readAttachedFiles, readMkvIndex, type RangeReader } from "../src/features/direct-play/domain/mkv/mkv-demux.ts"
+import { createPacedReader } from "../src/features/direct-play/domain/mkv/range-reader.ts"
+import { createSubtitleExtractor } from "../src/features/direct-play/domain/mkv/subtitle-extractor.ts"
+import { createDirectPlayReaders } from "../src/features/direct-play/domain/direct-play-readers.ts"
 import type { MpvStreamedSubtitleLine } from "../modules/expo-mpv-player/src/MpvPlayer.types.ts"
 
 /*
@@ -279,7 +279,7 @@ test("a paced reader with no gap retries a 429 on its own", async () => {
         read: async () => {
             calls++
             if (calls === 1) {
-                const { RangeFetchError } = await import("../src/lib/player/mkv/range-reader.ts")
+                const { RangeFetchError } = await import("../src/features/direct-play/domain/mkv/range-reader.ts")
                 throw new RangeFetchError("http", "HTTP 429", 429, 10)
             }
             return new Uint8Array(4)

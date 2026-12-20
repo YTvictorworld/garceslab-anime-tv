@@ -6,9 +6,9 @@ import type { AddressInfo } from "node:net"
 import test from "node:test"
 import { resolve as resolveUrl } from "node:url"
 import { describeRanges, directPlayDiagnostics, summarizeDiagnostics } from "../src/features/direct-play/domain/direct-play-diagnostics.ts"
-import { readMkvIndex } from "../src/lib/player/mkv/mkv-demux.ts"
-import { chunkedReader, createFetchRangeReader, createPacedReader, isFatalRangeError, parseRetryAfter, RangeFetchError, totalFromContentRange } from "../src/lib/player/mkv/range-reader.ts"
-import { createSubtitleExtractor } from "../src/lib/player/mkv/subtitle-extractor.ts"
+import { readMkvIndex } from "../src/features/direct-play/domain/mkv/mkv-demux.ts"
+import { chunkedReader, createFetchRangeReader, createPacedReader, isFatalRangeError, parseRetryAfter, RangeFetchError, totalFromContentRange } from "../src/features/direct-play/domain/mkv/range-reader.ts"
+import { createSubtitleExtractor } from "../src/features/direct-play/domain/mkv/subtitle-extractor.ts"
 import { createRangeHandler } from "../webos/service/range.ts"
 
 const SAMPLE = new Uint8Array(readFileSync(new URL("./fixtures/mkv/mkvmerge-sample.mkv", import.meta.url)))

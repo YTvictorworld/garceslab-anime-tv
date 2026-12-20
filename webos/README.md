@@ -791,7 +791,7 @@ build.
   Playback stats show how long each step of the start took (see *How fast a stream starts* in
   [docs/features/direct-play.md](../docs/features/direct-play.md)).
 - **Subtitles:** read on the TV from the MKV with HTTP Range requests
-  (`src/lib/player/mkv/`): the header (Tracks, Cues) first, then only the subtitle blocks.
+  (`src/features/direct-play/domain/mkv/`): the header (Tracks, Cues) first, then only the subtitle blocks.
   TorBox's CDN answers **429** to a client that sends many requests while its `<video>`
   streams from it, so the reads are few and large: the blocks the Cues point at are
   merged into one read when less than 2 MiB lies between them (at most 6 MiB a read), one

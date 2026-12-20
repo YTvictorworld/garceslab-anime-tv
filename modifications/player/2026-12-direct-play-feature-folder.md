@@ -1,7 +1,7 @@
 # Direct play's rules and diagnostics panel move into their own feature folder (nothing changes for you) (#122)
 
 Date: 2026-12
-Files: `src/features/direct-play/`, `src/lib/player/direct-play-policy.ts`, `src/lib/player/direct-play-startup.ts`, `src/lib/player/direct-play-diagnostics.ts`, `src/components/tv/tv-direct-play-diagnostics.tsx`, `src/lib/player/direct-play-mode.ts`, `src/lib/player/direct-play-session.ts`, `src/features/player/presentation/player-screen.tsx`, `tests/direct-play-*.test.ts`
+Files: `src/features/direct-play/`, `src/lib/player/direct-play-policy.ts`, `src/lib/player/direct-play-startup.ts`, `src/lib/player/direct-play-diagnostics.ts`, `src/components/tv/tv-direct-play-diagnostics.tsx`, `src/lib/player/direct-play-mode.ts`, `src/lib/player/direct-play-session.ts`, `src/features/player/presentation/player-screen.tsx`, `tests/direct-play-*.test.ts`, `src/lib/player/mkv/`, `src/lib/player/direct-play-readers.ts`, `src/lib/player/direct-play-first-subtitles.ts`, `src/lib/webos/luna-range.ts`, `tests/mkv-*.test.ts`, `tests/direct-play-types.test.ts`
 
 ## 2026-12 (direct play feature folder, refactor step T-08 f)
 
@@ -15,3 +15,13 @@ Files: `src/features/direct-play/`, `src/lib/player/direct-play-policy.ts`, `src
   once ports exist in both directions (listed in `docs/features/player-code.md`).
 - Nothing changes for people using the app; the tests only change their import paths. Docs
   `docs/features/direct-play.md`, `docs/features/player-code.md`, `docs/architecture/overview.md`.
+
+## 2026-12 (direct play, refactor step T-08 f, rest)
+
+- **The MKV reader and the readers** (`src/lib/player/mkv/`, `direct-play-readers.ts`) move with
+  `git mv` into `src/features/direct-play/domain/` (`mkv/`, `direct-play-readers.ts`), unchanged:
+  every timing constant, the pacing and the read order stay as they were. Their own copies of the
+  server's MKV metadata and the player's subtitle line (`domain/mkv/mkv-types.ts`) replace the
+  imports of the generated types and the video player's contract; `tests/direct-play-types.test.ts`
+  lets the typecheck check that both fit each other both ways. The session, the first-subtitles
+  plan and the webOS relay (`src/lib/webos/luna-range.ts`) use them through `@/features/direct-play`.

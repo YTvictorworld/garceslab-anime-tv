@@ -88,7 +88,7 @@ case, without accents or punctuation:
 | Content (never skipped) | names starting with Part A/B, Avant, Cold Open, Recap, Previously on, Prologue, Epilogue; アバン |
 
 Chapters come first and AniSkip fills in what they lack. The chapters of a debrid link played
-directly are read from the MKV on the TV (`src/lib/player/mkv/`) and reach the skip buttons the
+directly are read from the MKV on the TV (`src/features/direct-play/domain/mkv/`) and reach the skip buttons the
 same way as the server's. The player logs (debug) which source gave the opening and the ending,
 or why AniSkip wasn't asked (no MAL id or episode number).
 

@@ -94,7 +94,7 @@ itself) is its own feature, `src/features/direct-play/`, used through `@/feature
 
 | Folder | What is there |
 |---|---|
-| `domain/` | `direct-play-policy.ts` (retries, failure causes, the viewer session's end), `direct-play-startup.ts` (start-up timings), `direct-play-diagnostics.ts` (what the diagnostics panel and the log summary say) |
+| `domain/` | `direct-play-policy.ts` (retries, failure causes, the viewer session's end), `direct-play-startup.ts` (start-up timings), `direct-play-diagnostics.ts` (what the diagnostics panel and the log summary say), `direct-play-readers.ts` (the header and subtitle readers: the startup reader and the paced reader behind the first-frame gate), `mkv/` (the MKV reader: header, Cues, subtitle blocks, attachments, Range reads; `mkv-types.ts` holds its own copies of the server's MKV metadata and the player's subtitle line) |
 | `presentation/` | `tv-direct-play-diagnostics.tsx`, the panel the Info key opens, exported by `public.ts` for the player |
 
 It doesn't import the player, so the player screen can import it without a cycle.
@@ -129,13 +129,13 @@ into a feature.
 
 The rest is still in `src/lib/player/`, and moves in the next steps:
 
-- **Direct play's session and readers** (`direct-play-session.ts`, `direct-play-readers.ts`,
+- **Direct play's session** (`direct-play-session.ts`,
   `direct-play-first-subtitles.ts`, `direct-play-mode.ts`, `direct-play-starts.ts`), **the
-  server's direct stream** (`direct-stream*.ts`, `kept-direct-stream.ts`), **the webOS playback
-  plan** (`web-playback-plan*.ts`) and **the MKV reader** (`mkv/`, which only direct play uses):
+  server's direct stream** (`direct-stream*.ts`, `kept-direct-stream.ts`) and **the webOS playback
+  plan** (`web-playback-plan*.ts`). The MKV reader and the readers moved in T-08 (f)'s last part
+  (above):
   they call the player (its preferences, its source type) and the player calls them, both ways,
-  so moving them into `features/direct-play` needs ports in both directions first. The MKV
-  reader goes with them rather than into the player's `infrastructure/`, so it moves once.
+  so moving them into `features/direct-play` needs ports in both directions first.
   Checked again in T-08's last part and left for now, because none of it can move on its own
   without breaking a folder rule or changing how playback starts:
   - the player's screen imports the playback plan (through `hooks/use-mpv-player.ts`), and the
@@ -147,8 +147,6 @@ The rest is still in `src/lib/player/`, and moves in the next steps:
   - the session, the plan and the direct stream call the server and the WebSocket directly
     (`@/api`) inside their React hooks; in the feature that is `infrastructure/` behind a port, so
     the hooks have to be split first;
-  - the MKV reader alone can't go first: legacy code may reach a feature only through its root,
-    which re-exports `contracts/`, and `contracts/` can't re-export `infrastructure/`;
   - they all take the playback source type (`types.ts`), built from the server's generated types,
     which a feature's inner layers can't import;
   - this is the code that decides when the first frame and the first subtitles appear on webOS

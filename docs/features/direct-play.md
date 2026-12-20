@@ -26,7 +26,7 @@ streaming (from peers) is parked, see [Streaming: debrid only](streaming.md). Th
 
 ## Subtitles, fonts and audio
 
-- **Subtitles** are read on the TV from the MKV with HTTP Range requests (`src/lib/player/mkv/`):
+- **Subtitles** are read on the TV from the MKV with HTTP Range requests (`src/features/direct-play/domain/mkv/`):
   the header (Tracks, Cues) first, then only the subtitle blocks. The subtitle reads (not the
   header's, see *How fast a stream starts*) are paced: TorBox's CDN answers 429 to
   clients that send many requests while a video streams, so reads are few and large (blocks
@@ -181,12 +181,13 @@ contains the link.
 
 The direct play feature, `src/features/direct-play/` (refactor step T-08): its rules in
 `domain/` (`direct-play-policy.ts`: retries and failure causes; `direct-play-startup.ts`: the
-startup timings; `direct-play-diagnostics.ts`: what the diagnostics panel shows) and the panel
+startup timings; `direct-play-diagnostics.ts`: what the diagnostics panel shows;
+`direct-play-readers.ts`: the header and subtitle readers; `mkv/`: the MKV reader, with its own
+copies of the server's MKV metadata and the player's subtitle line in `mkv/mkv-types.ts`) and the panel
 itself in `presentation/` (`tv-direct-play-diagnostics.tsx`, which the player places). The rest
 is still in `src/lib/player/` (see the [player code map](player-code.md)):
-`direct-play-*.ts` (`direct-play-session.ts`: the session; `direct-play-readers.ts`: the header and
-subtitle readers; `direct-play-first-subtitles.ts`: the first lines before play),
-`src/lib/player/mkv/`, the web player's start hold
+`direct-play-*.ts` (`direct-play-session.ts`: the session; `direct-play-first-subtitles.ts`: the
+first lines before play), the web player's start hold
 (`modules/expo-mpv-player/src/web/start-hold.ts`). Tests:
 `tests/direct-play-*.test.ts` (`direct-play-startup.test.ts`: the startup plan, with a CDN of
 fixed latency; `direct-play-startup-timing.test.ts`: the timing lines;
@@ -194,7 +195,8 @@ fixed latency; `direct-play-startup-timing.test.ts`: the timing lines;
 `tests/mkv-subtitles.test.ts` (fixtures from `tests/fixtures/mkv/make-fixtures.sh`),
 `tests/mkv-subtitle-cluster-header.test.ts` and `tests/mkv-subtitle-backfill.test.ts` (Matroska
 files built in the test),
-`tests/card-start-race.test.ts`.
+`tests/card-start-race.test.ts`, `tests/direct-play-types.test.ts` (the own types fit the
+originals both ways).
 
 To check a real file on your machine (skipped otherwise, and in CI; never commit the file), run
 `MKV_SUBTITLE_CHECK_FILE=/path/to/file.mkv npm test`: `tests/mkv-subtitles-local-file.test.ts`

@@ -13,9 +13,9 @@
  * else stays as #55 made it: paced, after the first frame.
  * Kept free of React Native (and of `@/` imports) so the tests load it.
  */
-import type { MkvIndex } from "./mkv/mkv-demux.ts"
-import type { RangeReader } from "./mkv/mkv-demux.ts"
-import type { SubtitleExtractor, WindowReadResult } from "./mkv/subtitle-extractor.ts"
+import type { MkvIndex } from "@/features/direct-play"
+import type { RangeReader } from "@/features/direct-play"
+import type { SubtitleExtractor, WindowReadResult } from "@/features/direct-play"
 import { chooseSubtitleTrack, type SubtitleSelectionPrefs } from "../../features/player/contracts/index.ts"
 
 /** The longest play() waits for the first lines once the video could start: then it starts without them. */

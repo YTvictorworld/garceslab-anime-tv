@@ -20,7 +20,7 @@
  *   This downloads the file a second time (paced to playback): a fallback.
  * Kept free of React Native (and of `@/` imports) so the tests load it.
  */
-import type { MpvStreamedSubtitleLine } from "@/platform/player"
+import type { StreamedSubtitleLine } from "./mkv-types.ts"
 import { type ByteWindow, children, dataOf, type ElementHeader, hasData, ID, readElementHeader, readUint, readVint } from "./ebml.ts"
 import {
     decodeFrame,
@@ -68,7 +68,7 @@ export type ExtractorStats = {
 export type ExtractorOptions = {
     reader: RangeReader
     index: MkvIndex
-    onLines: (lines: MpvStreamedSubtitleLine[]) => void
+    onLines: (lines: StreamedSubtitleLine[]) => void
     /** Reading failed in a way the user must hear about: it has stopped. */
     onFatal?: (error: unknown) => void
     onStats?: (stats: ExtractorStats) => void
@@ -271,7 +271,7 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         return bytes
     }
 
-    const emit = (lines: MpvStreamedSubtitleLine[]) => {
+    const emit = (lines: StreamedSubtitleLine[]) => {
         const fresh = lines.filter((line) => {
             const key = `${line.trackNumber}:${line.start}:${line.text}`
             if (seenLines.has(key)) return false
@@ -339,7 +339,7 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
     })
 
     /** Lines of a BlockGroup or SimpleBlock element whose data is in `window`. */
-    const linesOfBlock = (window: ByteWindow, element: ElementHeader, clusterTime: number | null, cue?: MkvCue): MpvStreamedSubtitleLine[] => {
+    const linesOfBlock = (window: ByteWindow, element: ElementHeader, clusterTime: number | null, cue?: MkvCue): StreamedSubtitleLine[] => {
         let blockData: Uint8Array | null = null
         let durationTicks = cue?.duration ?? 0
         if (element.id === ID.SimpleBlock) {
@@ -355,7 +355,7 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
         const track = byNumber.get(block.track)
         if (!track) return []
         const time = cue && clusterTime === null ? cue.time : (clusterTime ?? 0) + block.relativeTime
-        const out: MpvStreamedSubtitleLine[] = []
+        const out: StreamedSubtitleLine[] = []
         for (const frame of block.frames) {
             try {
                 const line = subtitleLine(track, decodeFrame(track, frame), time * scale, durationTicks * scale)
@@ -528,7 +528,7 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
 
     const readCueSpan = async (span: { start: number; end: number; items: CueBlock[] }, reader?: RangeReader) => {
         const window: ByteWindow = { offset: span.start, bytes: await read(span.start, span.end - span.start, reader) }
-        const lines: MpvStreamedSubtitleLine[] = []
+        const lines: StreamedSubtitleLine[] = []
         const done = new Set<CueBlock>()
         for (const item of span.items) {
             let header = locateBlock(window, item.cue)
@@ -669,7 +669,7 @@ export function createSubtitleExtractor(options: ExtractorOptions): SubtitleExtr
     const scanWindow = (window: ByteWindow, at: number): { next: number; parsed: number } => {
         const windowEnd = window.offset + window.bytes.length
         let parsed = 0
-        const lines: MpvStreamedSubtitleLine[] = []
+        const lines: StreamedSubtitleLine[] = []
         while (at < windowEnd) {
             const header = readElementHeader(window, at)
             if (!header) break

@@ -46,7 +46,8 @@ src/features/
                           server hooks, completion saves), presentation/ (player-screen.tsx: the
                           screen, TV remote keys; TV controls and panels; hooks/use-mpv-player.ts:
                           the view bridge)
-  direct-play/            direct play's retry, start-up and diagnostics rules and the diagnostics panel
+  direct-play/            direct play: domain/ (retry, start-up and diagnostics rules, readers, mkv/:
+                          the MKV reader), the diagnostics panel
   stream-start/           the stream start (docs/features/stream-start-code.md): domain/ (current start
                           and late answers, step names, file chooser messages, release rules, own
                           types), application/ports.ts (the server), infrastructure/, presentation/
@@ -59,7 +60,7 @@ src/lib/
                           play vs transcode, subs, fonts), direct-play-session.ts, session-state.ts,
                           direct-stream.ts + direct-stream-format.ts (webOS torrent/debrid via the
                           server's direct stream, "nativeplayer": streamed MKV subtitles, ASS packets
-                          and PGS images, VideoCore client events), mkv/ (the MKV reader)
+                          and PGS images, VideoCore client events)
   webos/                  the webOS platform layer (see below); luna-websocket.ts relays the
                           WebSocket through the app's JS service (webos/service/)
   debug-log-receiver.ts   streams logs to `npm run debug:logs` (tools/debug-log-receiver.mjs)

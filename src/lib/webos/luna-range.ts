@@ -2,8 +2,8 @@
  * Range reads through the app's JS service (`range`, webos/service/range.ts), for the
  * direct-play spike when the CDN's CORS keeps the page from reading subtitle bytes itself.
  */
-import { base64ToBytes, parseRetryAfter, RangeFetchError, totalFromContentRange, type ReaderEvent } from "@/lib/player/mkv/range-reader"
-import type { RangeReader } from "@/lib/player/mkv/mkv-demux"
+import { base64ToBytes, parseRetryAfter, RangeFetchError, totalFromContentRange, type ReaderEvent } from "@/features/direct-play"
+import type { RangeReader } from "@/features/direct-play"
 import { hasLunaBridge, lunaRequest } from "./luna"
 import { RELAY_SERVICE_ID } from "./luna-websocket"
 

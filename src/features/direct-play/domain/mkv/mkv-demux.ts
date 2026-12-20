@@ -4,8 +4,6 @@
  * list) and single subtitle blocks. Never reads video or audio data.
  * Kept free of React Native (and of `@/` imports) so the tests load it.
  */
-import type { MKVParser_Metadata, MKVParser_TrackInfo } from "@/api/generated/types"
-import type { MpvStreamedSubtitleLine } from "@/platform/player"
 import {
     type ByteWindow,
     children,
@@ -22,6 +20,7 @@ import {
     readVint,
 } from "./ebml.ts"
 import { inflateZlib } from "./inflate.ts"
+import type { MkvMetadata, MkvTrackInfo, StreamedSubtitleLine } from "./mkv-types.ts"
 
 /** Reads `length` bytes from `start` (fewer at the end of the file). */
 export type RangeReader = {
@@ -624,7 +623,7 @@ export function utf8ToAssText(text: string): string {
  * "ReadOrder,Layer,Style,Name,MarginL,MarginR,MarginV,Effect,Text"
  * (SSA has Marked where ASS has Layer).
  */
-export function subtitleLine(track: MkvTrack, payload: Uint8Array, start: number, duration: number): MpvStreamedSubtitleLine | null {
+export function subtitleLine(track: MkvTrack, payload: Uint8Array, start: number, duration: number): StreamedSubtitleLine | null {
     const text = readString(payload)
     const end = start + (duration > 0 ? duration : 3)
     if (track.codecId === "S_TEXT/ASS" || track.codecId === "S_TEXT/SSA") {
@@ -659,8 +658,8 @@ function latin1(bytes: Uint8Array | undefined) {
 }
 
 /** The file's tracks in the shape the server's direct stream reports (for the existing helpers). */
-export function toMkvMetadata(index: MkvIndex): MKVParser_Metadata {
-    const tracks: MKVParser_TrackInfo[] = index.tracks.map(track => ({
+export function toMkvMetadata(index: MkvIndex): MkvMetadata {
+    const tracks: MkvTrackInfo[] = index.tracks.map(track => ({
         number: track.number,
         uid: track.number,
         type: track.kind === "other" ? "unknown" : track.kind,

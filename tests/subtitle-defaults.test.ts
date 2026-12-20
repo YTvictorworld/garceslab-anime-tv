@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
-import { readMkvIndex } from "../src/lib/player/mkv/mkv-demux.ts"
+import { readMkvIndex } from "../src/features/direct-play/domain/mkv/mkv-demux.ts"
 import { createPlayerPrefsSync } from "../src/features/player/domain/player-prefs-sync.ts"
 import {
     DEFAULT_SUBTITLE_LANGUAGES,
