@@ -531,6 +531,10 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
                     torrents={torrentStream.torrents}
                     filePreviews={torrentStream.filePreviews}
                     isLoadingFilePreviews={torrentStream.isLoadingFilePreviews}
+                    filePreviewsProblem={torrentStream.filePreviewsProblem}
+                    onRetryFilePreviews={torrentStream.retryFilePreviews}
+                    onStartWithoutFile={torrentStream.startWithoutFile}
+                    onAutoSelectInstead={torrentStream.autoSelectInstead}
                     isSearching={torrentStream.isSearching}
                     isStarting={torrentStream.isStarting}
                     onSelectTorrent={torrentStream.setSelectedTorrent}

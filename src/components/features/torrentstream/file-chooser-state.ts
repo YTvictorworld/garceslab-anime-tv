@@ -1,0 +1,44 @@
+import { canRetryServerError, serverErrorCode, serverErrorDetails, serverErrorText } from "../../../lib/server-errors.ts"
+
+/**
+ * What the file chooser shows when it has no files to list (server #151, TV #19): the server
+ * answers why with a machine code (docs/features/file-chooser-errors.md in the server
+ * repository). Kept free of React Native so it can be unit tested.
+ *
+ * - `empty`: the release holds no video file (the server answered `[]`).
+ * - `pending`: the file list couldn't be read in time (FILE_LIST_PENDING). The release isn't
+ *   ready, but when `canStartWithoutFile` is true it can still play: the server picks the
+ *   episode's file once the files are known (auto-select, or a start without a file).
+ * - `error`: any other failure, with the server's text; Retry only when `retryable`.
+ */
+export type FileChooserProblem =
+    | { kind: "empty"; message: string }
+    | { kind: "pending"; message: string; canStartWithoutFile: boolean; retryable: boolean }
+    | { kind: "error"; message: string; retryable: boolean }
+
+export const NO_VIDEO_FILES_MESSAGE = "This release has no video files."
+export const FILE_LIST_PENDING_FALLBACK = "This release's file list isn't ready yet."
+export const FILE_LIST_ERROR_FALLBACK = "The server couldn't list this release's files."
+
+/** Null while loading or when there are files to show. */
+export function fileChooserProblem(input: {
+    isLoading: boolean
+    previews: readonly unknown[] | null | undefined
+    error: unknown
+}): FileChooserProblem | null {
+    if (input.isLoading) return null
+    if (input.error) {
+        const retryable = canRetryServerError(input.error)
+        if (serverErrorCode(input.error) === "FILE_LIST_PENDING") {
+            return {
+                kind: "pending",
+                message: serverErrorText(input.error, FILE_LIST_PENDING_FALLBACK),
+                canStartWithoutFile: serverErrorDetails(input.error).canStartWithoutFile === true,
+                retryable,
+            }
+        }
+        return { kind: "error", message: serverErrorText(input.error, FILE_LIST_ERROR_FALLBACK), retryable }
+    }
+    if (Array.isArray(input.previews) && input.previews.length > 0) return null
+    return { kind: "empty", message: NO_VIDEO_FILES_MESSAGE }
+}

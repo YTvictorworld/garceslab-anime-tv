@@ -19,7 +19,8 @@ import { profileErrorMessage } from "@/lib/profile/profile-errors"
 import { streamPlaybackType } from "@/lib/player/direct-stream"
 import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kept-direct-stream"
 import { useOpenKeptStream } from "@/lib/player/session"
-import { startBlockReason, streamStarts } from "@/lib/player/stream-start"
+import { recordStartFailure, startBlockReason, streamStarts } from "@/lib/player/stream-start"
+import { serverErrorRetryable, serverErrorText } from "@/lib/server-errors"
 import {
     activeStreamSessionAtom,
     debridStreamStateAtom,
@@ -43,6 +44,7 @@ import {
     type StreamFilePreview,
     torrentConfirmAction,
 } from "./torrent-stream-picker-utils"
+import { fileChooserProblem } from "./file-chooser-state"
 import { usePlayableAutoRelease } from "./use-playable-auto-release"
 
 const log = logger("torrent-stream")
@@ -86,7 +88,7 @@ type UseTorrentStreamControllerParams = {
 function streamErrorMessage(error: unknown) {
     const message = error instanceof Error ? error.message : typeof error === "string" ? error : ""
     // LANES_FULL ("All 3 viewing slots are in use (…)"), PLAYBACK_BUSY: plain sentences.
-    return profileErrorMessage(message) ?? (message || "The server couldn't start the stream")
+    return profileErrorMessage(message) ?? serverErrorText(error, "The server couldn't start the stream")
 }
 
 export function useTorrentStreamController({ entry, mode = "stream" }: UseTorrentStreamControllerParams) {
@@ -304,6 +306,8 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const {
         data: debridFilePreviews,
         isLoading: isLoadingDebridFilePreviews,
+        error: debridFilePreviewsError,
+        refetch: refetchDebridFilePreviews,
     } = useDebridGetTorrentFilePreviews(
         {
             torrent: selectedTorrent ?? undefined,
@@ -319,6 +323,15 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     }, [debridFilePreviews, streamMode])
 
     const isLoadingFilePreviews = streamMode === "debrid" && isLoadingDebridFilePreviews
+    /** Why the file chooser has nothing to list (server #151): no video file, not ready yet, or an error. */
+    const filePreviewsProblem = React.useMemo(() => fileChooserProblem({
+        isLoading: isLoadingFilePreviews,
+        previews: filePreviews,
+        error: streamMode === "debrid" ? debridFilePreviewsError : null,
+    }), [debridFilePreviewsError, filePreviews, isLoadingFilePreviews, streamMode])
+    const retryFilePreviews = React.useCallback(() => {
+        if (filePreviewsProblem && filePreviewsProblem.kind !== "empty" && filePreviewsProblem.retryable) void refetchDebridFilePreviews()
+    }, [filePreviewsProblem, refetchDebridFilePreviews])
 
     const { mutate: startDebridStream, isPending: isStartingDebrid } = useDebridStartStream()
     const { mutate: cancelDebridStream, isPending: isStoppingDebrid } = useDebridCancelStream()
@@ -563,6 +576,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                         mediaId,
                         episodeNumber: episode.episodeNumber,
                     }, error)
+                    recordStartFailure(serverErrorRetryable(error))
                     setStreamStartError(streamErrorMessage(error))
                     clearPendingStreamState()
                 },
@@ -658,6 +672,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                         mediaId,
                         episodeNumber: params.episode.episodeNumber,
                     }, error)
+                    recordStartFailure(serverErrorRetryable(error))
                     setStreamStartError(streamErrorMessage(error))
                     clearPendingStreamState()
                 },
@@ -840,6 +855,22 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         }
     }, [buildBatchEpisodeFiles, filePreviews, selectedEpisode, selectedTorrent, sheetStage, startManualStream, streamMode, mode])
 
+    /**
+     * FILE_LIST_PENDING with canStartWithoutFile: plays the chosen release without picking a file
+     * (no fileId/fileIndex); the server picks the episode's file once the files are known.
+     */
+    const startWithoutFile = React.useCallback(() => {
+        if (!selectedEpisode || !selectedTorrent) return
+        if (filePreviewsProblem?.kind !== "pending" || !filePreviewsProblem.canStartWithoutFile) return
+        startManualStream({ episode: selectedEpisode, torrent: selectedTorrent }, streamMode)
+    }, [filePreviewsProblem, selectedEpisode, selectedTorrent, startManualStream, streamMode])
+
+    /** The same case: the best release for the episode instead (auto-select). */
+    const autoSelectInstead = React.useCallback(() => {
+        if (!selectedEpisode) return
+        startPlayableAutoSelectedStream(selectedEpisode, streamMode)
+    }, [selectedEpisode, startPlayableAutoSelectedStream, streamMode])
+
     const stopCurrentStream = React.useCallback(() => {
         log.info(`Stopping ${streamMode} stream`)
         if (streamMode === "debrid") {
@@ -873,6 +904,10 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         closePicker,
         hasDebridService,
         filePreviews,
+        filePreviewsProblem,
+        retryFilePreviews,
+        startWithoutFile,
+        autoSelectInstead,
         handleConfirmFileSelection,
         handleConfirmTorrentSelection,
         handleEpisodePress,

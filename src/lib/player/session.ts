@@ -27,7 +27,8 @@ import { MPVCORE_EVENT, NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parse
 import { forgetKeptStream, type KeptDirectStream } from "./kept-direct-stream"
 import { openExternalPlayerURL } from "./external-players"
 import { getPlayerPreferences } from "./player-preferences"
-import { streamStarts } from "./stream-start"
+import { recordStartFailure, streamStarts } from "./stream-start"
+import { serverErrorRetryable, serverErrorText } from "@/lib/server-errors"
 import type { AnimeEntryLaunchView, MobilePlaybackSource, PlayerNextEpisodeAction } from "./types"
 
 export const currentPlaybackSourceAtom = atom<MobilePlaybackSource | null>(null)
@@ -697,7 +698,7 @@ export function usePlayerEventListener() {
                         log.error("Direct stream error", event.payload)
                         // The server unloads a stream that failed.
                         forgetKeptStream()
-                        const message = event.payload?.error || "The stream failed"
+                        const message = serverErrorText(event.payload?.error, "The stream failed")
                         setError(message)
                         setStreamStartError(message)
                         // Debrid sends nothing after this, so the entry would keep "preparing".
@@ -833,7 +834,9 @@ export function usePlayerEventListener() {
 
                         case "failed":
                             logStreamState("debrid", payload.status, true, payload.message)
-                            setStreamStartError(payload.message || "The debrid stream failed")
+                            // A server with structured errors (#19) may say whether another try can work.
+                            recordStartFailure(serverErrorRetryable(payload))
+                            setStreamStartError(serverErrorText(payload.message, "The debrid stream failed"))
                             forgetKeptStream("debrid")
                             resetTorrentStreamState()
                             return

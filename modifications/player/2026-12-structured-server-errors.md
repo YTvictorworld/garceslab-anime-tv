@@ -1,0 +1,20 @@
+# Clear messages from the server's error codes, and no pointless retries
+
+Date: 2026-12
+Files: `src/lib/server-errors.ts`, `src/api/client/requests.ts`, `src/api/hooks/debrid.hooks.ts`, `src/components/features/torrentstream/file-chooser-state.ts`, `src/components/features/torrentstream/use-torrent-stream-controller.ts`, `src/components/features/torrentstream/anime-entry-torrent-stream-section.tsx`, `src/components/tv/tv-torrent-stream-picker-drawer.tsx`, `src/lib/player/stream-start.ts`, `src/lib/player/session.ts`, `app/(app)/(media)/player.tsx`, `tests/server-errors.test.ts`, `tests/file-chooser-state.test.ts`
+
+## 2026-12 (structured server errors)
+
+- **Error model** (new `src/lib/server-errors.ts`, `src/api/client/requests.ts`): a failed
+  request's error carries the server's `errorCode`, `retryable` and `details` (server #14); the
+  code falls back to the prefix of older texts. Texts shown to the viewer never name the debrid
+  service.
+- **File chooser** (new `file-chooser-state.ts`, `tv-torrent-stream-picker-drawer.tsx`, the
+  controller): instead of "No files found inside this release" for every case, it shows why:
+  FILE_LIST_PENDING with the server's text and *Play anyway* / *Auto-select* when the release can
+  start without a file, "This release has no video files." for an empty list, other codes with
+  their text and *Retry* only when retryable (server #151, TV #19).
+- **Retries** (`stream-start.ts`, `player.tsx`): a direct-play retry whose start the server
+  refused with `retryable: false` is not sent through the server as well.
+- Tests in `tests/server-errors.test.ts` and `tests/file-chooser-state.test.ts`; doc in
+  `docs/features/streaming.md`.

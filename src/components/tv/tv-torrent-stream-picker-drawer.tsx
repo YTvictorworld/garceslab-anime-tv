@@ -9,6 +9,7 @@ import {
     Torrentstream_FilePreview,
 } from "@/api/generated/types"
 import { releaseAudioProblem } from "@/components/features/torrentstream/release-audio"
+import { type FileChooserProblem, NO_VIDEO_FILES_MESSAGE } from "@/components/features/torrentstream/file-chooser-state"
 import { getFileSelectionValue, isSameTorrent } from "@/components/features/torrentstream/torrent-stream-picker-utils"
 import {
     TORRENT_RESOLUTIONS,
@@ -34,6 +35,13 @@ type TVTorrentStreamPickerDrawerProps = {
     torrents: HibikeTorrent_AnimeTorrent[];
     filePreviews?: Array<Torrentstream_FilePreview | DebridClient_FilePreview>;
     isLoadingFilePreviews: boolean;
+    /** Why there are no files to list (no video file, not ready yet, an error), or null. */
+    filePreviewsProblem?: FileChooserProblem | null;
+    onRetryFilePreviews?: () => void;
+    /** FILE_LIST_PENDING: play this release without picking a file. */
+    onStartWithoutFile?: () => void;
+    /** FILE_LIST_PENDING: auto-select the best release instead. */
+    onAutoSelectInstead?: () => void;
     isSearching: boolean;
     isStarting: boolean;
     onSelectTorrent: (torrent: HibikeTorrent_AnimeTorrent | null) => void;
@@ -186,6 +194,10 @@ export function TVTorrentStreamPickerDrawer({
     torrents,
     filePreviews,
     isLoadingFilePreviews,
+    filePreviewsProblem,
+    onRetryFilePreviews,
+    onStartWithoutFile,
+    onAutoSelectInstead,
     isSearching,
     isStarting,
     onSelectTorrent,
@@ -774,12 +786,13 @@ export function TVTorrentStreamPickerDrawer({
                             windowSize={5}
                         />
                     ) : (
-                        <Text
-                            className="text-white/40 text-center py-20"
-                            style={{ fontSize: tvSize(18) }}
-                        >
-                            No files found inside this release.
-                        </Text>
+                        <TVFileChooserProblem
+                            problem={filePreviewsProblem ?? { kind: "empty", message: NO_VIDEO_FILES_MESSAGE }}
+                            isStarting={isStarting}
+                            onRetry={onRetryFilePreviews}
+                            onStartWithoutFile={onStartWithoutFile}
+                            onAutoSelectInstead={onAutoSelectInstead}
+                        />
                     )}
                 </View>
             ) : (
@@ -1272,3 +1285,65 @@ const TVFileCard = React.memo(function TVFileCard({
         </Pressable>
     );
 });
+
+type TVFileChooserProblemProps = {
+    problem: FileChooserProblem
+    isStarting: boolean
+    onRetry?: () => void
+    onStartWithoutFile?: () => void
+    onAutoSelectInstead?: () => void
+}
+
+/**
+ * Why a release's files can't be listed, in the server's words (server #151). A release that
+ * isn't ready yet can still play when the server says so: "Play anyway" starts it without a file,
+ * "Auto-select" picks the best release instead. Retry only when the server says it can work.
+ */
+function TVFileChooserProblem({ problem, isStarting, onRetry, onStartWithoutFile, onAutoSelectInstead }: TVFileChooserProblemProps) {
+    const canPlayAnyway = problem.kind === "pending" && problem.canStartWithoutFile
+    const canRetry = problem.kind !== "empty" && problem.retryable && !!onRetry
+    return (
+        <View style={{ alignItems: "center", paddingVertical: tvSize(60), paddingHorizontal: tvSize(60), gap: tvSize(24) }}>
+            <Text
+                className="text-white/60 text-center"
+                style={{ fontSize: tvSize(18), maxWidth: tvSize(820) }}
+                accessibilityLabel={problem.message}
+            >
+                {problem.message}
+            </Text>
+            {(canPlayAnyway || canRetry) && (
+                <View style={{ flexDirection: "row", gap: tvSize(12) }}>
+                    {canPlayAnyway && onStartWithoutFile && (
+                        <TVButton
+                            label="Play anyway"
+                            variant="primary"
+                            size="compact"
+                            icon={<Ionicons name="play" size={tvSize(18)} color="white" />}
+                            onPress={onStartWithoutFile}
+                            disabled={isStarting}
+                        />
+                    )}
+                    {canPlayAnyway && onAutoSelectInstead && (
+                        <TVButton
+                            label="Auto-select"
+                            variant="secondary"
+                            size="compact"
+                            icon={<Ionicons name="flash" size={tvSize(18)} color="white" />}
+                            onPress={onAutoSelectInstead}
+                            disabled={isStarting}
+                        />
+                    )}
+                    {canRetry && (
+                        <TVButton
+                            label="Retry"
+                            variant="secondary"
+                            size="compact"
+                            icon={<Ionicons name="refresh" size={tvSize(18)} color="white" />}
+                            onPress={onRetry}
+                        />
+                    )}
+                </View>
+            )}
+        </View>
+    )
+}

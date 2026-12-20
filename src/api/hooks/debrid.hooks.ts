@@ -117,6 +117,8 @@ export function useDebridGetTorrentFilePreviews(variables: Partial<DebridGetTorr
         data: variables as DebridGetTorrentFilePreviews_Variables,
         enabled: enabled,
         gcTime: 0,
+        // The file chooser shows why the list is missing (FILE_LIST_PENDING…), so no toast too.
+        muteError: true,
     })
 }
 

@@ -73,3 +73,32 @@ export function startBlockReason(p: StartPreconditions): string | null {
     if (p.mediaId !== undefined && !p.mediaId) return "The show isn't loaded"
     return null
 }
+
+/**
+ * The last stream start that failed, and whether the server said another try can work
+ * (`retryable` of its structured error, TV #19; undefined when it didn't say). The player reads
+ * it before sending a failed direct retry through the server: a start the server refused for
+ * good (no sources, not signed in to the debrid service) would only fail again.
+ */
+export type StartFailure = { retryable: boolean | undefined; at: number }
+
+let lastStartFailure: StartFailure | null = null
+
+/** A failure older than this belongs to another start. */
+export const START_FAILURE_RECENT_MS = 30_000
+
+export function recordStartFailure(retryable: boolean | undefined, now: number = Date.now()) {
+    lastStartFailure = { retryable, at: now }
+}
+
+/** The last failure, if it happened within `withinMs`; consumes it. */
+export function takeStartFailure(withinMs: number, now: number = Date.now()): StartFailure | null {
+    const failure = lastStartFailure
+    lastStartFailure = null
+    return failure && now - failure.at <= withinMs ? failure : null
+}
+
+/** Whether to try a failed start again another way: not when the server said it can't work. */
+export function shouldRetryAfterStartFailure(failure: StartFailure | null): boolean {
+    return failure?.retryable !== false
+}

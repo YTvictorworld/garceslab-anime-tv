@@ -21,6 +21,32 @@ watch, "torrentstream") is **parked** on the server (server issue #139): its rou
 Without a debrid service set up on the server, an episode can't be streamed: the card says
 *"Streaming needs a debrid service set up on the Garceslab Anime server."*
 
+## The server's error codes
+
+The server's errors can carry a machine code (`errorCode`), whether another try can work
+(`retryable`) and `details` (server issue #14; TV #19). The TV reads them, and still reads the
+code at the start of older texts (`LANES_FULL: …`), so both kinds of server work.
+
+- **No pointless retries:** an error with `retryable: false` is never tried again on its own.
+  When a direct-play retry's start is refused that way (no sources, the debrid service not signed
+  in), the player doesn't send the episode through the server too; it says it couldn't start.
+- **No service name:** messages never name the debrid service the server uses; the TV replaces
+  any name that slips through with "the debrid service".
+
+### When a release's files can't be listed
+
+Picking a release by hand opens the file chooser. When it has no files to show, it says why, in
+the server's words (server issue #151):
+
+- **The release isn't ready yet** (`FILE_LIST_PENDING`, typically a release the debrid service
+  hasn't cached): the server's text, and when it says the release can still play
+  (`details.canStartWithoutFile`), **Play anyway** (starts this release without picking a file;
+  the server picks the episode's file once the files are known) and **Auto-select** (the best
+  release for the episode instead). **Retry** asks again.
+- **The release holds no video file** (an empty list): "This release has no video files."
+- **Any other error** (`DEBRID_ERROR`, `INVALID_TORRENT`, …): the server's text, with **Retry**
+  only when the server says it can work.
+
 ## What still reads torrent streaming data
 
 - **"Include in library"** of the torrent streaming settings still decides whether *Continue

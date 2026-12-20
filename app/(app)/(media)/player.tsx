@@ -39,6 +39,7 @@ import { TVPlayerControls, TVPlayerDialog, TVPlayerPanel } from "@/components/tv
 import { TVUpNextAiringNote, TVUpNextCard } from "@/components/tv/tv-up-next-card"
 import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/components/tv/tv-direct-play-diagnostics"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
+import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, takeStartFailure } from "@/lib/player/stream-start"
 import {
     directPlayFailureAction,
     directRetriesSoFar,
@@ -1278,6 +1279,8 @@ function PlayerScreenInner() {
     relayAfterFailedRetryRef.current = () => {
         const failed = directSourceRef.current
         if (!failed || relayTriedRef.current.has(`${failed.mediaId}:${failed.episodeNumber}`)) return false
+        // The server refused the retry's start for good (retryable: false): the relay would fail the same way.
+        if (!shouldRetryAfterStartFailure(takeStartFailure(START_FAILURE_RECENT_MS))) return false
         toast.info(RELAY_NOTICE, { visibilityTime: 4000 })
         retryViaServer()
         return true
