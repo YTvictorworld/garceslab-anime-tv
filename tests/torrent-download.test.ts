@@ -3,7 +3,7 @@ import test from "node:test"
 import {
     canDownloadMissingEpisodes,
     torrentConfirmAction,
-} from "../src/components/features/torrentstream/torrent-stream-picker-utils.ts"
+} from "../src/features/stream-start/domain/torrent-stream-picker-utils.ts"
 
 const batch = { isBatch: true } as any
 const single = { isBatch: false } as any

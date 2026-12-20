@@ -21,7 +21,7 @@ import {
     type PlayableReleaseChoice,
     rankLikeAutoSelect,
     searchLikeAutoSelect,
-} from "./auto-select-ranking"
+} from "@/features/stream-start"
 
 const log = logger("playable-auto-release")
 

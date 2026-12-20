@@ -23,7 +23,7 @@ import * as React from "react"
 import { ActivityIndicator, Pressable, Text, View } from "react-native"
 import { NONE_PROVIDER, TORRENT_RESOLUTIONS, TorrentResolution, TorrentSearchMode, TorrentSheetStage } from "./use-torrent-stream-controller"
 import type { StreamMode } from "./use-torrent-stream-controller"
-import { getFileSelectionValue } from "./torrent-stream-picker-utils"
+import { getFileSelectionValue } from "@/features/stream-start"
 
 
 type TorrentStreamPickerSheetProps = {

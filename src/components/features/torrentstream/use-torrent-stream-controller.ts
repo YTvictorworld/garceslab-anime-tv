@@ -44,7 +44,7 @@ import {
     getFileSelectionValue,
     type StreamFilePreview,
     torrentConfirmAction,
-} from "./torrent-stream-picker-utils"
+} from "@/features/stream-start"
 import { fileChooserProblem } from "@/features/stream-start"
 import { usePlayableAutoRelease } from "./use-playable-auto-release"
 

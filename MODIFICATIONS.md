@@ -105,6 +105,7 @@ with its date and the files it touched. This index is generated from those files
 - 2026-12 · [The player's controls and panels move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-presentation-folder.md)
 - 2026-12 · [The player's rules move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-domain-folder.md)
 - 2026-12 · [The player's server events move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-session-events-folder.md)
+- 2026-12 · [The release picker's rules move into the stream start's feature folder (nothing changes for you) (#122)](modifications/player/2026-12-stream-start-release-rules-folder.md)
 - 2026-12 · [The stream start shows generic step names, never the debrid service's name (#122)](modifications/player/2026-12-generic-stream-start-steps.md)
 - 2026-12 · [The stream start's rules move into their own feature folder (nothing changes for you) (#122)](modifications/player/2026-12-stream-start-rules-folder.md)
 - 2026-12 · [The Up next countdown goes down and plays the next episode (#122)](modifications/player/2026-12-up-next-countdown-runs.md)

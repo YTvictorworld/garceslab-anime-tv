@@ -27,7 +27,7 @@ a feature has moved, new code follows the current layout of the area it touches.
 | T-08 | The player: its rules (`domain/`), opening the player, saving progress, marking watched and its preferences (`application/`), its server events, server hooks and completion saves (`infrastructure/`), the screen, TV controls and panels (`presentation/`), and its provider; the route only imports the screen | `src/features/player`, `src/composition/providers/player-provider.tsx` ([player-code.md](../features/player-code.md)) |
 | T-08 | Direct play: its retry, start-up and diagnostics rules (`domain/`) and the diagnostics panel (`presentation/`) | `src/features/direct-play` ([player-code.md](../features/player-code.md#the-direct-play-feature)) |
 | T-08 | The video player's contract: the app uses the native player module only through `@/platform/player` (ESLint `layers/native-modules`) | `src/platform/player` ([player-code.md](../features/player-code.md#the-video-players-contract-srcplatformplayer)) |
-| T-09 | The stream start's rules: which start is current and late answers, the step names, the file chooser's messages (`domain/`); the server error helpers they share move to `src/shared/utils/server-errors.ts` | `src/features/stream-start` ([stream-start-code.md](../features/stream-start-code.md)) |
+| T-09 | The stream start's rules: which start is current and late answers, the step names, the file chooser's messages, the auto-select ranking and the picker's rules (`domain/`, with its own copies of the server types); the server error helpers they share move to `src/shared/utils/server-errors.ts` | `src/features/stream-start` ([stream-start-code.md](../features/stream-start-code.md)) |
 
 Still outside the episode tags feature, on purpose:
 

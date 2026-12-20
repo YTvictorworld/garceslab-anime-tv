@@ -11,8 +11,8 @@ import {
     rankLikeAutoSelect,
     searchLikeAutoSelect,
     shouldSearchBatch,
-} from "../src/components/features/torrentstream/auto-select-ranking.ts"
-import { releaseAudioProblem } from "../src/components/features/torrentstream/release-audio.ts"
+} from "../src/features/stream-start/domain/auto-select-ranking.ts"
+import { releaseAudioProblem } from "../src/features/stream-start/domain/release-audio.ts"
 import { describeStreamCodecs, streamAudioWarning, streamFailureMessage, videoTrackProblem } from "../src/lib/player/direct-stream-format.ts"
 import { decidePlayback } from "../src/lib/webos/playback-capabilities.ts"
 import { audioTrackLabel, mkvAudioCodec, tvAudioSupport } from "../src/lib/webos/tv-audio.ts"

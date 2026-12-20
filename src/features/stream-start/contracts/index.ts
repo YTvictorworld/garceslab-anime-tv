@@ -1,6 +1,20 @@
 // What other code may use from the stream start (re-exported by ../index.ts). Pure TypeScript
 // with .ts extensions, so pure modules tested with node --test can load it directly.
 export {
+    type AutoSelectPreference,
+    type AutoSelectProfile,
+    type AutoSelectProvider,
+    type AutoSelectResults,
+    type AutoSelectSearchData,
+    type AutoSelectSearchVariables,
+    choosePlayableRelease,
+    defaultAutoSelectProfile,
+    type PlayableReleaseChoice,
+    type RankedTorrent,
+    rankLikeAutoSelect,
+    searchLikeAutoSelect,
+} from "../domain/auto-select-ranking.ts"
+export {
     FILE_LIST_ERROR_FALLBACK,
     FILE_LIST_PENDING_FALLBACK,
     type FileChooserProblem,
@@ -28,3 +42,14 @@ export {
     streamStartStep,
     streamStartStepLabel,
 } from "../domain/stream-start-steps.ts"
+export { releaseAudioProblem } from "../domain/release-audio.ts"
+export type { DebridFilePreview, Release, ReleaseMedia, ReleaseNameInfo, TorrentFilePreview } from "../domain/release-types.ts"
+export {
+    canDownloadMissingEpisodes,
+    getFileSelectionValue,
+    isSameTorrent,
+    type MissingEpisodesEntry,
+    type StreamFilePreview,
+    type TorrentConfirmAction,
+    torrentConfirmAction,
+} from "../domain/torrent-stream-picker-utils.ts"

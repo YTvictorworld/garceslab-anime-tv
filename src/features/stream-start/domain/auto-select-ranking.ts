@@ -7,29 +7,34 @@
  *
  * No react-native imports, so the node tests can load it.
  */
-import type { SearchTorrent_Variables } from "@/api/generated/endpoint.types"
-import type {
-    AL_BaseAnime,
-    Anime_AutoSelectPreference,
-    Anime_AutoSelectProfile,
-    Habari_Metadata,
-    HibikeTorrent_AnimeTorrent,
-    Torrent_SearchData,
-} from "@/api/generated/types"
 import { releaseAudioProblem } from "./release-audio.ts"
+import type { Release, ReleaseMedia, ReleaseNameInfo } from "./release-types.ts"
 
-export type AutoSelectProfile = Omit<Anime_AutoSelectProfile, "dbId" | "multipleAudioPreference" | "multipleSubsPreference" | "batchPreference"
-    | "bestReleasePreference" | "requireLanguage" | "requireCodec" | "requireSource"> & {
-    multipleAudioPreference?: Anime_AutoSelectPreference
-    multipleSubsPreference?: Anime_AutoSelectPreference
-    batchPreference?: Anime_AutoSelectPreference
-    bestReleasePreference?: Anime_AutoSelectPreference
+/** How a profile treats a property (the server's AutoSelectPreference). */
+export type AutoSelectPreference = "neutral" | "prefer" | "avoid" | "only" | "never"
+
+/** The auto-select profile (the server's Anime_AutoSelectProfile, without its id; the preferences are optional). */
+export type AutoSelectProfile = {
+    providers?: string[]
+    releaseGroups?: string[]
+    resolutions?: string[]
+    excludeTerms?: string[]
+    preferredLanguages?: string[]
+    preferredCodecs?: string[]
+    preferredSources?: string[]
+    multipleAudioPreference?: AutoSelectPreference
+    multipleSubsPreference?: AutoSelectPreference
+    batchPreference?: AutoSelectPreference
+    bestReleasePreference?: AutoSelectPreference
     requireLanguage?: boolean
     requireCodec?: boolean
     requireSource?: boolean
+    minSeeders?: number
+    minSize?: string
+    maxSize?: string
 }
 
-type Parsed = Pick<Habari_Metadata, "video_resolution" | "release_group" | "video_term" | "audio_term" | "source" | "language" | "subtitles">
+type Parsed = ReleaseNameInfo
 
 const SCORE = {
     resolutionBase: 100,
@@ -88,7 +93,7 @@ function containsMultiOrDual(terms: readonly string[] | undefined) {
     })
 }
 
-function checkPreference(condition: boolean, preference: Anime_AutoSelectPreference | undefined) {
+function checkPreference(condition: boolean, preference: AutoSelectPreference | undefined) {
     if (preference === "only" && !condition) return false
     if (preference === "never" && condition) return false
     return true
@@ -125,7 +130,7 @@ function matchesAny(values: readonly string[] | undefined, lowerName: string, te
     return term.length > boundedMinLength && containsBoundedTerm(lowerName, term)
 }
 
-function passesFilters<T extends HibikeTorrent_AnimeTorrent>(candidate: Candidate<T>, profile: AutoSelectProfile) {
+function passesFilters<T extends Release>(candidate: Candidate<T>, profile: AutoSelectProfile) {
     const { torrent, parsed, lowerName } = candidate
     if ((profile.excludeTerms ?? []).some(term => lowerName.includes(term.toLowerCase()))) return false
     if (profile.bestReleasePreference === "only" && !torrent.isBestRelease) return false
@@ -162,7 +167,7 @@ function listScore(list: readonly string[] | undefined, base: number, decay: num
     return 0
 }
 
-function score<T extends HibikeTorrent_AnimeTorrent>(candidate: Candidate<T>, profile: AutoSelectProfile) {
+function score<T extends Release>(candidate: Candidate<T>, profile: AutoSelectProfile) {
     const { torrent, parsed, lowerName } = candidate
     let priority = 0
     let bonus = 0
@@ -183,7 +188,7 @@ function score<T extends HibikeTorrent_AnimeTorrent>(candidate: Candidate<T>, pr
     priority += listScore(profile.preferredLanguages, SCORE.languageBase, SCORE.languageDecay, language =>
         (parsed.language ?? []).some(term => equalFold(term, language)) || containsBoundedTerm(lowerName, language))
 
-    const sign = (preference: Anime_AutoSelectPreference | undefined) => preference === "prefer" ? 1 : preference === "avoid" ? -1 : 0
+    const sign = (preference: AutoSelectPreference | undefined) => preference === "prefer" ? 1 : preference === "avoid" ? -1 : 0
     if (containsMultiOrDual(parsed.audio_term)) bonus += sign(profile.multipleAudioPreference) * SCORE.multiAudio
     if (containsMultiOrDual(parsed.subtitles)) bonus += sign(profile.multipleSubsPreference) * SCORE.multiSubs
     if (torrent.isBatch) bonus += sign(profile.batchPreference) * SCORE.batch
@@ -201,7 +206,7 @@ export type RankedTorrent<T> = { torrent: T; parsed: Parsed; score: number }
  * releases scoring at least 70% of the best come first and the other cached
  * ones last, as the server orders them for a debrid stream.
  */
-export function rankLikeAutoSelect<T extends HibikeTorrent_AnimeTorrent>(
+export function rankLikeAutoSelect<T extends Release>(
     torrents: readonly T[],
     metadata: Readonly<Record<string, Parsed | undefined>>,
     profile: AutoSelectProfile,
@@ -234,7 +239,7 @@ export function rankLikeAutoSelect<T extends HibikeTorrent_AnimeTorrent>(
 }
 
 /** A finished series (not a movie) that ended over two weeks ago: the server looks for batches first. */
-export function shouldSearchBatch(media: Pick<AL_BaseAnime, "status" | "format" | "endDate"> | undefined, now = new Date()) {
+export function shouldSearchBatch(media: Pick<ReleaseMedia, "status" | "format" | "endDate"> | undefined, now = new Date()) {
     if (!media || media.format === "MOVIE" || media.status !== "FINISHED") return false
     const end = media.endDate
     if (end?.year && end.month && end.day) {
@@ -245,7 +250,7 @@ export function shouldSearchBatch(media: Pick<AL_BaseAnime, "status" | "format" 
 }
 
 /** Enough batch results to go with: one well seeded, or more than two. */
-export function isUsableBatchResult(torrents: readonly HibikeTorrent_AnimeTorrent[] | undefined) {
+export function isUsableBatchResult(torrents: readonly Pick<Release, "seeders">[] | undefined) {
     if (!torrents?.length) return false
     return Math.max(...torrents.map(torrent => torrent.seeders)) >= 15 || torrents.length > 2
 }
@@ -257,10 +262,27 @@ export function cleanMediaTitle(title: string) {
 
 export type AutoSelectProvider = { id: string; canSmartSearch: boolean }
 
-export type AutoSelectSearch = (variables: SearchTorrent_Variables) => Promise<Torrent_SearchData | undefined>
+/** One search the server runs (the server's SearchTorrent_Variables, with the anime passed through). */
+export type AutoSelectSearchVariables<M> = {
+    /** "smart" or "simple". */
+    type?: string
+    provider?: string
+    query?: string
+    media?: M
+    episodeNumber?: number
+    batch?: boolean
+    resolution?: string
+}
 
-export type AutoSelectResults = {
-    torrents: HibikeTorrent_AnimeTorrent[]
+/** A search's answer (the server's Torrent_SearchData: the releases, their parsed names, what the debrid service has cached). */
+export type AutoSelectSearchData<T> = {
+    torrents?: T[]
+    torrentMetadata?: Record<string, { metadata?: Parsed } | undefined>
+    debridInstantAvailability?: Record<string, unknown>
+}
+
+export type AutoSelectResults<T extends Release = Release> = {
+    torrents: T[]
     metadata: Record<string, Parsed | undefined>
     /** Info hashes (lower case) the debrid service has cached. */
     cached: Set<string>
@@ -272,21 +294,21 @@ export type AutoSelectResults = {
  * until one has results, batches first for a finished series (with single
  * episodes added), single episodes otherwise.
  */
-export async function searchLikeAutoSelect(params: {
-    search: AutoSelectSearch
+export async function searchLikeAutoSelect<T extends Release, M extends ReleaseMedia>(params: {
+    search(variables: AutoSelectSearchVariables<M>): Promise<AutoSelectSearchData<T> | undefined>
     providers: readonly AutoSelectProvider[]
-    media: AL_BaseAnime
+    media: M
     episodeNumber: number
     profile: AutoSelectProfile
     now?: Date
-}): Promise<AutoSelectResults> {
+}): Promise<AutoSelectResults<T>> {
     const { search, media, episodeNumber, profile } = params
     const resolutions = profile.resolutions?.length ? profile.resolutions : [""]
     const searchBatch = shouldSearchBatch(media, params.now)
     const title = media.title?.romaji || media.title?.english || media.title?.userPreferred || ""
-    const results: AutoSelectResults = { torrents: [], metadata: {}, cached: new Set() }
+    const results: AutoSelectResults<T> = { torrents: [], metadata: {}, cached: new Set() }
 
-    const collect = (data: Torrent_SearchData | undefined) => {
+    const collect = (data: AutoSelectSearchData<T> | undefined): T[] => {
         for (const [hash, value] of Object.entries(data?.torrentMetadata ?? {})) results.metadata[hash] = value?.metadata
         for (const [hash, value] of Object.entries(data?.debridInstantAvailability ?? {})) {
             if (value) results.cached.add(hash.toLowerCase())
@@ -296,7 +318,7 @@ export async function searchLikeAutoSelect(params: {
 
     const searchProvider = async (provider: AutoSelectProvider) => {
         for (const resolution of resolutions) {
-            const variables = (batch: boolean): SearchTorrent_Variables => ({
+            const variables = (batch: boolean): AutoSelectSearchVariables<M> => ({
                 type: provider.canSmartSearch ? "smart" : "simple",
                 provider: provider.id,
                 query: provider.canSmartSearch ? undefined : cleanMediaTitle(title),
@@ -305,7 +327,7 @@ export async function searchLikeAutoSelect(params: {
                 batch,
                 resolution: resolution || undefined,
             })
-            const found: HibikeTorrent_AnimeTorrent[] = []
+            const found: T[] = []
             const single = () => search(variables(false)).then(collect)
             try {
                 if (searchBatch) {
@@ -327,7 +349,7 @@ export async function searchLikeAutoSelect(params: {
         return []
     }
 
-    const perProvider = await Promise.all(params.providers.map(provider => searchProvider(provider).catch(() => [])))
+    const perProvider = await Promise.all(params.providers.map(provider => searchProvider(provider).catch((): T[] => [])))
     const seen = new Set<string>()
     for (const torrent of perProvider.flat()) {
         const key = torrent.infoHash ?? torrent.link
@@ -341,7 +363,7 @@ export async function searchLikeAutoSelect(params: {
 /** Below this many seeders a release is not "comparable" to a better seeded one. */
 const COMPARABLE_SEEDERS = 5
 
-function resolutionOf(entry: RankedTorrent<HibikeTorrent_AnimeTorrent>) {
+function resolutionOf(entry: RankedTorrent<Release>) {
     return (entry.parsed.video_resolution || entry.torrent.resolution || "").toLowerCase().replace(/p$/, "")
 }
 
@@ -361,7 +383,7 @@ export type PlayableReleaseChoice<T> = {
  * first one is fine or nothing comparable exists; the server's own
  * auto-select then decides as usual.
  */
-export function choosePlayableRelease<T extends HibikeTorrent_AnimeTorrent>(
+export function choosePlayableRelease<T extends Release>(
     ranked: readonly RankedTorrent<T>[],
     cached?: ReadonlySet<string>,
 ): PlayableReleaseChoice<T> | null {
