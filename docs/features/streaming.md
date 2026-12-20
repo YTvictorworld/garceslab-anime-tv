@@ -66,7 +66,9 @@ the server's words (server issue #151):
   the server picks the episode's file once the files are known) and **Auto-select** (the best
   release for the episode instead). **Retry** asks again; while it asks, the button says
   "Retrying…" with a spinner and can't be pressed again.
-- **The release holds no video file** (an empty list): "This release has no video files."
+- **No files to list** (an empty list): "No video files found in this release yet." The release
+  holds no video file, or, on a server from before #151, its files aren't known yet (such a server
+  answers an empty list instead of "not ready"), so the text doesn't say there are none for good.
 - **Any other error** (`DEBRID_ERROR`, `INVALID_TORRENT`, …): the server's text, with **Retry**
   only when the server says it can work.
 

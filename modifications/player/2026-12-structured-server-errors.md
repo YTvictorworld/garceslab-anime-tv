@@ -12,7 +12,8 @@ Files: `src/api/hooks/debrid.hooks.ts`, `tests/file-list-error-toast.test.ts`, `
 - **File chooser** (new `file-chooser-state.ts`, `tv-torrent-stream-picker-drawer.tsx`, the
   controller): instead of "No files found inside this release" for every case, it shows why:
   FILE_LIST_PENDING with the server's text and *Play anyway* / *Auto-select* when the release can
-  start without a file, "This release has no video files." for an empty list, other codes with
+  start without a file, "No video files found in this release yet." for an empty list (neutral,
+  since a server from before #151 also answers an empty list when the files aren't known yet), other codes with
   their text and *Retry* only when retryable (server #151, TV #19).
 - **Retry** (`tv-torrent-stream-picker-drawer.tsx`, `fileChooserRetry`): disabled, with a spinner and
   "Retrying…", while the file list is asked for again.

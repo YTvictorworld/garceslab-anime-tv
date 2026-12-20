@@ -56,3 +56,9 @@ test("Retry is disabled with a spinner while the file list is asked for again (r
     assert.equal(fileChooserRetry({ kind: "error", message: "No", retryable: false }, true), "hidden")
     assert.equal(fileChooserRetry({ kind: "empty", message: "None" }, false), "hidden")
 })
+
+test("the empty-list text stays true on a server from before #151, where [] can mean 'not ready yet' (review of #122)", () => {
+    const problem = fileChooserProblem({ isLoading: false, previews: [], error: null })
+    assert.equal(problem?.message, "No video files found in this release yet.")
+    assert.doesNotMatch(problem?.message ?? "", /has no video files/)
+})

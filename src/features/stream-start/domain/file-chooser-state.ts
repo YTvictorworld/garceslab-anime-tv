@@ -5,7 +5,8 @@ import { canRetryServerError, serverErrorCode, serverErrorDetails, serverErrorTe
  * answers why with a machine code (docs/features/file-chooser-errors.md in the server
  * repository). Kept free of React Native so it can be unit tested.
  *
- * - `empty`: the release holds no video file (the server answered `[]`).
+ * - `empty`: the server answered `[]`: no video file (or, on a server from before #151, the files
+ *   aren't known yet), so the text stays neutral.
  * - `pending`: the file list couldn't be read in time (FILE_LIST_PENDING). The release isn't
  *   ready, but when `canStartWithoutFile` is true it can still play: the server picks the
  *   episode's file once the files are known (auto-select, or a start without a file).
@@ -16,7 +17,11 @@ export type FileChooserProblem =
     | { kind: "pending"; message: string; canStartWithoutFile: boolean; retryable: boolean }
     | { kind: "error"; message: string; retryable: boolean }
 
-export const NO_VIDEO_FILES_MESSAGE = "This release has no video files."
+/**
+ * An empty list. A server from before #151 also answers `[]` when the files aren't known yet
+ * (instead of FILE_LIST_PENDING), so the text doesn't claim the release has none for good.
+ */
+export const NO_VIDEO_FILES_MESSAGE = "No video files found in this release yet."
 export const FILE_LIST_PENDING_FALLBACK = "This release's file list isn't ready yet."
 export const FILE_LIST_ERROR_FALLBACK = "The server couldn't list this release's files."
 
