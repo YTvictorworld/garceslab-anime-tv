@@ -1,16 +1,4 @@
-import type { AL_BaseAnime } from "@/api/generated/types"
 import { useServerStatus } from "@/atoms/server.atoms"
-import {
-    getCurrentSeasonLabel,
-    getPreviousSeasonLabel,
-    useDiscoverCurrentSeasonAnime,
-    useDiscoverMissedSequels,
-    useDiscoverPastSeasonAnime,
-    useDiscoverRecentlyAired,
-    useDiscoverTrendingAnime,
-    useDiscoverTrendingMovies,
-    useDiscoverUpcomingAnime,
-} from "@/components/features/discover/discover-queries"
 import { OfflineBanner } from "@/components/shared/offline-banner"
 import { TV, TVButton, TVHeroCarousel, type TVHeroItem, TVPageSkeleton, TVPillButton, TVShelf, tvSize } from "@/components/tv"
 import { trendingHeroItem } from "@/components/tv/tv-hero-items"
@@ -21,11 +9,14 @@ import Ionicons from "@expo/vector-icons/Ionicons"
 import { router, useIsFocused } from "expo-router"
 import * as React from "react"
 import { FlatList, Platform, Pressable, ScrollView, Text, TVFocusGuideView, View } from "react-native"
+import { useDiscoverPorts } from "../application/ports-context"
+import type { DiscoverAnime } from "../domain/discover-anime.ts"
+import { getCurrentSeasonLabel, getPreviousSeasonLabel } from "../domain/seasons.ts"
 
 type Shelf = {
     key: string
     title: string
-    media: AL_BaseAnime[]
+    media: DiscoverAnime[]
 }
 
 export function TVDiscoverScreen() {
@@ -37,16 +28,17 @@ export function TVDiscoverScreen() {
     const serverStatus = useServerStatus()
     const [genre, setGenre] = React.useState<string | null>(null)
     const [searchButton, setSearchButton] = React.useState<React.ElementRef<typeof Pressable> | null>(null)
-    const trending = useDiscoverTrendingAnime(true, genre ? [genre] : undefined)
-    const current = useDiscoverCurrentSeasonAnime()
-    const recent = useDiscoverRecentlyAired()
-    const past = useDiscoverPastSeasonAnime()
-    const upcoming = useDiscoverUpcomingAnime()
-    const movies = useDiscoverTrendingMovies()
-    const missed = useDiscoverMissedSequels()
+    const discover = useDiscoverPorts()
+    const trending = discover.useTrendingAnime(genre ? [genre] : undefined)
+    const current = discover.useCurrentSeasonAnime()
+    const recent = discover.useRecentlyAired()
+    const past = discover.usePastSeasonAnime()
+    const upcoming = discover.useUpcomingAnime()
+    const movies = discover.useTrendingMovies()
+    const missed = discover.useMissedSequels()
     const hideScore = serverStatus?.settings?.anilist?.hideAudienceScore ?? false
 
-    const trendingMedia = React.useMemo(() => trending.data?.Page?.media?.filter(Boolean) as AL_BaseAnime[] ?? [], [trending.data?.Page?.media])
+    const trendingMedia = React.useMemo(() => trending.media ?? [], [trending.media])
 
     const heroItems = React.useMemo<TVHeroItem[]>(() => (
         trendingMedia
@@ -64,41 +56,41 @@ export function TVDiscoverScreen() {
         {
             key: "recent",
             title: "Aired recently",
-            media: recent.media,
+            media: recent.media ?? [],
         },
         {
             key: "season",
             title: `Top of ${getCurrentSeasonLabel()}`,
-            media: current.data?.Page?.media?.filter(Boolean) as AL_BaseAnime[] ?? [],
+            media: current.media ?? [],
         },
         {
             key: "past-season",
             title: `Best of ${getPreviousSeasonLabel()}`,
-            media: past.data?.Page?.media?.filter(Boolean) as AL_BaseAnime[] ?? [],
+            media: past.media ?? [],
         },
         {
             key: "upcoming",
             title: "Coming soon",
-            media: upcoming.data?.Page?.media?.filter(Boolean) as AL_BaseAnime[] ?? [],
+            media: upcoming.media ?? [],
         },
         {
             key: "movies",
             title: "Trending movies",
-            media: movies.data?.Page?.media?.filter(Boolean) as AL_BaseAnime[] ?? [],
+            media: movies.media ?? [],
         },
         {
             key: "missed",
             title: "You might have missed",
-            media: missed.data ?? [],
+            media: missed.media ?? [],
         },
     ].filter(shelf => shelf.media.length > 0), [
-        current.data?.Page?.media,
-        missed.data,
-        movies.data?.Page?.media,
-        past.data?.Page?.media,
+        current.media,
+        missed.media,
+        movies.media,
+        past.media,
         recent.media,
         trendingMedia,
-        upcoming.data?.Page?.media,
+        upcoming.media,
     ])
 
     const genreOptions = React.useMemo(() => [null, ...SEARCH_MEDIA_GENRES], [])
@@ -125,7 +117,7 @@ export function TVDiscoverScreen() {
         )
     }
 
-    if (trending.isLoading && heroItems.length === 0 && shelves.length === 0) {
+    if (trending.status.isLoading && heroItems.length === 0 && shelves.length === 0) {
         return <TVPageSkeleton hero />
     }
 
@@ -143,7 +135,7 @@ export function TVDiscoverScreen() {
                     items={heroItems}
                     active={isFocused}
                     preferred
-                    loading={trending.isLoading || trending.isFetching}
+                    loading={trending.status.isLoading || trending.status.isFetching}
                 />
 
                 <View style={{ gap: tvSize(14) }}>

@@ -93,6 +93,17 @@ restores the earlier look). None of them uses blur or shadows on cards.
 
 ## Code and tests
 
+**Discover** is its own feature, `src/features/discover/` (refactor step T-10), used through
+`@/features/discover`: the TV screen (`presentation/tv-discover-screen.tsx`), the seasons of the
+"Top of" and "Best of" shelves (`domain/seasons.ts`), its own copy of the server's anime type
+(`domain/discover-anime.ts`, which fits the server's both ways; `tests/discover-types.test.ts`),
+the port to the server's AniList lists (`application/ports.ts`, hooks in a fixed object) and its
+implementation (`infrastructure/discover-api.ts`, around the existing hooks of
+`src/components/features/discover/discover-queries.ts`), plugged in by
+`src/composition/providers/discover-provider.tsx`. The route `app/(app)/(tabs)/discover/index.tsx`
+only picks the TV screen or the phone's (`src/components/features/discover/mobile-discover-screen.tsx`,
+not built by CI, which still has the manga shelves parked by T-11 and the phone search route).
+
 `src/components/tv/tv-hero-carousel.tsx`, `tv-continue-card.tsx`, `tv-episode-card.tsx`,
 `tv-schedule-screen.tsx`, `tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
 and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`,
