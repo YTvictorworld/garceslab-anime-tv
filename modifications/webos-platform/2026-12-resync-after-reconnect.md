@@ -10,6 +10,9 @@ Files: `src/lib/reconnect-resync.ts`, `src/api/components/use-resync-on-reconnec
   server status, the library and Continue watching, the watch history, the anime page and its
   episodes, and the upcoming and missing episodes are refetched, since the events sent while it
   was down are lost.
+- **Not too often** (`reconnect-resync.ts`): at most one re-sync every 15 s, so a flapping
+  connection doesn't refresh everything on every retry, and none for the reconnect the app
+  makes itself when the server assigns a new client id (unless it took over 3 s).
 - **Toasts** (`websocket-event-router.ts`): the server's toast texts never show a debrid
   service's name.
 - Tests in `tests/reconnect-resync.test.ts`; doc in `webos/README.md` (Live connection).

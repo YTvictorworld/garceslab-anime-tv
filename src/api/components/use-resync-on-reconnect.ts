@@ -26,13 +26,19 @@ export const RESYNC_QUERY_KEYS: readonly string[] = [
     API_ENDPOINTS.ANIME_ENTRIES.GetMissingEpisodes.key,
 ]
 
-/** After the server connection drops and comes back, reads again what the lost events would have changed. */
-export function useResyncOnReconnect(connected: boolean) {
+/**
+ * After the server connection drops and comes back, reads again what the lost events would have
+ * changed. `plannedReconnect` is set by the provider when it closes the socket itself to reopen
+ * it (a new client id); it is read and cleared on the next connection.
+ */
+export function useResyncOnReconnect(connected: boolean, plannedReconnect: React.MutableRefObject<boolean>) {
     const queryClient = useQueryClient()
-    const [tracker] = React.useState(createReconnectTracker)
+    const [tracker] = React.useState(() => createReconnectTracker())
 
     React.useEffect(() => {
-        if (!tracker.update(connected)) return
+        const planned = connected && plannedReconnect.current
+        if (connected) plannedReconnect.current = false
+        if (!tracker.update(connected, { planned })) return
         log.info("Live connection is back; refreshing what may have changed meanwhile", { startInFlight: streamStarts.current() !== null })
         // Only the queries on screen refetch now; the others are marked stale for their next use.
         for (const queryKey of RESYNC_QUERY_KEYS) {
@@ -44,5 +50,5 @@ export function useResyncOnReconnect(connected: boolean) {
             // the server's own stall limit ends it if nothing comes.
             log.warning("A stream start was in flight while the connection was down; its events may be lost")
         }
-    }, [connected, queryClient, tracker])
+    }, [connected, plannedReconnect, queryClient, tracker])
 }

@@ -555,10 +555,15 @@ the WebSocket from Node, which sends no Origin, and relays it to the app over th
   the service existed.
 
 **When the connection comes back** (#121): events the server sent while the socket was down are
-lost, so on every reconnect (not the first connection) the app reads again the server status,
-the library and *Continue watching*, the watch history, the open anime page and its episodes,
-and the home's upcoming and missing episodes (`src/api/components/use-resync-on-reconnect.ts`,
-tested in `tests/reconnect-resync.test.ts`). Torrent searches and file lists are not refetched.
+lost, so on a reconnect (not the first connection) the app reads again the server status,
+the library and *Continue watching*, the watch history and each episode's saved position, the
+open anime page and its episodes, and the home's upcoming and missing episodes
+(`src/api/components/use-resync-on-reconnect.ts`, rules in `src/lib/reconnect-resync.ts`, tested
+in `tests/reconnect-resync.test.ts`). At most once every **15 seconds**, so a connection that
+keeps dropping and coming back doesn't refresh everything again and again; and not when the
+app reopens the socket itself because the server gave it a new client id (right after the first
+load), unless that reconnect took longer than 3 seconds. Torrent searches and file lists are not
+refetched.
 A stream start that was in flight can't be asked for its state (the server has no route for it),
 so it keeps waiting until the stream comes or the server's stall limit ends it.
 
