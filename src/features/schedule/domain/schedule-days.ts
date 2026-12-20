@@ -5,6 +5,21 @@
  * it can be unit tested.
  */
 
+/**
+ * The schedule's own copy of the server's Anime_ScheduleItem, with every field (it fits the
+ * server's type both ways; tests/schedule-types.test.ts).
+ */
+export type ScheduleItem = {
+    mediaId: number
+    title: string
+    time: string
+    dateTime?: string
+    image: string
+    episodeNumber: number
+    isMovie: boolean
+    isSeasonFinale: boolean
+}
+
 /** The fields of the server's Anime_ScheduleItem this uses. */
 export type ScheduleItemLike = {
     mediaId: number
@@ -250,6 +265,7 @@ export function initialScheduleFocus(days: readonly { items: readonly { aired: b
     return last
 }
 
+/** The fields of an anime in the profile's collection (AL_BaseAnime) the fallback reads. */
 type CollectionMediaLike = {
     id: number
     title?: { userPreferred?: string | null; english?: string | null; romaji?: string | null } | null
@@ -263,6 +279,16 @@ type CollectionListLike = {
     status?: string | null
     entries?: readonly ({ media?: CollectionMediaLike | null } | null | undefined)[] | null
 } | null | undefined
+
+/**
+ * A list of the profile's collection, as the server sends it
+ * (AL_AnimeCollection_MediaListCollection_Lists): its status and entries, with
+ * each anime's progress. It fits what scheduleFromCollection reads.
+ */
+export type ScheduleCollectionList = {
+    status?: string
+    entries?: Array<{ media?: CollectionMediaLike; progress?: number }>
+}
 
 /**
  * For a server without the schedule endpoint (or when it fails): each list

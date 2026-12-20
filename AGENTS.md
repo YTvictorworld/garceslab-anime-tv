@@ -57,6 +57,9 @@ src/features/
   discover/               the TV's Discover tab (docs/features/home-and-schedule.md): presentation/
                           (tv-discover-screen.tsx), domain/ (seasons, own anime type), application/
                           ports.ts + infrastructure/ (the server's AniList lists)
+  schedule/               the TV's Schedule tab: presentation/ (tv-schedule-screen.tsx), domain/
+                          (schedule-days.ts: weeks, days, the older server's fallback), application/
+                          ports.ts + infrastructure/ (the schedule and the collection)
 src/platform/
   player/                 the video player's contract: the only import of expo-mpv-player (T-08 g)
 src/lib/
@@ -84,7 +87,7 @@ tests/*.test.ts           node:test unit tests (pure modules only)
 
 | Task | Start here |
 | --- | --- |
-| A TV screen's layout or focus | `src/features/<feature>/presentation/` (Discover...) or `src/components/tv/tv-<screen>.tsx`, focus visuals in `tv-focus.tsx` |
+| A TV screen's layout or focus | `src/features/<feature>/presentation/` (Discover, Schedule...) or `src/components/tv/tv-<screen>.tsx`, focus visuals in `tv-focus.tsx` |
 | D-pad focus, scrolling to the focused card | `src/lib/webos/spatial-navigation.ts`, `scroll-animator.ts` |
 | Remote keys, Magic Remote pointer, wheel, drag, Back | `src/lib/webos/remote.ts`, `remote-input.ts` |
 | Player keys/shortcuts on TV | `useTVEventHandler` + `handleRemoteShortcut` in `src/features/player/presentation/player-screen.tsx` |

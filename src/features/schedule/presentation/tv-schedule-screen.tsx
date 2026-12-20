@@ -1,7 +1,3 @@
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import type { Anime_ScheduleItem } from "@/api/generated/types"
-import { useServerQuery } from "@/api/client/requests"
-import { useGetRawAnimeCollection } from "@/api/hooks/anilist.hooks"
 import { TVButton, TVFocusScaleView, useTVFocus } from "@/components/tv/tv-focus"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { TVLazyImage } from "@/components/tv/tv-lazy-image"
@@ -10,6 +6,7 @@ import { TVPageSkeleton } from "@/components/tv/tv-skeleton"
 import { Ionicons } from "@/lib/icons/Ionicons"
 import { useIsServerConnected } from "@/lib/offline"
 import { TV_VISUAL } from "@/lib/tv/visual-flags"
+import { useSchedulePorts } from "../application/ports-context"
 import { useAppTimeZone, useResolvedTimeZone } from "@/lib/use-app-time-zone"
 import {
     buildScheduleWeek,
@@ -17,9 +14,10 @@ import {
     initialScheduleFocus,
     type ScheduleEntry,
     scheduleFromCollection,
+    type ScheduleItem,
     type ScheduleWeekDay,
     smallCoverUrl,
-} from "@/lib/tv/schedule-days"
+} from "../domain/schedule-days.ts"
 import { Image } from "expo-image"
 import { LinearGradient } from "expo-linear-gradient"
 import { router, useFocusEffect, useIsFocused } from "expo-router"
@@ -34,24 +32,12 @@ const THUMB_HEIGHT = tvSize(80)
 const LILAC = "#a443cf"
 const LILAC_TEXT = "#e6b0fd"
 
-type Entry = ScheduleEntry<Anime_ScheduleItem>
-type Day = ScheduleWeekDay<Anime_ScheduleItem>
+type Entry = ScheduleEntry<ScheduleItem>
+type Day = ScheduleWeekDay<ScheduleItem>
 type FocusNode = React.ElementRef<typeof Pressable>
 type RegisterRef = (key: string) => (node: FocusNode | null) => void
 
 const entryKey = (entry: Entry) => `${entry.item.mediaId}-${entry.item.episodeNumber}`
-
-/** The profile's schedule (the server caches it per profile). Errors stay quiet: the screen falls back. */
-function useSchedule(enabled: boolean) {
-    return useServerQuery<Array<Anime_ScheduleItem>>({
-        endpoint: API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.endpoint,
-        method: API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.methods[0],
-        queryKey: [API_ENDPOINTS.ANIME_COLLECTION.GetAnimeCollectionSchedule.key],
-        enabled,
-        muteError: true,
-        retry: 1,
-    })
-}
 
 /** Redraws once a minute, so episodes turn "Aired" while the screen is open. */
 function useMinuteClock(active: boolean) {
@@ -76,8 +62,9 @@ function useMinuteClock(active: boolean) {
 export function TVScheduleScreen() {
     const isFocused = useIsFocused()
     const isConnected = useIsServerConnected()
-    const schedule = useSchedule(isConnected)
-    const collection = useGetRawAnimeCollection()
+    const schedulePorts = useSchedulePorts()
+    const schedule = schedulePorts.useSchedule(isConnected)
+    const lists = schedulePorts.useCollectionLists()
     const now = useMinuteClock(isFocused)
     const [weekOffset, setWeekOffset] = React.useState(0)
     // Garceslab Anime: the days and times follow Settings → Time zone (src/lib/time-zone.ts).
@@ -86,7 +73,6 @@ export function TVScheduleScreen() {
     const [initialCard, setInitialCard] = React.useState<FocusNode | null>(null)
     const [preferInitial, setPreferInitial] = React.useState(true)
 
-    const lists = collection.data?.MediaListCollection?.lists
     const progressById = React.useMemo(() => {
         const map = new Map<number, number>()
         for (const list of lists ?? []) {
@@ -100,7 +86,7 @@ export function TVScheduleScreen() {
     // An older server without the endpoint (or a failed request): each list
     // anime's next episode from the collection the app already has.
     const usingFallback = !!schedule.error && !schedule.data
-    const items = React.useMemo<Anime_ScheduleItem[]>(() => {
+    const items = React.useMemo<ScheduleItem[]>(() => {
         if (schedule.data) return schedule.data
         if (!usingFallback) return []
         return scheduleFromCollection(lists).map(item => ({

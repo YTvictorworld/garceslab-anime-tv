@@ -104,11 +104,20 @@ implementation (`infrastructure/discover-api.ts`, around the existing hooks of
 only picks the TV screen or the phone's (`src/components/features/discover/mobile-discover-screen.tsx`,
 not built by CI, which still has the manga shelves parked by T-11 and the phone search route).
 
+**Schedule** is its own feature too, `src/features/schedule/`, used through `@/features/schedule`:
+the TV screen (`presentation/tv-schedule-screen.tsx`), the week and day rules with the schedule's
+own copy of the server's schedule item (`domain/schedule-days.ts`, moved from `src/lib/tv/`;
+`tests/schedule-types.test.ts`), the port to the server's schedule and the profile's collection
+(`application/ports.ts`) and its implementation (`infrastructure/schedule-api.ts`, the same
+request as before), plugged in by `src/composition/providers/schedule-provider.tsx`. The route
+`app/(app)/(tabs)/schedule/index.tsx` only picks the TV screen or the phone's
+(`src/components/features/schedule/mobile-schedule-screen.tsx`, not built by CI).
+
 `src/components/tv/tv-hero-carousel.tsx`, `tv-continue-card.tsx`, `tv-episode-card.tsx`,
-`tv-schedule-screen.tsx`, `tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
+`tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
 and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`,
 `tests/tv-upcoming-episodes.test.ts`, `tests/tv-continue-start.test.ts`,
-`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/tv-visual-flags.test.ts`,
+`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/schedule-types.test.ts`, `tests/discover-types.test.ts`, `tests/tv-visual-flags.test.ts`,
 `tests/time-zone.test.ts`.
 
 `tests/card-start-race.test.ts` renders the old card-start pattern with react-dom's real

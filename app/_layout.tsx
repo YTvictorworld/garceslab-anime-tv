@@ -30,6 +30,7 @@ import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provid
 import { MyListsProvider } from "@/composition/providers/my-lists-provider"
 import { PlayerProvider } from "@/composition/providers/player-provider"
 import { ProfilesProvider } from "@/composition/providers/profiles-provider"
+import { ScheduleProvider } from "@/composition/providers/schedule-provider"
 import { SearchProvider } from "@/composition/providers/search-provider"
 import { SeasonsProvider } from "@/composition/providers/seasons-provider"
 import { StreamStartProvider } from "@/composition/providers/stream-start-provider"
@@ -160,15 +161,17 @@ export default function RootLayout() {
                                                         <DirectPlayProvider>
                                                             <StreamStartProvider>
                                                                 <DiscoverProvider>
-                                                                    <WebsocketProvider>
-                                                                        <ServerUrlWrapper>
-                                                                            {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                                                            {!isTVDev && <OtaUpdatePrompt />}
-                                                                            {!isTVDev && <AppReleaseUpdatePrompt />}
-                                                                            <Slot />
-                                                                            <PortalHost />
-                                                                        </ServerUrlWrapper>
-                                                                    </WebsocketProvider>
+                                                                    <ScheduleProvider>
+                                                                        <WebsocketProvider>
+                                                                            <ServerUrlWrapper>
+                                                                                {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                                                                {!isTVDev && <OtaUpdatePrompt />}
+                                                                                {!isTVDev && <AppReleaseUpdatePrompt />}
+                                                                                <Slot />
+                                                                                <PortalHost />
+                                                                            </ServerUrlWrapper>
+                                                                        </WebsocketProvider>
+                                                                    </ScheduleProvider>
                                                                 </DiscoverProvider>
                                                             </StreamStartProvider>
                                                         </DirectPlayProvider>

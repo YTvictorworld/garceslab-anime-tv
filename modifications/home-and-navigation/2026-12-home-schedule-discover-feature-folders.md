@@ -1,7 +1,7 @@
 # Discover, Schedule and the home screen move into their feature folders (nothing changes for you) (#122)
 
 Date: 2026-12
-Files: `src/features/discover/`, `src/composition/providers/discover-provider.tsx`, `app/_layout.tsx`, `app/(app)/(tabs)/discover/index.tsx`, `app/(app)/(tabs)/discover/search.tsx`, `src/components/features/discover/discover-queries.ts`, `src/components/features/discover/mobile-discover-screen.tsx`, `src/components/tv/tv-discover-screen.tsx`, `tests/discover-types.test.ts`
+Files: `src/features/discover/`, `src/composition/providers/discover-provider.tsx`, `app/_layout.tsx`, `app/(app)/(tabs)/discover/index.tsx`, `app/(app)/(tabs)/discover/search.tsx`, `src/components/features/discover/discover-queries.ts`, `src/components/features/discover/mobile-discover-screen.tsx`, `src/components/tv/tv-discover-screen.tsx`, `tests/discover-types.test.ts`, `src/features/schedule/`, `src/composition/providers/schedule-provider.tsx`, `app/(app)/(tabs)/schedule/index.tsx`, `src/components/features/schedule/mobile-schedule-screen.tsx`, `src/components/tv/tv-schedule-screen.tsx`, `src/lib/tv/schedule-days.ts`, `tests/schedule-types.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/time-zone.test.ts`
 
 ## 2026-12 (Discover, refactor step T-10)
 
@@ -18,3 +18,17 @@ Files: `src/features/discover/`, `src/composition/providers/discover-provider.ts
   `tests/discover-types.test.ts` lets the typecheck check it.
 - **The route** only picks the TV screen or the phone's, which moves unchanged out of the route
   into `src/components/features/discover/mobile-discover-screen.tsx`.
+
+## 2026-12 (Schedule, refactor step T-10)
+
+- **The TV's Schedule screen** (`tv-schedule-screen.tsx`) moves with `git mv` from
+  `src/components/tv/` into `src/features/schedule/presentation/`, and its rules
+  (`src/lib/tv/schedule-days.ts`) into `domain/`.
+- **A port to the server** (`application/ports.ts`): the schedule request moves unchanged from
+  the screen into `infrastructure/schedule-api.ts`, with the profile's collection lists; plugged
+  in by `src/composition/providers/schedule-provider.tsx`.
+- **Own types** for the schedule item and the collection lists that fit the server's
+  (`tests/schedule-types.test.ts`).
+- **The route** only picks the TV screen or the phone's, which moves unchanged into
+  `src/components/features/schedule/mobile-schedule-screen.tsx`.
+
