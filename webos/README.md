@@ -629,7 +629,7 @@ transcoding.
 - **Card images.** Covers in rows (and episode and character cards) load only when the
   card is within half a screen of view, in any direction, and are dropped once it is a
   full screen away; coming back reloads them from the browser's cache
-  (`src/lib/webos/viewport-tracker.ts`, `tv-lazy-image.tsx`). On Discover that keeps
+  (`src/lib/webos/viewport-tracker.ts`, `src/shared/ui/tv-lazy-image.tsx`). On Discover that keeps
   50-95 covers in the page instead of 130-140, and in desktop Edge slowed to TV speed a
   held Right arrow no longer drops frames. Android TV and tvOS load images as before.
 

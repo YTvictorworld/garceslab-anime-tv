@@ -1,7 +1,7 @@
 # The TV gets lighter: CPU and memory measurement (#122, refactor step T-13)
 
 Date: 2026-12
-Files: `src/composition/tabs`, `app/(app)/(tabs)/_layout.tsx`, `src/components/tv/tv-screen-transition.tsx`, `tests/tabs-composition.test.ts`, `docs/features/remote-and-navigation.md`, `tools/tv-perf.sh`, `tests/tv-perf.test.ts`, `tests/fixtures/tv-perf/snapshot.txt`, `docs/development/testing-on-tv.md`
+Files: `src/shared/ui/tv-lazy-image.tsx`, `src/composition/tabs`, `app/(app)/(tabs)/_layout.tsx`, `src/components/tv/tv-screen-transition.tsx`, `tests/tabs-composition.test.ts`, `docs/features/remote-and-navigation.md`, `tools/tv-perf.sh`, `tests/tv-perf.test.ts`, `tests/fixtures/tv-perf/snapshot.txt`, `docs/development/testing-on-tv.md`
 
 ## 2026-12 (T-13 a: measuring CPU and memory on the TV)
 
@@ -24,3 +24,13 @@ Files: `src/composition/tabs`, `app/(app)/(tabs)/_layout.tsx`, `src/components/t
 - Hidden tabs are not frozen: the available ways re-run the hidden tab's effects and, with
   `activityEnabled`, hide tabs under pushed pages, which can only be judged on a TV
   (`docs/features/remote-and-navigation.md`, "Tabs").
+
+## 2026-12 (T-13 c: long lists and card images)
+
+- Every TV row and grid was checked: the rows and grids are already virtualised (`FlatList`)
+  and their card images already load only near the screen. The lazy card image moved unchanged
+  from `src/components/tv/tv-lazy-image.tsx` to `src/shared/ui/tv-lazy-image.tsx`, so every
+  feature uses the same one.
+- The column of rows on home, Discover and My Lists stays a plain list: the remote's Down arrow
+  needs the next row on the page (`docs/features/remote-and-navigation.md`, "Long lists and
+  card images").

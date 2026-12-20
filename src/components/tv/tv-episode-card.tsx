@@ -1,6 +1,6 @@
 import type { Anime_Episode } from "@/api/generated/types"
 import { TVFocusScaleView, usePreferredFocus, useTVFocus } from "@/components/tv/tv-focus"
-import { TVLazyImage } from "@/components/tv/tv-lazy-image"
+import { TVLazyImage } from "@/shared/ui/tv-lazy-image"
 import { TV, tvSize } from "@/components/tv/tv-scale"
 import { TVEpisodeTagPill, EPISODE_TAG_SPOKEN, type EpisodeTagKind } from "@/features/episode-tags"
 import { type TVEpisodeActionTarget, useEpisodeCardActions } from "@/components/tv/tv-episode-actions"

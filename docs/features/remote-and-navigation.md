@@ -92,6 +92,32 @@ judged on a TV, so it waits for one: first the mount log above and `tools/tv-per
 Test (see [testing on a TV](../development/testing-on-tv.md#measuring-cpu-and-memory)), then a
 freeze keyed to the selected tab only, with its own TV test.
 
+## Long lists and card images
+
+Refactor step T-13 (c) (plan §5.5: long lists virtualised, images lazy) checked every TV row and
+grid. What each one does today:
+
+| List | Virtualised | Card images |
+|---|---|---|
+| Rows of cards (home, Discover, My Lists shelves, the anime page's episode and character rows: `tv-shelf.tsx`, `tv-episode-shelf.tsx`) | Yes: horizontal `FlatList` with fixed card sizes (`getItemLayout`) | Lazy on webOS |
+| Grids (My Lists, search: `tv-media-grid.tsx`) | Yes: `FlatList` by rows | Lazy on webOS |
+| The anime page's episode grid (`tv-episode-grid.tsx`) | Paged (a page of episodes at a time) | Lazy on webOS |
+| The column of rows on home, Discover and My Lists | No: a handful of rows, each virtualised inside | n/a |
+| Schedule (`tv-schedule-screen.tsx`) | No: 7 days of one week, a few episodes each | Episode covers lazy; each day's background art is on screen |
+| Seasons row | No: a few seasons | Lazy on webOS |
+| Hero, the anime page's banner and cover, the profile pictures | n/a: one at a time, on screen | Loaded at once, on purpose (`priority="high"` for the cover) |
+
+The lazy image is `TVLazyImage` (`src/shared/ui/tv-lazy-image.tsx`, with
+`src/lib/webos/viewport-tracker.ts`): on webOS and Tizen a card's image exists only while the card
+is within half a screen of view and is dropped a full screen away. It moved to `src/shared/ui`
+so every feature uses the same one; it works as before.
+
+**Left as they are, on purpose:** the column of rows is not virtualised, because the remote's
+Down arrow moves focus to the next row by its position on screen
+([spatial navigation](#lg-remote-keys)), so that row has to exist; unmounting rows off screen
+could leave Down with nowhere to go or jump past a row. With a handful of rows the gain is
+small. Changing that needs a TV test of its own.
+
 ## Not yet verified on a TV
 
 Some remote behaviour has only been checked in desktop Chromium (CH+/CH- delivery, OK in

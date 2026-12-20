@@ -1,6 +1,6 @@
 import { useMediaEntryListDataValue } from "@/atoms/anilist-collection.atoms"
 import { TVFocusScaleView, useTVFocus } from "@/components/tv/tv-focus"
-import { TVLazyImage } from "@/components/tv/tv-lazy-image"
+import { TVLazyImage } from "@/shared/ui/tv-lazy-image"
 import { rowItemLayout, TV, tvSize } from "@/components/tv/tv-scale"
 import { FRANCHISE_GROUP_LABELS, type FranchiseEntry, franchiseProgressLabel } from "../domain/franchise"
 import RadioTower from "lucide-react-native/icons/radio-tower"

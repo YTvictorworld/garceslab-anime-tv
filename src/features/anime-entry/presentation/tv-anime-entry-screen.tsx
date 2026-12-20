@@ -1,7 +1,7 @@
 import { TVEpisodeCardWithEye } from "@/components/tv/tv-watched-eye"
 import { requestTVFocus } from "@/components/tv/tv-native"
 import { TVFavouriteButton } from "@/components/tv/tv-favourite-button"
-import { TVLazyImage } from "@/components/tv/tv-lazy-image"
+import { TVLazyImage } from "@/shared/ui/tv-lazy-image"
 import { isAiringStatus, TVReleasingBadge } from "@/components/tv/tv-releasing-badge"
 import { TV_VISUAL } from "@/lib/tv/visual-flags"
 import { useAnimeEntryPorts } from "../application/ports-context"

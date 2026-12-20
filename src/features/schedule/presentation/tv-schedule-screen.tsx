@@ -1,6 +1,6 @@
 import { TVButton, TVFocusScaleView, useTVFocus } from "@/components/tv/tv-focus"
 import { requestTVFocus } from "@/components/tv/tv-native"
-import { TVLazyImage } from "@/components/tv/tv-lazy-image"
+import { TVLazyImage } from "@/shared/ui/tv-lazy-image"
 import { TV, tvSize } from "@/components/tv/tv-scale"
 import { TVPageSkeleton } from "@/components/tv/tv-skeleton"
 import { Ionicons } from "@/lib/icons/Ionicons"

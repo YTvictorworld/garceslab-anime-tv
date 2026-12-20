@@ -36,6 +36,7 @@ a feature has moved, new code follows the current layout of the area it touches.
 | T-10 | Settings, with Settings → Updates and the time zone screen: the screens and the debug log receiver drawer (`presentation/`), the port to the live connection's state and the connection test with its own connection types (`application/`), its implementation (`infrastructure/`) and its provider; the routes only import screens | `src/features/settings`, `src/composition/providers/settings-provider.tsx` ([home-and-schedule.md](../features/home-and-schedule.md#code-and-tests)) |
 | T-13 (a) | `tools/tv-perf.sh`: the TV app's memory and CPU, and the TV's free memory and swap, read from `/proc` at rest and during an action; no baseline measured yet (needs the TV) | `tools/tv-perf.sh`, `tests/tv-perf.test.ts` ([testing on a TV](../development/testing-on-tv.md#measuring-cpu-and-memory)) |
 | T-13 (b) | The tab structure: the tabs and how they mount (first visit, then kept mounted) with a mount log for the TV test; freezing hidden tabs is left for a TV test | `src/composition/tabs` ([remote and navigation](../features/remote-and-navigation.md#tabs)) |
+| T-13 (c) | Long lists and images: every TV row and grid checked (already virtualised, card images already lazy); the lazy card image moved to `src/shared/ui`; the column of rows left unvirtualised for the remote's focus | `src/shared/ui/tv-lazy-image.tsx` ([remote and navigation](../features/remote-and-navigation.md#long-lists-and-card-images)) |
 
 Still outside the episode tags feature, on purpose:
 
