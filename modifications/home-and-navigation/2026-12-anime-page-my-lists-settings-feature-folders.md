@@ -1,7 +1,7 @@
-# My Lists moves into its feature folder (nothing changes for you) (#122)
+# My Lists and Settings move into their feature folders (nothing changes for you) (#122)
 
 Date: 2026-12
-Files: `src/features/my-lists/`, `src/composition/providers/my-lists-provider.tsx`, `app/(app)/(tabs)/(profile)/my-lists.tsx`, `src/components/features/my-lists/mobile-my-lists-screen.tsx`, `src/components/tv/tv-my-lists-screen.tsx`, `src/components/tv/index.ts`, `tests/my-lists-types.test.ts`
+Files: `src/features/my-lists/`, `src/composition/providers/my-lists-provider.tsx`, `app/(app)/(tabs)/(profile)/my-lists.tsx`, `src/components/features/my-lists/mobile-my-lists-screen.tsx`, `src/components/tv/tv-my-lists-screen.tsx`, `src/components/tv/index.ts`, `tests/my-lists-types.test.ts`, `src/features/settings/`, `src/composition/providers/settings-provider.tsx`, `app/_layout.tsx`, `app/(app)/(tabs)/(profile)/index.tsx`, `app/(app)/tv-time-zone.tsx`, `src/components/features/profile/mobile-profile-screen.tsx`, `src/components/tv/tv-settings-screen.tsx`, `src/components/tv/tv-time-zone-screen.tsx`, `src/components/tv/tv-debug-log-receiver-drawer.tsx`, `tests/settings-types.test.ts`, `tests/build-identity.test.ts`
 
 ## 2026-12 (My Lists, refactor step T-10)
 
@@ -17,3 +17,18 @@ Files: `src/features/my-lists/`, `src/composition/providers/my-lists-provider.ts
   a list's anime drop missing entries without a cast.
 - **The route** only picks the TV screen or the phone's, which moves unchanged out of the route
   into `src/components/features/my-lists/mobile-my-lists-screen.tsx`.
+
+## 2026-12 (Settings, refactor step T-10)
+
+- **The TV's Settings screen** (with Settings → Updates), the time zone screen and the debug log
+  receiver drawer move with `git mv` from `src/components/tv/` into
+  `src/features/settings/presentation/`.
+- **A port** (`application/ports.ts`, hooks in a fixed object) for the live connection's state
+  (state, last close, transport), whether the server refuses it, and the connection test (the
+  server's status request), implemented by `infrastructure/settings-api.ts` with the same atoms
+  and request as before, plugged in by `src/composition/providers/settings-provider.tsx`.
+- **Own types** for the connection's state, close and transport that fit the app's atoms both
+  ways (`tests/settings-types.test.ts`).
+- **The routes** only import screens: the Profile tab picks the TV's Settings screen or the
+  phone's profile, which moves unchanged into
+  `src/components/features/profile/mobile-profile-screen.tsx`.

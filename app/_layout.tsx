@@ -34,6 +34,7 @@ import { ProfilesProvider } from "@/composition/providers/profiles-provider"
 import { ScheduleProvider } from "@/composition/providers/schedule-provider"
 import { SearchProvider } from "@/composition/providers/search-provider"
 import { SeasonsProvider } from "@/composition/providers/seasons-provider"
+import { SettingsProvider } from "@/composition/providers/settings-provider"
 import { StreamStartProvider } from "@/composition/providers/stream-start-provider"
 import { TVUpdatesProvider } from "@/composition/providers/tv-updates-provider"
 import { TVOtaUpdatePrompt } from "@/components/tv/tv-ota-update-prompt"
@@ -164,15 +165,17 @@ export default function RootLayout() {
                                                                 <DiscoverProvider>
                                                                     <ScheduleProvider>
                                                                         <HomeProvider>
-                                                                            <WebsocketProvider>
-                                                                                <ServerUrlWrapper>
-                                                                                    {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                                                                    {!isTVDev && <OtaUpdatePrompt />}
-                                                                                    {!isTVDev && <AppReleaseUpdatePrompt />}
-                                                                                    <Slot />
-                                                                                    <PortalHost />
-                                                                                </ServerUrlWrapper>
-                                                                            </WebsocketProvider>
+                                                                            <SettingsProvider>
+                                                                                <WebsocketProvider>
+                                                                                    <ServerUrlWrapper>
+                                                                                        {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                                                                        {!isTVDev && <OtaUpdatePrompt />}
+                                                                                        {!isTVDev && <AppReleaseUpdatePrompt />}
+                                                                                        <Slot />
+                                                                                        <PortalHost />
+                                                                                    </ServerUrlWrapper>
+                                                                                </WebsocketProvider>
+                                                                            </SettingsProvider>
                                                                         </HomeProvider>
                                                                     </ScheduleProvider>
                                                                 </DiscoverProvider>

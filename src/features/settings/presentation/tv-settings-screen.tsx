@@ -1,14 +1,6 @@
-import { buildSeaQuery } from "@/api/client/requests"
-import {
-    isWebsocketRefusedForOrigin,
-    WEBSOCKET_NEEDS_PASSWORD_MESSAGE,
-    websocketConnectionStateAtom,
-    websocketLastCloseAtom,
-    websocketTransportAtom,
-} from "@/api/components/websocket-provider"
-import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { useProfileSession } from "@/atoms/profile.atoms"
-import { useCurrentUser, useServerStatus, useServerUrl } from "@/atoms/server.atoms"
+import { useCurrentUser, useServerUrl } from "@/atoms/server.atoms"
+import { useSettingsPorts } from "../application/ports-context"
 import { avatarImageUrl, useProfileSwitch } from "@/features/profiles"
 import {
     buildDescription,
@@ -22,7 +14,7 @@ import {
     useTVUpdatesSupported,
 } from "@/features/tv-updates"
 import { TVConfirmDrawer } from "@/components/tv/tv-confirm-drawer"
-import { TVDebugLogReceiverDrawer } from "@/components/tv/tv-debug-log-receiver-drawer"
+import { TVDebugLogReceiverDrawer } from "./tv-debug-log-receiver-drawer"
 import { usePreferredFocus, useTVFocus } from "@/components/tv/tv-focus"
 import { TVNavScrim } from "@/components/tv/tv-nav-scrim"
 import { TV, tvSize } from "@/components/tv/tv-scale"
@@ -252,7 +244,8 @@ function timeAgo(at: number, now: number) {
 function DiagnosticsSection({ onClearLogs }: { onClearLogs: () => void }) {
     const serverUrl = useServerUrl()
     const snapshot = React.useSyncExternalStore(subscribeToConnectionState, getConnectionSnapshot)
-    const websocketState = useAtomValue(websocketConnectionStateAtom)
+    const settingsPorts = useSettingsPorts()
+    const websocketState = settingsPorts.useLiveConnectionState()
     const [loggingEnabled, setLoggingEnabled] = React.useState(isOfflineLoggingEnabled)
     const [entryCount, setEntryCount] = React.useState(() => getOfflineLogEntries().length)
     const [receiverUrl, setReceiverUrl] = React.useState(getDebugLogReceiverUrl)
@@ -325,13 +318,7 @@ function DiagnosticsSection({ onClearLogs }: { onClearLogs: () => void }) {
             websocket: websocketState,
             lastChange: getLastConnectionChange(),
         })
-        void buildSeaQuery({
-            serverUrl,
-            endpoint: API_ENDPOINTS.STATUS.GetStatus.endpoint,
-            method: "GET",
-            muteError: true,
-            bypassOfflineCheck: true,
-        })
+        void settingsPorts.testServerConnection(serverUrl)
             .then(() => {
                 const durationMs = Date.now() - startedAt
                 diagnosticsLog.info("Connection test passed", { durationMs })
@@ -345,7 +332,7 @@ function DiagnosticsSection({ onClearLogs }: { onClearLogs: () => void }) {
                 toast.error(`Server test failed: ${error?.error ?? "unknown error"}`)
             })
             .finally(() => setTesting(false))
-    }, [serverUrl, testing, websocketState])
+    }, [serverUrl, settingsPorts, testing, websocketState])
 
     // changes only together with the snapshot
     const lastChange = React.useMemo(() => {
@@ -619,15 +606,16 @@ export function TVSettingsScreen() {
         : `v${version.appVersion} · ${version.otaVersion}`, [version])
     const deviceSummary = useDeviceSummary()
     const updatesSupported = useTVUpdatesSupported()
-    const socketState = useAtomValue(websocketConnectionStateAtom)
-    const socketLastClose = useAtomValue(websocketLastCloseAtom)
-    const socketTransport = useAtomValue(websocketTransportAtom)
-    const serverStatus = useServerStatus()
+    const settingsPorts = useSettingsPorts()
+    const socketState = settingsPorts.useLiveConnectionState()
+    const socketLastClose = settingsPorts.useLiveConnectionLastClose()
+    const socketTransport = settingsPorts.useLiveConnectionTransport()
+    const isLiveConnectionRefused = settingsPorts.useLiveConnectionRefused()
     // Torrent and debrid streams are started and followed over the websocket.
     const liveUpdatesDetail = socketState === "connected"
         ? socketTransport === "relay" ? "Connected through the app's relay service" : "Connected"
-        : isWebsocketRefusedForOrigin(serverStatus)
-            ? `Refused by the server. ${WEBSOCKET_NEEDS_PASSWORD_MESSAGE}`
+        : isLiveConnectionRefused()
+            ? `Refused by the server. ${settingsPorts.liveConnectionNeedsPasswordMessage}`
             : `Not connected${socketLastClose ? ` (closed with code ${socketLastClose.code}${socketLastClose.reason ? `: ${socketLastClose.reason}` : ""})` : ""}. Torrent and debrid streams need it.`
     const cacheRef = React.useRef<RowRef>(null)
     const serverRef = React.useRef<RowRef>(null)

@@ -137,11 +137,22 @@ by `src/composition/providers/my-lists-provider.tsx`. The route
 `app/(app)/(tabs)/(profile)/my-lists.tsx` only picks the TV screen or the phone's
 (`src/components/features/my-lists/mobile-my-lists-screen.tsx`, not built by CI).
 
+**Settings** (the TV's Settings tab: General with the time zone, Updates, Server, the connection
+and logs diagnostics, Account) is in `src/features/settings/` (refactor step T-10), used through
+`@/features/settings`: the screen, the time zone screen and the debug log receiver drawer
+(`presentation/`), the port to the live connection's state and the server's status request (the
+connection test) (`application/ports.ts`, with its own copies of the connection's types;
+`tests/settings-types.test.ts`) and its implementation (`infrastructure/settings-api.ts`, the same
+atoms and request as before), plugged in by `src/composition/providers/settings-provider.tsx`.
+The routes `app/(app)/(tabs)/(profile)/index.tsx` (the TV screen or the phone's profile,
+`src/components/features/profile/mobile-profile-screen.tsx`, not built by CI) and
+`app/(app)/tv-time-zone.tsx` only import screens.
+
 `src/components/tv/tv-hero-carousel.tsx`, `tv-continue-card.tsx`, `tv-episode-card.tsx`,
-`tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
+`src/features/settings/presentation/tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
 and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`, `tests/home-types.test.ts`,
 `tests/tv-upcoming-episodes.test.ts`, `tests/tv-continue-start.test.ts`,
-`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/schedule-types.test.ts`, `tests/discover-types.test.ts`, `tests/my-lists-types.test.ts`, `tests/tv-visual-flags.test.ts`,
+`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/schedule-types.test.ts`, `tests/discover-types.test.ts`, `tests/my-lists-types.test.ts`, `tests/settings-types.test.ts`, `tests/tv-visual-flags.test.ts`,
 `tests/time-zone.test.ts`.
 
 `tests/card-start-race.test.ts` renders the old card-start pattern with react-dom's real
