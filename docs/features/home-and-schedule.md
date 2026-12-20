@@ -126,11 +126,22 @@ request as before), plugged in by `src/composition/providers/schedule-provider.t
 `app/(app)/(tabs)/schedule/index.tsx` only picks the TV screen or the phone's
 (`src/components/features/schedule/mobile-schedule-screen.tsx`, not built by CI).
 
+**My Lists** is in `src/features/my-lists/` (refactor step T-10), used through
+`@/features/my-lists`, next to "is this anime in my lists?" (the `mediaId → status` map search
+uses, `contracts/`): the TV screen (`presentation/tv-my-lists-screen.tsx`), its own copies of the
+server's lists, entries, tags and favourites (`domain/my-lists-types.ts`, which fit the server's
+both ways; `tests/my-lists-types.test.ts`), the screen's port to the collection, its tags and the
+profile's favourites (`MyListsScreenPorts` in `application/ports.ts`, hooks in a fixed object) and
+its implementation (`infrastructure/my-lists-screen-api.ts`, the same hooks as before), plugged in
+by `src/composition/providers/my-lists-provider.tsx`. The route
+`app/(app)/(tabs)/(profile)/my-lists.tsx` only picks the TV screen or the phone's
+(`src/components/features/my-lists/mobile-my-lists-screen.tsx`, not built by CI).
+
 `src/components/tv/tv-hero-carousel.tsx`, `tv-continue-card.tsx`, `tv-episode-card.tsx`,
 `tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
 and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`, `tests/home-types.test.ts`,
 `tests/tv-upcoming-episodes.test.ts`, `tests/tv-continue-start.test.ts`,
-`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/schedule-types.test.ts`, `tests/discover-types.test.ts`, `tests/tv-visual-flags.test.ts`,
+`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/schedule-types.test.ts`, `tests/discover-types.test.ts`, `tests/my-lists-types.test.ts`, `tests/tv-visual-flags.test.ts`,
 `tests/time-zone.test.ts`.
 
 `tests/card-start-race.test.ts` renders the old card-start pattern with react-dom's real

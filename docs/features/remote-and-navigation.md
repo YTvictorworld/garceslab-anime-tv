@@ -99,8 +99,9 @@ Search is the `src/features/search` feature (refactor step T-07):
 The statuses come from the `src/features/my-lists` feature, through its root: the profile's
 raw AniList collection (`GET /api/v1/anilist/collection/raw`, the same cache entry as the My
 Lists screen) turned into a `mediaId → status` map (`useListStatusById`), and the label
-(`listStatusLabel`). For now that is all my-lists has; the My Lists screen moves there later
-(refactor step T-10). Its provider is `src/composition/providers/my-lists-provider.tsx`.
+(`listStatusLabel`). The My Lists screen lives in the same feature since refactor step T-10
+([home-and-schedule.md](home-and-schedule.md#code-and-tests)). Its provider is
+`src/composition/providers/my-lists-provider.tsx`.
 
 Tests: `tests/search-suggestions.test.ts`, `tests/search-data.test.ts` (the data hooks with a
 fake port, and their cache keys), `tests/search-anime-tab.test.ts` (#76: both buttons open the

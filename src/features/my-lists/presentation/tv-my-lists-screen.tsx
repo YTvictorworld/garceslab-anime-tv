@@ -1,17 +1,13 @@
 import { requestTVFocus } from "@/components/tv/tv-native"
-import { useMyAnimeFavourites } from "@/api/hooks/profiles_library.hooks"
-import type { ProfileFavourite } from "@/api/generated/types"
+import { useMyListsScreenPorts } from "../application/ports-context"
+import type { ListStatus } from "../domain/list-status.ts"
 import type {
-    AL_AnimeCollection_MediaListCollection_Lists,
-    AL_BaseAnime,
-    AL_MediaListStatus,
-    AL_MediaTagMap,
-    Anime_EntryListData,
-} from "@/api/generated/types"
-import {
-    useGetRawAnimeCollection,
-    useGetRawAnimeCollectionTags,
-} from "@/api/hooks/anilist.hooks"
+    MyListsAnime,
+    MyListsEntryListData,
+    MyListsFavourite,
+    MyListsList,
+    MyListsTagMap,
+} from "../domain/my-lists-types.ts"
 import { useServerStatus } from "@/atoms/server.atoms"
 import { TVCollectionFilterDrawer } from "@/components/tv/tv-collection-filter-drawer"
 import { TVButton, TVPillButton } from "@/components/tv/tv-focus"
@@ -41,7 +37,7 @@ import {
     View,
 } from "react-native"
 
-const ORDER: AL_MediaListStatus[] = [
+const ORDER: ListStatus[] = [
     "CURRENT",
     "REPEATING",
     "PLANNING",
@@ -50,7 +46,7 @@ const ORDER: AL_MediaListStatus[] = [
     "DROPPED",
 ]
 
-const LABELS: Partial<Record<AL_MediaListStatus, string>> = {
+const LABELS: Partial<Record<ListStatus, string>> = {
     CURRENT: "Watching",
     REPEATING: "Rewatching",
     PLANNING: "Planning",
@@ -62,7 +58,7 @@ const LABELS: Partial<Record<AL_MediaListStatus, string>> = {
 type Shelf = {
     key: string
     title: string
-    media: AL_BaseAnime[]
+    media: MyListsAnime[]
     meta: ReadonlyMap<number, TVMediaMeta>
 }
 
@@ -74,13 +70,13 @@ type ListChoice = {
 type ButtonRef = React.ElementRef<typeof Pressable>
 
 function makeShelf(
-    list: AL_AnimeCollection_MediaListCollection_Lists,
+    list: MyListsList,
     key: string,
     title: string,
     query: string,
     params: CollectionParams,
     showAdult: boolean | undefined,
-    tagMap: AL_MediaTagMap | undefined,
+    tagMap: MyListsTagMap | undefined,
 ): Shelf | null {
     let entries = filterListEntries(list.entries, params, showAdult, tagMap)
     if (query) {
@@ -91,7 +87,7 @@ function makeShelf(
     const meta = new Map<number, TVMediaMeta>()
     for (const entry of entries) {
         if (!entry.media) continue
-        const listData: Anime_EntryListData = {
+        const listData: MyListsEntryListData = {
             progress: entry.progress,
             repeat: entry.repeat,
             score: entry.score,
@@ -103,12 +99,12 @@ function makeShelf(
     return {
         key,
         title,
-        media: entries.flatMap(entry => entry.media ? [entry.media as AL_BaseAnime] : []),
+        media: entries.flatMap(entry => entry.media ? [entry.media] : []),
         meta,
     }
 }
 
-function getChoices(lists: AL_AnimeCollection_MediaListCollection_Lists[]): ListChoice[] {
+function getChoices(lists: MyListsList[]): ListChoice[] {
     const choices: ListChoice[] = [{ value: "ALL", label: "All lists" }]
 
     for (const status of ORDER) {
@@ -136,7 +132,7 @@ function returnFocus(ref: React.RefObject<ButtonRef | null>) {
 const FAVOURITES = "FAVOURITES"
 
 /** Garceslab Anime: the profile's favourite anime as a shelf, filtered like the lists. */
-function makeFavouritesShelf(favourites: ProfileFavourite[] | undefined, query: string, showAdult: boolean | undefined): Shelf | null {
+function makeFavouritesShelf(favourites: MyListsFavourite[] | undefined, query: string, showAdult: boolean | undefined): Shelf | null {
     let media = (favourites ?? []).flatMap(f => f.media ? [f.media] : [])
     if (!showAdult) media = media.filter(m => !m.isAdult)
     if (query) {
@@ -150,13 +146,14 @@ function makeFavouritesShelf(favourites: ProfileFavourite[] | undefined, query: 
 
 export function TVMyListsScreen() {
     const isFocused = useIsFocused()
-    const { data, isLoading } = useGetRawAnimeCollection()
-    const { data: tagMap } = useGetRawAnimeCollectionTags()
+    const ports = useMyListsScreenPorts()
+    const { data, isLoading } = ports.useAnimeCollection()
+    const { data: tagMap } = ports.useCollectionTags()
     const serverStatus = useServerStatus()
     const showAdult = serverStatus?.settings?.anilist?.enableAdultContent
     const lists = data?.MediaListCollection?.lists ?? []
     const hasProfile = !!serverStatus?.profiles?.enabled && !!serverStatus?.currentProfile
-    const { data: favourites } = useMyAnimeFavourites(hasProfile)
+    const { data: favourites } = ports.useFavourites(hasProfile)
 
     const [input, setInput] = React.useState("")
     const [query, setQuery] = React.useState("")

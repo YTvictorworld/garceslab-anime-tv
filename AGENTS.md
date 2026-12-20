@@ -63,6 +63,10 @@ src/features/
   schedule/               the TV's Schedule tab: presentation/ (tv-schedule-screen.tsx), domain/
                           (schedule-days.ts: weeks, days, the older server's fallback), application/
                           ports.ts + infrastructure/ (the schedule and the collection)
+  my-lists/               "is it in my list?" (mediaId -> status, contracts/) and the TV's My Lists
+                          screen: presentation/ (tv-my-lists-screen.tsx), domain/ (list status, own
+                          list types), application/ports.ts + infrastructure/ (the collection, tags,
+                          favourites)
 src/platform/
   player/                 the video player's contract: the only import of expo-mpv-player (T-08 g)
 src/lib/
