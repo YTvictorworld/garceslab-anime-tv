@@ -57,6 +57,29 @@ test("Retry is disabled with a spinner while the file list is asked for again (r
     assert.equal(fileChooserRetry({ kind: "empty", message: "None" }, false), "hidden")
 })
 
+test("Retry stays focusable while it asks again: busy, presses ignored, never disabled (webOS focus)", async () => {
+    const { fileChooserRetryButton, fileChooserRetryPress } = await import("../src/features/stream-start/domain/file-chooser-state.ts")
+    assert.deepEqual(fileChooserRetryButton("ready"), { label: "Retry", busy: false })
+    assert.deepEqual(fileChooserRetryButton("retrying"), { label: "Retrying…", busy: true })
+    let presses = 0
+    const onRetry = () => { presses++ }
+    fileChooserRetryPress("retrying", onRetry)
+    fileChooserRetryPress("hidden", onRetry)
+    assert.equal(presses, 0)
+    fileChooserRetryPress("ready", onRetry)
+    assert.equal(presses, 1)
+    fileChooserRetryPress("ready", undefined)
+    // The TV drawer's Retry button: no `disabled` (it would drop the focused button's TV focus).
+    const { readFileSync } = await import("node:fs")
+    const drawer = readFileSync(new URL("../src/components/tv/tv-torrent-stream-picker-drawer.tsx", import.meta.url), "utf8")
+    const start = drawer.indexOf("label={fileChooserRetryButton(retry).label}")
+    assert.ok(start > 0, "the drawer's Retry button uses fileChooserRetryButton")
+    const button = drawer.slice(start, drawer.indexOf("/>", drawer.indexOf("aria-busy", start)))
+    assert.doesNotMatch(button, /disabled/)
+    assert.match(button, /onPress=\{\(\) => fileChooserRetryPress\(retry, onRetry\)\}/)
+    assert.match(button, /aria-busy=\{fileChooserRetryButton\(retry\)\.busy\}/)
+})
+
 test("the empty-list text stays true on a server from before #151, where [] can mean 'not ready yet' (review of #122)", () => {
     const problem = fileChooserProblem({ isLoading: false, previews: [], error: null })
     assert.equal(problem?.message, "No video files found in this release yet.")

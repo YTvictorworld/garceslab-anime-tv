@@ -9,7 +9,7 @@ import {
     Torrentstream_FilePreview,
 } from "@/api/generated/types"
 import { releaseAudioProblem } from "@/features/stream-start"
-import { type FileChooserProblem, fileChooserRetry, NO_VIDEO_FILES_MESSAGE } from "@/features/stream-start"
+import { type FileChooserProblem, fileChooserRetry, fileChooserRetryButton, fileChooserRetryPress, NO_VIDEO_FILES_MESSAGE } from "@/features/stream-start"
 import { getFileSelectionValue, isSameTorrent } from "@/features/stream-start"
 import {
     TORRENT_RESOLUTIONS,
@@ -1294,7 +1294,7 @@ type TVFileChooserProblemProps = {
     problem: FileChooserProblem
     isStarting: boolean
     onRetry?: () => void
-    /** The list is being asked for again: Retry is disabled and shows a spinner. */
+    /** The list is being asked for again: Retry shows a spinner, stays focusable and ignores presses. */
     retrying: boolean
     onStartWithoutFile?: () => void
     onAutoSelectInstead?: () => void
@@ -1341,16 +1341,17 @@ function TVFileChooserProblem({ problem, isStarting, onRetry, retrying, onStartW
                         />
                     )}
                     {canRetry && (
+                        // Never disabled: disabling the focused button can drop webOS focus and strand
+                        // the remote. While it asks again it is busy and presses do nothing.
                         <TVButton
-                            label={retry === "retrying" ? "Retrying…" : "Retry"}
+                            label={fileChooserRetryButton(retry).label}
                             variant="secondary"
                             size="compact"
                             icon={retry === "retrying"
                                 ? <ActivityIndicator size="small" color="white" />
                                 : <Ionicons name="refresh" size={tvSize(18)} color="white" />}
-                            onPress={onRetry}
-                            disabled={retry === "retrying"}
-                            accessibilityState={{ disabled: retry === "retrying", busy: retry === "retrying" }}
+                            onPress={() => fileChooserRetryPress(retry, onRetry)}
+                            aria-busy={fileChooserRetryButton(retry).busy}
                         />
                     )}
                 </View>

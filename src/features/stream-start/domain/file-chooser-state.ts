@@ -50,7 +50,7 @@ export function fileChooserProblem(input: {
 
 /**
  * The file chooser's Retry button: hidden when the server says another try can't work (or there
- * is nothing to retry), and disabled with a spinner while the list is being asked for again, so
+ * is nothing to retry), and busy with a spinner while the list is being asked for again, so
  * repeated presses don't send more requests or look like nothing happened.
  */
 export type FileChooserRetry = "hidden" | "ready" | "retrying"
@@ -58,4 +58,19 @@ export type FileChooserRetry = "hidden" | "ready" | "retrying"
 export function fileChooserRetry(problem: FileChooserProblem, refetching: boolean): FileChooserRetry {
     if (problem.kind === "empty" || !problem.retryable) return "hidden"
     return refetching ? "retrying" : "ready"
+}
+
+/**
+ * How the Retry button looks while it is shown. It is never disabled: on webOS, disabling the
+ * focused button can drop the TV's focus and strand the remote's arrows. While it asks again it
+ * stays focusable, says "Retrying…", is marked busy (aria-busy) and ignores presses
+ * (fileChooserRetryPress).
+ */
+export function fileChooserRetryButton(retry: Exclude<FileChooserRetry, "hidden">): { label: string; busy: boolean } {
+    return retry === "retrying" ? { label: "Retrying…", busy: true } : { label: "Retry", busy: false }
+}
+
+/** A press on the Retry button: asks again only when it isn't already asking. */
+export function fileChooserRetryPress(retry: FileChooserRetry, onRetry: (() => void) | undefined): void {
+    if (retry === "ready") onRetry?.()
 }

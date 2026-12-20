@@ -15,8 +15,9 @@ Files: `src/api/hooks/debrid.hooks.ts`, `tests/file-list-error-toast.test.ts`, `
   start without a file, "No video files found in this release yet." for an empty list (neutral,
   since a server from before #151 also answers an empty list when the files aren't known yet), other codes with
   their text and *Retry* only when retryable (server #151, TV #19).
-- **Retry** (`tv-torrent-stream-picker-drawer.tsx`, `fileChooserRetry`): disabled, with a spinner and
-  "Retrying…", while the file list is asked for again.
+- **Retry** (`tv-torrent-stream-picker-drawer.tsx`, `fileChooserRetry`, `fileChooserRetryButton`,
+  `fileChooserRetryPress`): with a spinner and "Retrying…" while the file list is asked for again;
+  it stays focusable (`aria-busy`, not disabled, so webOS keeps the remote's focus) and ignores presses.
 - **Toasts** (`debrid.hooks.ts`): the file list's error toast is muted only on the TV, whose file
   chooser shows the problem; the phone's picker sheet keeps the toast.
 - **Retries** (`stream-start.ts`, `player.tsx`): a direct-play retry whose start the server
