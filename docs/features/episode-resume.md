@@ -14,7 +14,7 @@ episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 re
 
 | Server | What the TV uses |
 |---|---|
-| With the per-episode route (`GET /api/v1/continuity/episodes`, server #360) | The episode's own row; when the server has none for that episode (a position saved before it kept one per episode), the show's watch history if it is for that episode |
+| With the per-episode route (`GET /api/v1/continuity/episodes`, server #360) | The episode's own row; when the server has none for that episode (a position saved before it kept one per episode), the show's watch history if it is for that episode. A row saved without the episode's length (duration 0) takes the length from the watch history of the same episode. |
 | Older server (the route answers 404 or "not found") | The show's watch history, exactly as before |
 | Watch continuity off in the server settings | Nothing (both answers are empty), as before |
 

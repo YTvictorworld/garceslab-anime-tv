@@ -170,3 +170,20 @@ test("the resume waits up to 1.5 s for the episode's own positions on their way,
     // They never arrive (a slow server): after 1.5 s, the watch history decides, as an older server.
     assert.equal(decide(true, undefined, 1500), null)
 })
+
+test("a row saved without the episode's length borrows it from the watch history of the same episode (review of #122)", () => {
+    const history: Continuity_WatchHistory = {
+        [MEDIA]: { kind: "mediastream", filepath: "", mediaId: MEDIA, episodeNumber: 6, currentTime: 600, duration: 1398 },
+    }
+    // Before: the row's duration 0 hid the watch history's length, so episode 6 started at 0.
+    assert.deepEqual(getSavedEpisodePosition(history, ep(6), [row(6, 673, 0)]), { positionSec: 673, duration: 1398, watched: false })
+    assert.equal(getWatchHistoryResumePosition(history, ep(6), WEB_TV_RESUME_RULE, [row(6, 673, 0)]), 673)
+    assert.equal(getSavedEpisodePercent(history, ep(6), [row(6, 673, 0)]), 48)
+    // The watch history is for another episode: nothing to borrow, no resume (as before).
+    const otherEpisode: Continuity_WatchHistory = {
+        [MEDIA]: { kind: "mediastream", filepath: "", mediaId: MEDIA, episodeNumber: 5, currentTime: 30, duration: 1394 },
+    }
+    assert.equal(getWatchHistoryResumePosition(otherEpisode, ep(6), WEB_TV_RESUME_RULE, [row(6, 673, 0)]), null)
+    // A row with its own length keeps it.
+    assert.equal(getSavedEpisodePosition(history, ep(6), [row(6, 673, 1400)])?.duration, 1400)
+})

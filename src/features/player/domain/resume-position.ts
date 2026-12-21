@@ -77,7 +77,9 @@ export type SavedEpisodePosition = { positionSec: number; duration: number; watc
  * Where an episode was left: its own row when the server gave one, otherwise
  * the series' watch history when that is for this episode (an older server
  * without the per-episode route, or a position saved before the server kept
- * one per episode). null when nothing was saved for it.
+ * one per episode). null when nothing was saved for it. A row without the
+ * episode's length (duration 0) takes the length from the watch history of
+ * the same episode, when it has one.
  *
  * An episode counts as watched when it was left at 90 % or more, or when the
  * server marked it `completed` and its position is at or near the start
@@ -91,16 +93,21 @@ export function getSavedEpisodePosition(
     episodes?: EpisodePositions,
 ): SavedEpisodePosition | null {
     const row = episodes?.find(item => item.episodeNumber === source.episodeNumber)
+    const item = watchHistory?.[source.mediaId]
+    const historyForEpisode = item && item.episodeNumber === source.episodeNumber ? item : null
     if (row) {
+        // A row saved without the episode's length (the player didn't know it yet) borrows it
+        // from the watch history of the same episode, so it still resumes.
+        const duration = row.duration > 0 ? row.duration : (historyForEpisode && historyForEpisode.duration > 0 ? historyForEpisode.duration : row.duration)
         return {
             positionSec: row.positionSec,
-            duration: row.duration,
-            watched: reachedWatched(row.positionSec, row.duration) || (row.completed && !inRewatchWindow(row.positionSec, row.duration)),
+            duration,
+            watched: reachedWatched(row.positionSec, duration) || (row.completed && !inRewatchWindow(row.positionSec, duration)),
         }
     }
-    const item = watchHistory?.[source.mediaId]
-    if (!item || item.episodeNumber !== source.episodeNumber) return null
-    return { positionSec: item.currentTime, duration: item.duration, watched: reachedWatched(item.currentTime, item.duration) }
+    if (!historyForEpisode) return null
+    const { currentTime, duration } = historyForEpisode
+    return { positionSec: currentTime, duration, watched: reachedWatched(currentTime, duration) }
 }
 
 function reachedWatched(positionSec: number, duration: number): boolean {
