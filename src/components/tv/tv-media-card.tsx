@@ -7,7 +7,7 @@ import type {
 import { useAnimeLibraryEntryDataValue, useMediaEntryListDataValue } from "@/atoms/anilist-collection.atoms"
 import { useMediaCardSettings } from "@/atoms/server.atoms"
 import { TVFocusScaleView, usePreferredFocus, useTVFocus } from "@/components/tv/tv-focus"
-import { TVLazyImage } from "@/components/tv/tv-lazy-image"
+import { TVLazyImage } from "@/shared/ui/tv-lazy-image"
 import { isAiringStatus, TVReleasingBadge } from "@/components/tv/tv-releasing-badge"
 import { TVScoreBadge } from "@/components/tv/tv-score-badge"
 import { TV, tvSize } from "@/components/tv/tv-scale"

@@ -13,7 +13,7 @@ import {
     isPermanentCompletionFailure,
     parseCompletionQueue,
     type PendingCompletionSave,
-} from "../src/lib/player/completion-save-queue.ts"
+} from "../src/features/player/domain/completion-save-queue.ts"
 
 /** Fake clock and timers: advance() runs the timers that are due, in order. */
 function fakeClock(start = 1_000_000) {

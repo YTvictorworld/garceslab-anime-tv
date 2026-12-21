@@ -28,7 +28,7 @@ lists what is not yet verified on a real TV. `tizen/README.md` covers Samsung (u
 
 ```
 app/                      expo-router routes; each screen branches on Platform.isTV
-  (app)/(media)/player.tsx  the player screen (phone + TV), TV remote keys, panels
+  (app)/(media)/player.tsx  the player route: it only imports PlayerScreen from @/features/player
   (out)/set-server-url.tsx  server URL + password setup
 src/api/
   generated/              endpoints.ts + types.ts, generated from the Seanime server. DO NOT EDIT
@@ -38,18 +38,59 @@ src/api/
   components/             WebSocket provider + hub (publish/subscribe, sendWsMessage), server wrapper
 src/components/
   tv/                     every TV screen and widget (tv-*.tsx); sizes via tvSize()/TV in tv-scale.ts
-  features/               phone screens' building blocks (player, torrentstream, media, ...)
+  features/               phone screens' building blocks (anime, media, discover, profile, ...)
+src/features/
+  player/                 the player (docs/features/player-code.md): domain/ (rules: tracks, resume,
+                          mark watched, up next, scrub), application/ (open the player, progress,
+                          preferences, the port), infrastructure/ (session.ts: WS events -> source,
+                          server hooks, completion saves), presentation/ (player-screen.tsx: the
+                          screen, TV remote keys; TV controls and panels; hooks/use-mpv-player.ts:
+                          the view bridge)
+  direct-play/            direct play: domain/ (retry, start-up and diagnostics rules, readers, mkv/:
+                          the MKV reader), application/ports.ts (both ways with the player),
+                          infrastructure/direct-play-session.ts (the session), the diagnostics panel
+  stream-start/           the stream start (docs/features/stream-start-code.md): domain/ (current start
+                          and late answers, step names, file chooser messages, release rules, own
+                          types), application/ports.ts (the server), infrastructure/, presentation/
+                          (the controller, the TV picker drawer, the phone sheet, the Continue
+                          watching starter, the player's next-episode stream)
+  home/                   the TV's home screen (Anime tab): presentation/ (tv-library-screen.tsx),
+                          domain/ (trending rules, own types), application/ports.ts + infrastructure/
+                          (watch history, library and Continue watching, trending)
+  discover/               the TV's Discover tab (docs/features/home-and-schedule.md): presentation/
+                          (tv-discover-screen.tsx), domain/ (seasons, own anime type), application/
+                          ports.ts + infrastructure/ (the server's AniList lists)
+  schedule/               the TV's Schedule tab: presentation/ (tv-schedule-screen.tsx), domain/
+                          (schedule-days.ts: weeks, days, the older server's fallback), application/
+                          ports.ts + infrastructure/ (the schedule and the collection)
+  my-lists/               "is it in my list?" (mediaId -> status, contracts/) and the TV's My Lists
+                          screen: presentation/ (tv-my-lists-screen.tsx), domain/ (list status, own
+                          list types), application/ports.ts + infrastructure/ (the collection, tags,
+                          favourites)
+  anime-entry/            the anime page (docs/features/seasons.md): presentation/ (tv-anime-entry-
+                          screen.tsx: tabs, Details, "open another season"; the Torrents tab), domain/ (own types),
+                          application/ports.ts + infrastructure/ (watch history, AniList details)
+  settings/               the TV's Settings tab (General, time zone, Updates, Server, diagnostics):
+                          presentation/ (tv-settings-screen.tsx, tv-time-zone-screen.tsx),
+                          application/ports.ts + infrastructure/ (live connection state, server test)
+src/composition/
+  providers/              plugs each feature's infrastructure/ into its port (one provider per feature)
+  tabs/                   the tab structure (tab-layout.tsx; the (tabs) route only imports it), T-13 b
+src/parked/               switched-off features (T-11): each <name>/ has contracts/ (the interface a
+                          future implementation meets) and a README.md (what it did, TODO, old code)
+src/platform/
+  player/                 the video player's contract: the only import of expo-mpv-player (T-08 g)
 src/lib/
-  player/                 playback: session.ts (WS events -> source), use-mpv-player.ts (view bridge),
-                          web-playback-plan.web.ts (webOS: direct play vs transcode, subs, fonts),
+  player/                 the player's parts still to move: web-playback-plan.web.ts (webOS: direct
+                          play vs transcode, subs, fonts), session-state.ts,
                           direct-stream.ts + direct-stream-format.ts (webOS torrent/debrid via the
                           server's direct stream, "nativeplayer": streamed MKV subtitles, ASS packets
-                          and PGS images, VideoCore client events), online-proxy.ts,
-                          player-preferences.ts (MMKV-backed prefs)
+                          and PGS images, VideoCore client events)
   webos/                  the webOS platform layer (see below); luna-websocket.ts relays the
                           WebSocket through the app's JS service (webos/service/)
   debug-log-receiver.ts   streams logs to `npm run debug:logs` (tools/debug-log-receiver.mjs)
-  offline/                offline mode, mutation queue, local snapshots
+  offline/                what is left of offline mode (the TV uses it): connection state, Switch to
+                          offline mode, queued list changes, the server's local catalog (src/parked/offline)
 src/atoms/                jotai atoms (server URL/token in MMKV via atoms/storage.ts)
 modules/expo-mpv-player/  player module: native mpv + web/ (web-video-player.ts, subtitles.ts,
                           libass.ts = JASSUB/libass for ASS; streamed tracks feed it)
@@ -65,13 +106,14 @@ tests/*.test.ts           node:test unit tests (pure modules only)
 
 | Task | Start here |
 | --- | --- |
-| A TV screen's layout or focus | `src/components/tv/tv-<screen>.tsx`, focus visuals in `tv-focus.tsx` |
+| A TV screen's layout or focus | `src/features/<feature>/presentation/` (home, Discover, Schedule...) or `src/components/tv/tv-<screen>.tsx`, focus visuals in `tv-focus.tsx` |
 | D-pad focus, scrolling to the focused card | `src/lib/webos/spatial-navigation.ts`, `scroll-animator.ts` |
 | Remote keys, Magic Remote pointer, wheel, drag, Back | `src/lib/webos/remote.ts`, `remote-input.ts` |
-| Player keys/shortcuts on TV | `useTVEventHandler` + `handleRemoteShortcut` in `app/(app)/(media)/player.tsx` |
+| Player keys/shortcuts on TV | `useTVEventHandler` + `handleRemoteShortcut` in `src/features/player/presentation/player-screen.tsx` |
 | What the webOS player plays (codecs, transcode, subs) | `src/lib/player/web-playback-plan.web.ts`, `src/lib/webos/playback-capabilities.ts` |
-| Torrent/debrid stream start | `src/components/features/torrentstream/use-torrent-stream-controller.ts` (`streamPlaybackType()`) |
-| Stream WS events -> player source | `usePlayerEventListener` in `src/lib/player/session.ts` |
+| Direct play: first frame, first subtitles, MKV reads | `src/features/direct-play/infrastructure/direct-play-session.ts`, `domain/direct-play-readers.ts`, `domain/mkv/` |
+| Torrent/debrid stream start | `src/features/stream-start/presentation/hooks/use-torrent-stream-controller.ts` (the server through its port, `streamPlaybackType()`) |
+| Stream WS events -> player source | `usePlayerEventListener` in `src/features/player/infrastructure/session.ts` |
 | Subtitle rendering on webOS | `modules/expo-mpv-player/src/web/` (`web-video-player.ts`, `subtitles.ts`, `libass.ts`) |
 | Server endpoint or type | `grep -n "<Name>" src/api/generated/endpoints.ts src/api/generated/types.ts` |
 | Server-side behaviour | the Seanime repo at the matching tag, e.g. `gh api repos/5rahim/seanime/contents/<path>?ref=v3.10.4` |
@@ -115,6 +157,7 @@ npm run serve:tizen         # serves dist/tizen/app on :8090
 npm run dev:webos           # dev server on :8083 (TV UI in Chrome at 1920x1080; arrows/Enter/Esc = remote)
 npm run lint                # ESLint, folder rules only (docs/architecture/folder-rules.md); CI runs it
 npm run docs:index          # regenerates the tables of docs/README.md from the page headers
+tools/tv-perf.sh --device tv  # the app's CPU/RAM on a real TV (maintainer only; docs/development/testing-on-tv.md)
 ```
 
 In a browser, set the viewport to 1920x1080 and point the app at a server (the saved

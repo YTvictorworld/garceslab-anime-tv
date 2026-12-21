@@ -14,7 +14,19 @@
 - A **Trending now** row, and a round **search button** left of the nav bar. It opens the same
   search as Discover's: the whole AniList catalogue, not only your library
   ([search](remote-and-navigation.md#on-screen-keyboard-and-search)).
-- Progress bars and resuming follow one rule: from 10 seconds in up to 90 %.
+- Progress bars and resuming follow one rule: from 10 seconds in up to 90 %, from **each
+  episode's own saved position** ([episode resume](episode-resume.md)).
+- **Order of Continue watching** (the row and the hero's first slides): the server theme's
+  *Continue watching* order when it sets one; otherwise **most recently watched first**, so the
+  show you were just watching is the first card, however old it is (before, the default was the
+  newest air date first, which pushed a show from 2004 to the end of the row, off-screen).
+  Shows you haven't watched on this server yet come last, and shows watched at the same time go
+  A to Z by title (both used to come out Z to A). Until the watch history has loaded, the row
+  keeps the server's order instead of sorting by title first and then again.
+
+  | Before (newest air date first) | After (last watched first) |
+  |---|---|
+  | <img src="../images/tv-continue-watching-order-before.webp" alt="Before: Continue watching starts with Dandadan and the 2004 show watched last is off-screen" width="400"/> | <img src="../images/tv-continue-watching-order.webp" alt="After: BLEACH, watched last, is the first card and the first hero slide" width="400"/> |
 
 ## Anime page
 
@@ -25,7 +37,8 @@
 - The **seasons row**: the franchise's seasons, movies and OVAs with the profile's progress;
   OK opens another one ([seasons.md](seasons.md)).
 - **Episode cards start in place:** OK on an episode in the Torrents tab shows the server's steps
-  on that card ("Selecting best torrent…", "Loading…") with *Back to cancel*. While one starts,
+  on that card ("Searching for a release…", "Preparing…", see
+  [the step names](streaming.md#stream-start-steps)) with *Back to cancel*. While one starts,
   OK on another card says "Episode N is already starting. Press Back to cancel it first." A
   failure turns the card red with the reason (OK tries again).
 
@@ -84,11 +97,67 @@ restores the earlier look). None of them uses blur or shadows on cards.
 
 ## Code and tests
 
+**The home screen** (the Anime tab) is its own feature, `src/features/home/` (refactor step T-10),
+used through `@/features/home`: the TV screen (`presentation/tv-library-screen.tsx`), the
+trending rules (`domain/tv-home-feed.ts`), its own copies of the server's anime, episode,
+Continue watching item and library list (`domain/home-types.ts`, which fit the server's both
+ways; `tests/home-types.test.ts`), the port to the watch history, the library with Continue
+watching and AniList's trending shows (`application/ports.ts`) and its implementation
+(`infrastructure/home-api.ts`, the same hooks as before), plugged in by
+`src/composition/providers/home-provider.tsx`. Its search button opens the search route,
+whose screen is `@/features/search`'s one search screen. The "On the server" row still reads
+the offline module (`src/lib/offline`), which T-11 parks. The route
+`app/(app)/(tabs)/(library)/index.tsx` only picks the TV screen or the phone's library
+(`src/components/features/anime/mobile-library-screen.tsx`, not built by CI).
+
+**Discover** is its own feature, `src/features/discover/` (refactor step T-10), used through
+`@/features/discover`: the TV screen (`presentation/tv-discover-screen.tsx`), the seasons of the
+"Top of" and "Best of" shelves (`domain/seasons.ts`), its own copy of the server's anime type
+(`domain/discover-anime.ts`, which fits the server's both ways; `tests/discover-types.test.ts`),
+the port to the server's AniList lists (`application/ports.ts`, hooks in a fixed object) and its
+implementation (`infrastructure/discover-api.ts`, around the existing hooks of
+`src/components/features/discover/discover-queries.ts`), plugged in by
+`src/composition/providers/discover-provider.tsx`. The route `app/(app)/(tabs)/discover/index.tsx`
+only picks the TV screen or the phone's (`src/components/features/discover/mobile-discover-screen.tsx`,
+not built by CI; it still shows manga titles from AniList, which open "not available" since manga
+is parked, [`src/parked/manga`](../../src/parked/manga/README.md)).
+
+**Schedule** is its own feature too, `src/features/schedule/`, used through `@/features/schedule`:
+the TV screen (`presentation/tv-schedule-screen.tsx`), the week and day rules with the schedule's
+own copy of the server's schedule item (`domain/schedule-days.ts`, moved from `src/lib/tv/`;
+`tests/schedule-types.test.ts`), the port to the server's schedule and the profile's collection
+(`application/ports.ts`) and its implementation (`infrastructure/schedule-api.ts`, the same
+request as before), plugged in by `src/composition/providers/schedule-provider.tsx`. The route
+`app/(app)/(tabs)/schedule/index.tsx` only picks the TV screen or the phone's
+(`src/components/features/schedule/mobile-schedule-screen.tsx`, not built by CI).
+
+**My Lists** is in `src/features/my-lists/` (refactor step T-10), used through
+`@/features/my-lists`, next to "is this anime in my lists?" (the `mediaId → status` map search
+uses, `contracts/`): the TV screen (`presentation/tv-my-lists-screen.tsx`), its own copies of the
+server's lists, entries, tags and favourites (`domain/my-lists-types.ts`, which fit the server's
+both ways; `tests/my-lists-types.test.ts`), the screen's port to the collection, its tags and the
+profile's favourites (`MyListsScreenPorts` in `application/ports.ts`, hooks in a fixed object) and
+its implementation (`infrastructure/my-lists-screen-api.ts`, the same hooks as before), plugged in
+by `src/composition/providers/my-lists-provider.tsx`. The route
+`app/(app)/(tabs)/(profile)/my-lists.tsx` only picks the TV screen or the phone's
+(`src/components/features/my-lists/mobile-my-lists-screen.tsx`, not built by CI).
+
+**Settings** (the TV's Settings tab: General with the time zone, Updates, Server, the connection
+and logs diagnostics, Account) is in `src/features/settings/` (refactor step T-10), used through
+`@/features/settings`: the screen, the time zone screen and the debug log receiver drawer
+(`presentation/`), the port to the live connection's state and the server's status request (the
+connection test) (`application/ports.ts`, with its own copies of the connection's types;
+`tests/settings-types.test.ts`) and its implementation (`infrastructure/settings-api.ts`, the same
+atoms and request as before), plugged in by `src/composition/providers/settings-provider.tsx`.
+The routes `app/(app)/(tabs)/(profile)/index.tsx` (the TV screen or the phone's profile,
+`src/components/features/profile/mobile-profile-screen.tsx`, not built by CI) and
+`app/(app)/tv-time-zone.tsx` only import screens.
+
 `src/components/tv/tv-hero-carousel.tsx`, `tv-continue-card.tsx`, `tv-episode-card.tsx`,
-`tv-schedule-screen.tsx`, `tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
-and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`,
+`src/features/settings/presentation/tv-time-zone-screen.tsx`; the time zone rules in `src/lib/time-zone.ts`
+and the setting in `src/lib/use-app-time-zone.ts`. Tests: `tests/tv-home-feed.test.ts`, `tests/home-types.test.ts`,
 `tests/tv-upcoming-episodes.test.ts`, `tests/tv-continue-start.test.ts`,
-`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/tv-visual-flags.test.ts`,
+`tests/card-start-race.test.ts`, `tests/tv-schedule-days.test.ts`, `tests/schedule-types.test.ts`, `tests/discover-types.test.ts`, `tests/my-lists-types.test.ts`, `tests/settings-types.test.ts`, `tests/tv-visual-flags.test.ts`,
 `tests/time-zone.test.ts`.
 
 `tests/card-start-race.test.ts` renders the old card-start pattern with react-dom's real

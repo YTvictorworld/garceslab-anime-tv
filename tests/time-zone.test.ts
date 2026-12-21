@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import test from "node:test"
 import { formatAiringTime } from "../src/components/tv/tv-upcoming-episodes.ts"
 import { upNextAiringNote } from "../src/lib/player/next-episode-availability.ts"
-import { dayKey, formatAiringClock, groupScheduleByDay } from "../src/lib/tv/schedule-days.ts"
+import { dayKey, formatAiringClock, groupScheduleByDay } from "../src/features/schedule/domain/schedule-days.ts"
 import {
     appTimeZone,
     AUTOMATIC_TIME_ZONE,

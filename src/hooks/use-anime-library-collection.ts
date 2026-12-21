@@ -1,17 +1,14 @@
-import { Anime_Episode } from "@/api/generated/types"
 import { useGetLibraryCollection } from "@/api/hooks/anime_collection.hooks"
 import { useGetContinuityWatchHistory } from "@/api/hooks/continuity.hooks"
 import { useServerStatus } from "@/atoms/server.atoms"
+import { buildContinueWatchingList, type ContinueWatchingItem } from "@/lib/continue-watching-order"
 import { getThemeSetting } from "@/lib/theme-settings"
-import { CollectionParams, DEFAULT_COLLECTION_PARAMS, filterAnimeCollectionEntries, sortContinueWatchingEpisodes } from "@/lib/utils/filtering"
+import { CollectionParams, DEFAULT_COLLECTION_PARAMS, filterAnimeCollectionEntries } from "@/lib/utils/filtering"
 import { atomWithImmer } from "jotai-immer"
 import { useAtom } from "jotai/react"
 import React from "react"
 
-export type ContinueWatchingItem = {
-    episode: Anime_Episode
-    sourceView: "library" | "torrentstream" | "onlinestream"
-}
+export type { ContinueWatchingItem }
 
 export const MAIN_LIBRARY_DEFAULT_PARAMS: CollectionParams = {
     ...DEFAULT_COLLECTION_PARAMS,
@@ -126,67 +123,18 @@ export function useAnimeLibraryCollection() {
         // Still read although torrent streaming is parked: it decides whether these episodes
         // open on the stream view, which plays them through debrid.
         const fallbackStreamView: ContinueWatchingItem["sourceView"] =
-            serverStatus?.torrentstreamSettings?.includeInLibrary
-                ? "torrentstream"
-                : serverStatus?.settings?.library?.enableOnlinestream
-                    ? "onlinestream"
-                    : "library"
+            // Online streaming is parked (src/parked/onlinestream): never "onlinestream".
+            serverStatus?.torrentstreamSettings?.includeInLibrary ? "torrentstream" : "library"
 
-        const deduped = new Map<number, ContinueWatchingItem>()
-
-        const registerEpisode = (
-            episode: Anime_Episode | null | undefined,
-            sourceView: ContinueWatchingItem["sourceView"],
-        ) => {
-            const mediaId = episode?.baseAnime?.id
-            if (!episode || !mediaId) return
-
-            const item: ContinueWatchingItem = {
-                episode,
-                sourceView: episode.localFile?.path ? "library" : sourceView,
-            }
-
-            const existing = deduped.get(mediaId)
-            if (!existing || (existing.sourceView !== "library" && item.sourceView === "library")) {
-                deduped.set(mediaId, item)
-            }
-        }
-
-        for (const episode of data?.continueWatchingList ?? []) {
-            registerEpisode(episode, fallbackStreamView)
-        }
-
-        for (const episode of data?.stream?.continueWatchingList ?? []) {
-            registerEpisode(episode, "torrentstream")
-        }
-
-        const list = Array.from(deduped.values())
-        const libraryEntries = data?.lists?.flatMap(item => item.entries ?? []) ?? []
-        const sortedEpisodes = sortContinueWatchingEpisodes(
-            list.map(item => item.episode),
-            continueWatchingDefaultSorting,
-            libraryEntries,
+        return buildContinueWatchingList({
+            libraryEpisodes: data?.continueWatchingList,
+            streamEpisodes: data?.stream?.continueWatchingList,
+            fallbackStreamView,
+            sorting: continueWatchingDefaultSorting,
+            libraryEntries: data?.lists?.flatMap(item => item.entries ?? []) ?? [],
             watchHistory,
-        )
-        const orderByMediaId = new Map<number, number>()
-
-        sortedEpisodes.forEach((episode, index) => {
-            const mediaId = episode.baseAnime?.id
-            if (mediaId) orderByMediaId.set(mediaId, index)
+            showAdultContent: serverStatus?.settings?.anilist?.enableAdultContent,
         })
-
-        list.sort((left, right) => {
-            const leftOrder = left.episode.baseAnime?.id ? orderByMediaId.get(left.episode.baseAnime.id) ?? 0 : 0
-            const rightOrder = right.episode.baseAnime?.id ? orderByMediaId.get(right.episode.baseAnime.id) ?? 0 : 0
-
-            return leftOrder - rightOrder
-        })
-
-        if (!serverStatus?.settings?.anilist?.enableAdultContent) {
-            return list.filter(item => item.episode.baseAnime?.isAdult === false)
-        }
-
-        return list
     }, [
         data?.continueWatchingList,
         data?.lists,
@@ -194,7 +142,6 @@ export function useAnimeLibraryCollection() {
         continueWatchingDefaultSorting,
         serverStatus?.settings?.anilist?.blurAdultContent,
         serverStatus?.settings?.anilist?.enableAdultContent,
-        serverStatus?.settings?.library?.enableOnlinestream,
         serverStatus?.torrentstreamSettings?.includeInLibrary,
         watchHistory,
     ])

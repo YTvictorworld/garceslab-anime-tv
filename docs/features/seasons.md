@@ -20,7 +20,7 @@ entry you are on is lilac.
 ## On the remote
 
 - **Left / Right** move along the row (it doesn't let focus escape sideways); **Down** goes to
-  the tabs (Library, Torrents, Online, Details) and then the episodes; **Up** goes back to *Edit
+  the tabs (Library, Torrents, Details) and then the episodes; **Up** goes back to *Edit
   entry*.
 - **OK** on another entry opens that entry's page **in place of** the current one, on the same
   tab, with focus on that entry in the row. Its episodes, episode tags, Up next and Continue
@@ -56,6 +56,10 @@ anonymously by the server and cached in its memory) lists one entry's relations.
 5. an OVA or movie whose only link is **PARENT** walks from its parent, so its row shows the
    seasons too.
 
+Entries the anime page's Details tab already loaded are not asked again, and every missing entry
+is asked once: before #118 one entry's request was cancelled and sent again when the Details tab
+already had the open entry.
+
 Only each entry's relations are kept (not characters, staff or recommendations), in the app's
 memory for the session; a page opened from the row shows its row at once. Nothing is fetched
 offline, and the row is hidden then. Cycles and branches meeting again are walked once.
@@ -75,12 +79,42 @@ offline, and the row is hidden then. Cycles and branches meeting again are walke
 
 ## Code and tests
 
-- `src/lib/anime-seasons/franchise.ts`: the walk plan, grouping, order and the progress line
+The row is the `seasons` feature, `src/features/seasons/` (see the
+[architecture overview](../architecture/overview.md)); other code uses it only through
+`@/features/seasons`.
+
+- `domain/franchise.ts`: the walk plan, grouping, order and the progress line
   (pure). Tests: `tests/anime-seasons.test.ts` (chains, branches, cycles, PARENT, movies and
   OVAs, missing dates, adult entries, caps, progress labels).
-- `src/api/hooks/anime-franchise.hooks.ts`: the lazy, capped walk over react-query.
-- `src/components/tv/tv-seasons-row.tsx`: the row; `tv-anime-entry-screen.tsx` places it and
-  opens another entry.
+- `application/use-anime-franchise.ts`: the lazy, capped walk over react-query, which reaches
+  the server through the feature's port (`application/ports.ts`: one entry's relations, and the
+  same relations when the Details tab already has the entry), read from its own context
+  (`application/ports-context.ts`). Test: `tests/seasons-data.test.ts` (cache keys and options,
+  two requests at a time, reuse of the Details tab's entry, nothing asked offline).
+- `infrastructure/seasons-api.ts`: the `media-details/{id}` request and the translation of the
+  server's generated type into the feature's own; `src/composition/providers/seasons-provider.tsx`
+  plugs it in for the connected server and is mounted in `app/_layout.tsx`.
+- `presentation/tv-seasons-row.tsx`: the row, exported by `presentation/public.ts`;
+  the anime page (`src/features/anime-entry/presentation/tv-anime-entry-screen.tsx`, refactor
+  step T-10) places it and opens another season (`selectSeason`: it replaces the page and keeps
+  the open tab).
+
+**The anime page** is its own feature, `src/features/anime-entry/`, used through
+`@/features/anime-entry`: the TV page (`presentation/tv-anime-entry-screen.tsx`, with the
+Details tab and "open another season"), its own copies of the server's entry, anime, episode and
+AniList details (`domain/anime-entry-types.ts`; `tests/anime-entry-types.test.ts`), the port to
+the watch history and AniList's details (`application/ports.ts`, hooks in a fixed object), the
+Torrents tab (`presentation/anime-entry-torrent-stream-section.tsx` and `torrent-stream-view.tsx`,
+moved from `src/components/features/torrentstream/`; the section is exported by
+`presentation/public.ts` for the phone's anime page, see
+[stream-start-code.md](stream-start-code.md#the-anime-pages-torrents-tab-in-featuresanime-entry)) and its
+implementation (`infrastructure/anime-entry-api.ts`, the same hooks as before), plugged in by
+`src/composition/providers/anime-entry-provider.tsx`. The route
+`app/(app)/entry/anime/[id]/index.tsx` only renders `AnimeEntryPage`
+(`src/components/features/media/anime-entry-page.tsx`, moved unchanged out of the route: it loads
+the entry, or the copy kept for offline use; the downloads snapshot is parked with downloads,
+[`src/parked/downloads`](../../src/parked/downloads/README.md)), which shows the TV page
+or the phone's.
 
 The web interface's anime page doesn't have this row yet; it is a follow-up in the server
 repository (`seanime-web`).

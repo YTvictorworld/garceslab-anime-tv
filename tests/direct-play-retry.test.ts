@@ -14,8 +14,8 @@ import {
     RELAY_NOTICE,
     SUBTITLES_NOTICE,
     VIDEO_FAILED_MESSAGE,
-} from "../src/lib/player/direct-play-policy.ts"
-import { directPlayDiagnostics, summarizeDiagnostics } from "../src/lib/player/direct-play-diagnostics.ts"
+} from "../src/features/direct-play/domain/direct-play-policy.ts"
+import { directPlayDiagnostics, summarizeDiagnostics } from "../src/features/direct-play/domain/direct-play-diagnostics.ts"
 
 const base = { loud: false, relayTried: false, canRetry: true, playedSec: 0, canRetryDirect: true }
 
@@ -28,7 +28,7 @@ test("three direct retries, 2 s, 4 s and 8 s apart, then the relay", () => {
         if (action.type !== "retry-direct") return
         assert.equal(action.attempt, done + 1)
         assert.equal(action.of, 3)
-        assert.equal(action.notice, `Retrying direct play (${done + 1}/3)…`)
+        assert.equal(action.notice, `Retrying direct play (${done + 1}/3)...`)
         delays.push(action.delayMs)
     }
     assert.deepEqual(delays, [...DIRECT_RETRY_BACKOFF_MS])
@@ -111,7 +111,7 @@ test("the diagnostics panel shows the retry count", () => {
     const lines = summarizeDiagnostics(directPlayDiagnostics.get())
     assert.ok(lines.includes("direct retries: 2/3 (fresh link for the same file)"))
     assert.ok(lines.includes("FAILURE: Direct play failed: x [network]"))
-    assert.equal(directRetryNotice(2), "Retrying direct play (2/3)…")
+    assert.equal(directRetryNotice(2), "Retrying direct play (2/3)...")
 })
 
 test("each retry asks for a fresh link to the release and file the server resolved", async () => {

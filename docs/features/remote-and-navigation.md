@@ -10,7 +10,7 @@ controls, and lists glide to the focused card.
 | --- | --- | --- |
 | Red | Audio & subtitles (press again to close) | |
 | Green | Episodes | |
-| Yellow | Skip the intro or outro when offered, otherwise show the controls | On a Continue watching card: Mark as watched ([episode progress](episode-progress.md#on-a-continue-watching-card)) |
+| Yellow | Skip the intro or outro when offered (OK on the floating button does it too, see [Skip intro](episode-tags.md#skip-intro-and-skip-outro)), otherwise show the controls | On a Continue watching card: Mark as watched ([episode progress](episode-progress.md#on-a-continue-watching-card)) |
 | Blue | Settings | |
 | Info | Show or hide playback stats | |
 | Stop | Leave the player and end the stream (Back keeps it running); leaving before the credits and 85 % never marks the episode watched | |
@@ -70,6 +70,54 @@ The Anime tab's button used to open a second screen that only filtered the
 server's library, which has just the titles with downloaded files plus the ones you are
 watching, so most searches found nothing (issue #76).
 
+## Tabs
+
+The nav bar's tabs (Anime, Schedule, Discover, Profile, and My Lists) are set up in
+`src/composition/tabs/` (`tab-layout.tsx`; the route `app/(app)/(tabs)/_layout.tsx` only
+imports it, refactor step T-13 b). A tab **mounts the first time it is opened and then stays
+mounted**: switching tabs hides the others (`display: none` on webOS), it doesn't rebuild them.
+
+Each mount and unmount of a tab is written to the debug log (`npm run debug:logs`), for
+example `Tab "discover" mounted (mount 1)`. Switching tabs should never log a second mount of
+the same tab; if it does, the tabs are being rebuilt (the suspected cause of the black flicker
+of #63).
+
+**Not frozen yet.** The refactor plan (§5.5) also wants hidden tabs frozen (no rendering while
+hidden). This Expo Router build ignores `freezeOnBlur`; its own way (`activityEnabled`, React's
+`<Activity>`) and `react-freeze` both run the hidden tab's effect cleanups and run them again
+when it shows, and `activityEnabled` also hides a tab while a page is opened on top of it (an
+anime page, the player). On the TV that could move the focus when you come back to a tab, stop
+a Continue watching start begun on home, or refresh data at a different moment. It can only be
+judged on a TV, so it waits for one: first the mount log above and `tools/tv-perf.sh` on GA
+Test (see [testing on a TV](../development/testing-on-tv.md#measuring-cpu-and-memory)), then a
+freeze keyed to the selected tab only, with its own TV test.
+
+## Long lists and card images
+
+Refactor step T-13 (c) (plan §5.5: long lists virtualised, images lazy) checked every TV row and
+grid. What each one does today:
+
+| List | Virtualised | Card images |
+|---|---|---|
+| Rows of cards (home, Discover, My Lists shelves, the anime page's episode and character rows: `tv-shelf.tsx`, `tv-episode-shelf.tsx`) | Yes: horizontal `FlatList` with fixed card sizes (`getItemLayout`) | Lazy on webOS |
+| Grids (My Lists, search: `tv-media-grid.tsx`) | Yes: `FlatList` by rows | Lazy on webOS |
+| The anime page's episode grid (`tv-episode-grid.tsx`) | Paged (a page of episodes at a time) | Lazy on webOS |
+| The column of rows on home, Discover and My Lists | No: a handful of rows, each virtualised inside | n/a |
+| Schedule (`tv-schedule-screen.tsx`) | No: 7 days of one week, a few episodes each | Episode covers lazy; each day's background art is on screen |
+| Seasons row | No: a few seasons | Lazy on webOS |
+| Hero, the anime page's banner and cover, the profile pictures | n/a: one at a time, on screen | Loaded at once, on purpose (`priority="high"` for the cover) |
+
+The lazy image is `TVLazyImage` (`src/shared/ui/tv-lazy-image.tsx`, with
+`src/lib/webos/viewport-tracker.ts`): on webOS and Tizen a card's image exists only while the card
+is within half a screen of view and is dropped a full screen away. It moved to `src/shared/ui`
+so every feature uses the same one; it works as before.
+
+**Left as they are, on purpose:** the column of rows is not virtualised, because the remote's
+Down arrow moves focus to the next row by its position on screen
+([spatial navigation](#lg-remote-keys)), so that row has to exist; unmounting rows off screen
+could leave Down with nowhere to go or jump past a row. With a handful of rows the gain is
+small. Changing that needs a TV test of its own.
+
 ## Not yet verified on a TV
 
 Some remote behaviour has only been checked in desktop Chromium (CH+/CH- delivery, OK in
@@ -99,8 +147,9 @@ Search is the `src/features/search` feature (refactor step T-07):
 The statuses come from the `src/features/my-lists` feature, through its root: the profile's
 raw AniList collection (`GET /api/v1/anilist/collection/raw`, the same cache entry as the My
 Lists screen) turned into a `mediaId → status` map (`useListStatusById`), and the label
-(`listStatusLabel`). For now that is all my-lists has; the My Lists screen moves there later
-(refactor step T-10). Its provider is `src/composition/providers/my-lists-provider.tsx`.
+(`listStatusLabel`). The My Lists screen lives in the same feature since refactor step T-10
+([home-and-schedule.md](home-and-schedule.md#code-and-tests)). Its provider is
+`src/composition/providers/my-lists-provider.tsx`.
 
 Tests: `tests/search-suggestions.test.ts`, `tests/search-data.test.ts` (the data hooks with a
 fake port, and their cache keys), `tests/search-anime-tab.test.ts` (#76: both buttons open the

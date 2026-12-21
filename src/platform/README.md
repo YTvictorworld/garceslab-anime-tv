@@ -10,7 +10,10 @@ app uses the native modules of `modules/` (for example the mpv player). Imported
   and `infrastructure/` import it.
 - Relative paths stay inside `src/platform/`.
 
-Empty for now: today this code is in `src/lib/webos` (Tizen included), `src/lib/tv` and
+- `player/`: the video player's contract (`@/platform/player`, T-08 g), the only code that
+  imports the native module `expo-mpv-player`; ESLint's `layers/native-modules` rule keeps it so.
+
+The rest is not here yet: today this code is in `src/lib/webos` (Tizen included), `src/lib/tv` and
 `src/lib/ota`, and moves here during the refactor (#60). See the
 [architecture overview](../../docs/architecture/overview.md) and the
 [folder rules](../../docs/architecture/folder-rules.md) that ESLint checks.

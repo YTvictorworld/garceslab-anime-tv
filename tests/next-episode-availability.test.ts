@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { lastAiredEpisode, naturalNextEpisodeNumber, nextEpisodeOffer, upNextAiringNote } from "../src/lib/player/next-episode-availability.ts"
-import { upNextNoteShown } from "../src/lib/player/up-next.ts"
+import { upNextNoteShown } from "../src/features/player/domain/up-next.ts"
 
 const now = 1_800_000_000
 const hour = 3600

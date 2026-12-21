@@ -35,11 +35,14 @@ What the TV app does, and how each feature behaves.
 | [Audio: which track starts](features/audio-tracks.md) | Which audio track starts: the preferred language over the file's default, unplayable tracks skipped, when the choice is made and when a manual choice is kept |
 | [Direct play of debrid streams](features/direct-play.md) | Direct play of debrid streams, subtitles read from the MKV, retries, up to three viewers |
 | [Episode progress: when an episode counts as watched](features/episode-progress.md) | When an episode counts as watched (at its ending credits or 85 %, whichever comes first; never when leaving earlier), how a failed "watched" save is retried (while watching, when leaving the player, on the next start), and marking episodes watched yourself: the eye in the player's controls and on episode rows, "Mark as watched and continue", hold OK on Continue watching cards |
-| [Episode tags, Skip filler and Up next](features/episode-tags.md) | CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card (when it comes up, airing shows, the "airs ..." note), chapter names for Skip intro / ending |
+| [Resume position of each episode](features/episode-resume.md) | Every episode resumes from its own saved position (Continue watching cards and hero, the anime page, the player), with the server's per-episode route and the watch history as the fallback for older servers; the progress bar and "watched" rules |
+| [Episode tags, Skip filler and Up next](features/episode-tags.md) | CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card (when it comes up, airing shows, the "airs ..." note), chapter names and the floating Skip intro / Skip outro button |
 | [Home, anime page and Schedule](features/home-and-schedule.md) | Home screen, Continue watching and Upcoming cards, the anime page, episode cards that start in place, the Schedule calendar, the Time zone setting, the visual refresh |
+| [Player code map](features/player-code.md) | Where the player's code lives after the refactor (T-08): the player feature's layers, what is still in src/lib/player, and why |
 | [Profiles on the TV](features/profiles.md) | "Who's watching?", PINs, creating and editing profiles on the TV, the avatar switcher, per-profile player preferences, favourites |
 | [Remote, navigation and search](features/remote-and-navigation.md) | Remote keys, Magic Remote, the on-screen keyboard and search suggestions |
 | [Seasons on the anime page](features/seasons.md) | The seasons row on the anime page: seasons, movies and OVAs of a franchise with the profile's progress, moving between them on the remote, where the relations come from and their limits |
+| [Stream start code map](features/stream-start-code.md) | Where the stream start's code lives after the refactor (T-09): the stream-start feature's rules, and the anime page's Torrents tab, which lives in features/anime-entry |
 | [Streaming: debrid only](features/streaming.md) | The TV streams episodes through the debrid service (TorBox) only and never calls the server's parked peer-to-peer torrent streaming |
 | [Subtitles: which track starts](features/subtitles.md) | Which subtitle track starts: preferred languages per profile, how tracks are matched (codes, regions, names, forced and signs & songs), the Spanish-first default and the one-time move from the old English default |
 | [TV updates: confirm before installing](features/tv-updates.md) | The update banner: installing a new build only after confirming on the TV, See what's new, Settings → Updates, the server API it uses |
@@ -67,8 +70,8 @@ Working on the code: the checks CI runs and testing on a real TV.
 
 | Page | What it covers |
 |---|---|
-| [Code checks: types and import cycles](development/code-checks.md) | The typecheck and the import-cycle check CI runs on every pull request, and how to fix what they report |
-| [Testing on a real TV](development/testing-on-tv.md) | The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV |
+| [Code checks: types, import cycles and texts](development/code-checks.md) | The typecheck, the import-cycle check and the ellipsis-glyph test CI runs on every pull request, and how to fix what they report |
+| [Testing on a real TV](development/testing-on-tv.md) | The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV, measuring CPU and memory with `tools/tv-perf.sh` |
 
 <!-- END GENERATED INDEX: development -->
 

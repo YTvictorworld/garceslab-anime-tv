@@ -14,7 +14,6 @@ import {
     createListDataConflictGuard,
     getServerLocalAnimeRecord,
     parseServerLocalAnimeEntry,
-    updateAnimeDownloadEntrySnapshotProgress,
     updateServerLocalAnimeProgress,
     useServerLocalIdentity,
 } from "@/lib/offline"
@@ -146,7 +145,6 @@ export function useUpdateAnimeEntryProgress(id: Nullish<string | number>, episod
         const targetMediaId = id ?? variables.mediaId
         if (!targetMediaId) return
 
-        updateAnimeDownloadEntrySnapshotProgress(Number(targetMediaId), variables.episodeNumber)
         updateServerLocalAnimeProgress(Number(targetMediaId), variables.episodeNumber, serverLocalIdentity)
 
         queryClient.setQueryData<Anime_Entry | undefined>(

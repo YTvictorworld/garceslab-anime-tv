@@ -19,14 +19,15 @@ import {
 } from "@/lib/webos/playback-capabilities"
 import { tvBrand } from "@/lib/webos/tizen-platform"
 import { describeTVAudioTrack } from "@/lib/webos/tv-audio"
-import type { MpvChapter, MpvExternalSubtitle, MpvSourceAudioTrack } from "expo-mpv-player"
+import type { MpvChapter, MpvExternalSubtitle, MpvSourceAudioTrack } from "@/platform/player"
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
-import { directPlayErrorMessage, useDirectPlaySession } from "./direct-play-session"
+import { useDirectPlayPorts } from "@/features/direct-play"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
-import { proxiedUrl } from "./online-proxy"
-import { getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "./resume-position"
+import { proxiedUrl } from "../../features/player/contracts/index.ts"
+import { getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "../../features/player/contracts/index.ts"
+import { useEpisodePositions } from "../../features/player/contracts/hooks"
 import { directPlayStartSec } from "./direct-play-first-subtitles"
 import type { MobilePlaybackSource, WebPlaybackPlan } from "./types"
 
@@ -321,11 +322,14 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
     // Set when a direct-play file failed to decode: play it transcoded from there.
     const [fallback, setFallback] = React.useState<{ id: string; position?: number } | null>(null)
     const { data: watchHistory } = useGetContinuityWatchHistory()
+    const episodePositions = useEpisodePositions(source?.mediaId)
     const directStream = useDirectStreamSession(source)
+    // Direct play's session, through its port (filled by src/composition/providers/direct-play-provider.tsx).
+    const directPlayPorts = useDirectPlayPorts()
     // Direct-play streams from Continue watching carry no position: the watch history has it.
-    const directPlay = useDirectPlaySession(source, directPlayStartSec(
+    const directPlay = directPlayPorts.useDirectPlaySession(source, directPlayStartSec(
         source?.resumePositionSec,
-        source?.directPlay ? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE) : null,
+        source?.directPlay ? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE, episodePositions) : null,
     ))
     const serverUrl = useServerUrl()
     const library = isLibraryFile(source)
@@ -335,11 +339,11 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
     const key = source ? `${source.id}:${forceTranscode ? "transcode" : "auto"}` : ""
     // The effect runs per source id: the source object can be replaced during
     // playback, and planning again would restart the server's transcode.
-    const latest = React.useRef({ source, fallback, watchHistory })
-    latest.current = { source, fallback, watchHistory }
+    const latest = React.useRef({ source, fallback, watchHistory, episodePositions })
+    latest.current = { source, fallback, watchHistory, episodePositions }
 
     React.useEffect(() => {
-        const { source, fallback, watchHistory } = latest.current
+        const { source, fallback, watchHistory, episodePositions } = latest.current
         if (!source || !library) return
         let cancelled = false
         let transcoding = false
@@ -349,7 +353,7 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         // instead of seeking once playback has begun.
         const startPosition = forceTranscode
             ? fallback?.position
-            : (source.resumePositionSec ?? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE) ?? undefined)
+            : (source.resumePositionSec ?? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE, episodePositions) ?? undefined)
 
         resolveLibraryPlan(source, forceTranscode, startPosition)
             .catch((error): Omit<Resolved, "key"> => {
@@ -393,7 +397,7 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         if (source.directPlay) {
             // Direct-play test: wait for the file's header (tracks, Cues), then play the link as it is.
             if (!directPlay) return undefined
-            return { ...directPlay.plan, onPlaybackError: directPlayErrorMessage }
+            return { ...directPlay.plan, onPlaybackError: directPlayPorts.directPlayErrorMessage }
         }
         if (source.directStreamPlaybackId) {
             // Wait for the session, or the server would never hear the player loaded.
@@ -443,5 +447,5 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         }
         if (!current) return undefined
         return { ...current.plan, onPlaybackError }
-    }, [current, directPlay, directStream, library, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
+    }, [current, directPlay, directPlayPorts, directStream, library, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
 }

@@ -1,19 +1,25 @@
 import { useServerMutation, useServerQuery } from "@/api/client/requests"
 import { GetContinuityWatchHistoryItem_Variables, UpdateContinuityWatchHistoryItem_Variables } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { refreshAfterPositionSave } from "@/api/hooks/continuity-refresh"
 import { Continuity_WatchHistory, Continuity_WatchHistoryItemResponse, Nullish } from "@/api/generated/types"
 import { useServerStatus } from "@/atoms/server.atoms"
+import { playerOpenAtom } from "@/lib/player/session-state"
+import { useStore } from "jotai"
 import { useQueryClient } from "@tanstack/react-query"
 import React from "react"
 
 export function useUpdateContinuityWatchHistoryItem() {
     const qc = useQueryClient()
+    const store = useStore()
     return useServerMutation<boolean, UpdateContinuityWatchHistoryItem_Variables>({
         endpoint: API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.endpoint,
         method: API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.methods[0],
         mutationKey: [API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.key],
         onSuccess: async () => {
-            await qc.invalidateQueries({ queryKey: [API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key] })
+            // Garceslab Anime: the same save writes the episode's own position (TV #122);
+            // while the player is open those are only marked stale (continuity-refresh.ts).
+            await refreshAfterPositionSave(qc, store.get(playerOpenAtom))
         },
     })
 }

@@ -24,9 +24,19 @@ import Toast from "react-native-toast-message"
 import type { BaseToastProps } from "react-native-toast-message"
 import "react-native-reanimated"
 import { useTVFocusLogger } from "@/components/tv/tv-focus"
+import { AnimeEntryProvider } from "@/composition/providers/anime-entry-provider"
+import { DirectPlayProvider } from "@/composition/providers/direct-play-provider"
+import { DiscoverProvider } from "@/composition/providers/discover-provider"
 import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provider"
+import { HomeProvider } from "@/composition/providers/home-provider"
 import { MyListsProvider } from "@/composition/providers/my-lists-provider"
+import { PlayerProvider } from "@/composition/providers/player-provider"
+import { ProfilesProvider } from "@/composition/providers/profiles-provider"
+import { ScheduleProvider } from "@/composition/providers/schedule-provider"
 import { SearchProvider } from "@/composition/providers/search-provider"
+import { SeasonsProvider } from "@/composition/providers/seasons-provider"
+import { SettingsProvider } from "@/composition/providers/settings-provider"
+import { StreamStartProvider } from "@/composition/providers/stream-start-provider"
 import { TVUpdatesProvider } from "@/composition/providers/tv-updates-provider"
 import { TVOtaUpdatePrompt } from "@/components/tv/tv-ota-update-prompt"
 import { ExpoTVFocus } from "expo-tv-focus"
@@ -147,17 +157,37 @@ export default function RootLayout() {
                             <EpisodeTagsProvider>
                                 <MyListsProvider>
                                     <SearchProvider>
-                                        <TVUpdatesProvider>
-                                            <WebsocketProvider>
-                                                <ServerUrlWrapper>
-                                                    {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
-                                                    {!isTVDev && <OtaUpdatePrompt />}
-                                                    {!isTVDev && <AppReleaseUpdatePrompt />}
-                                                    <Slot />
-                                                    <PortalHost />
-                                                </ServerUrlWrapper>
-                                            </WebsocketProvider>
-                                        </TVUpdatesProvider>
+                                        <SeasonsProvider>
+                                            <TVUpdatesProvider>
+                                                <ProfilesProvider>
+                                                    <PlayerProvider>
+                                                        <DirectPlayProvider>
+                                                            <StreamStartProvider>
+                                                                <DiscoverProvider>
+                                                                    <ScheduleProvider>
+                                                                        <HomeProvider>
+                                                                            <SettingsProvider>
+                                                                                <AnimeEntryProvider>
+                                                                                    <WebsocketProvider>
+                                                                                        <ServerUrlWrapper>
+                                                                                            {Platform.isTV && !isTVDev && <TVOtaUpdatePrompt />}
+                                                                                            {!isTVDev && <OtaUpdatePrompt />}
+                                                                                            {!isTVDev && <AppReleaseUpdatePrompt />}
+                                                                                            <Slot />
+                                                                                            <PortalHost />
+                                                                                        </ServerUrlWrapper>
+                                                                                    </WebsocketProvider>
+                                                                                </AnimeEntryProvider>
+                                                                            </SettingsProvider>
+                                                                        </HomeProvider>
+                                                                    </ScheduleProvider>
+                                                                </DiscoverProvider>
+                                                            </StreamStartProvider>
+                                                        </DirectPlayProvider>
+                                                    </PlayerProvider>
+                                                </ProfilesProvider>
+                                            </TVUpdatesProvider>
+                                        </SeasonsProvider>
                                     </SearchProvider>
                                 </MyListsProvider>
                             </EpisodeTagsProvider>

@@ -6,6 +6,7 @@ import { getStoredServerAuthToken, useServerAuthToken, useServerUrl, useSetServe
 import { isGlobalConnected, isManualOfflineModeEnabled, markServerReachable, markServerUnreachable } from "@/lib/connection-state"
 import { isProfileRequiredError, profileErrorMessage } from "@/lib/profile/profile-errors"
 import { endProfileSession, getProfileToken } from "@/lib/profile/profile-session"
+import { readStructuredErrorFields, withoutProviderNames } from "@/shared/utils/server-errors"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
 import { useMutation, UseMutationOptions, useQuery, UseQueryOptions } from "@tanstack/react-query"
@@ -17,6 +18,10 @@ export type SeaError = Error & {
     status?: number
     /** Seconds, from a Retry-After header (a locked profile PIN). */
     retryAfter?: number
+    /** Garceslab Anime: the structured error fields (server #14), when the server sent them. */
+    errorCode?: string
+    retryable?: boolean
+    details?: Record<string, unknown>
 }
 
 const log = logger("requests")
@@ -186,6 +191,7 @@ export async function buildSeaQuery<T, D = unknown>(
         if (!response.ok) {
             // Handle error by returning a rejected promise with the error message
             const seaError = createSeaError(responseData?.error || "Unknown error occurred", response.status)
+            Object.assign(seaError, readStructuredErrorFields(responseData))
             const retryAfter = Number(response.headers.get("Retry-After"))
             if (retryAfter > 0) seaError.retryAfter = retryAfter
             throw seaError
@@ -222,7 +228,7 @@ export async function buildSeaQuery<T, D = unknown>(
         // only show toast when we believe the device is online, avoids
         // spamming "Network request failed" toasts while offline
         if (!muteError && !profileRequired && isGlobalConnected()) {
-            toast.error(_handleSeaError(seaError.error), {
+            toast.error(withoutProviderNames(_handleSeaError(seaError.error)), {
                 visibilityTime: 5000,
             })
         }

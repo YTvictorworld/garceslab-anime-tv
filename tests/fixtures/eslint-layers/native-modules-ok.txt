@@ -1,0 +1,4 @@
+// path: src/platform/player/index.ts
+// expect: none
+export { MpvPlayerModule, MpvPlayerView } from "expo-mpv-player"
+export type { MpvChapter } from "expo-mpv-player"

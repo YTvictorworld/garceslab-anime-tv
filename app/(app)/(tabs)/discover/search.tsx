@@ -15,7 +15,7 @@ import * as React from "react"
 import { ActivityIndicator, FlatList, Platform, Pressable, Text, useWindowDimensions, View } from "react-native"
 import Animated, { FadeIn } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
-import { DiscoverModeToggle } from "."
+import { DiscoverModeToggle } from "@/components/features/discover/mobile-discover-screen"
 
 const H_PADDING = 14
 const GAP = 10
@@ -179,7 +179,7 @@ function MobileSearchScreen() {
                         <LibrarySearchBar
                             value={titleInput}
                             onChangeText={handleTitleChange}
-                            placeholder={params.type === "anime" ? "Search anime\u2026" : "Search manga\u2026"}
+                            placeholder={params.type === "anime" ? "Search anime..." : "Search manga..."}
                         />
                     </View>
                 </View>

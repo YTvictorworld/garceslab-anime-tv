@@ -1,6 +1,8 @@
 import { subscribeWsMessage, type WebsocketMessage } from "@/api/components/websocket-hub"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { refreshAfterServerProgressEvent } from "@/api/hooks/continuity-refresh"
 import { requestServerLocalSync } from "@/lib/offline"
+import { withoutProviderNames } from "@/shared/utils/server-errors"
 import { createKeyBatcher } from "@/lib/utils/key-batcher"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
@@ -110,10 +112,6 @@ const autoDownloaderRefreshKeys = [
     API_ENDPOINTS.AUTO_DOWNLOADER.GetAutoDownloaderItems.key,
 ] as const
 
-const playbackProgressRefreshKeys = [
-    API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key,
-] as const
-
 const chapterDownloadRefreshKeys = [
     API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadQueue.key,
     API_ENDPOINTS.MANGA_DOWNLOAD.GetMangaDownloadData.key,
@@ -211,22 +209,22 @@ export function useWebsocketEventRouter() {
             switch (message.type) {
                 case WEBSOCKET_EVENTS.ErrorToast:
                     if (typeof message.payload === "string") {
-                        toast.error(message.payload)
+                        toast.error(withoutProviderNames(message.payload))
                     }
                     return
                 case WEBSOCKET_EVENTS.SuccessToast:
                     if (typeof message.payload === "string") {
-                        toast.success(message.payload)
+                        toast.success(withoutProviderNames(message.payload))
                     }
                     return
                 case WEBSOCKET_EVENTS.InfoToast:
                     if (typeof message.payload === "string") {
-                        toast.info(message.payload)
+                        toast.info(withoutProviderNames(message.payload))
                     }
                     return
                 case WEBSOCKET_EVENTS.WarningToast:
                     if (typeof message.payload === "string") {
-                        toast.warning(message.payload)
+                        toast.warning(withoutProviderNames(message.payload))
                     }
                     return
                 case WEBSOCKET_EVENTS.SettingsChanged:
@@ -265,7 +263,8 @@ export function useWebsocketEventRouter() {
                     return
                 case WEBSOCKET_EVENTS.PlaybackManagerProgressUpdated:
                 case WEBSOCKET_EVENTS.PlaybackManagerProgressVideoCompleted:
-                    await invalidateQueryKeys(queryClient, playbackProgressRefreshKeys)
+                    // The watch history again; the per-episode positions only marked stale (continuity-refresh.ts).
+                    await refreshAfterServerProgressEvent(queryClient)
                     return
                 case WEBSOCKET_EVENTS.ChapterDownloadQueueUpdated:
                     await invalidateQueryKeys(queryClient, chapterDownloadRefreshKeys)

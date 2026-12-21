@@ -22,7 +22,7 @@ const read = (file: string) => readFileSync(path.join(ROOT, file), "utf8")
 
 test("the Anime tab's search button opens the catalogue search, the same screen as Discover's (#76)", () => {
     // The button on the Anime tab still goes to its route...
-    assert.match(read("src/components/tv/tv-library-screen.tsx"), /router\.push\("\/\(app\)\/\(tabs\)\/\(library\)\/search"/)
+    assert.match(read("src/features/home/presentation/tv-library-screen.tsx"), /router\.push\("\/\(app\)\/\(tabs\)\/\(library\)\/search"/)
     // ...which now renders Discover's screen on the TV, not a filter of the library.
     const animeTab = read("app/(app)/(tabs)/(library)/search.tsx")
     const discover = read("app/(app)/(tabs)/discover/search.tsx")

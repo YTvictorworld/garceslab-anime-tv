@@ -1,6 +1,7 @@
 import { addClientQueryParams, getClientIdentity, saveClientIdentityFromEvent } from "@/api/client/client-identity"
 import { getServerBaseUrl } from "@/api/client/server-url"
 import { useWebsocketEventRouter } from "@/api/components/websocket-event-router"
+import { useResyncOnReconnect } from "@/api/components/use-resync-on-reconnect"
 import { publishWsMessage, setWsSender, type WebsocketMessage } from "@/api/components/websocket-hub"
 import type { Status } from "@/api/generated/types"
 import { useProfileToken } from "@/atoms/profile.atoms"
@@ -81,7 +82,7 @@ export function WebsocketProvider({ children }: { children: React.ReactNode }) {
     const profileToken = useProfileToken()
     const serverUrlProtocol = useServerUrlProtocol()
     const manualOffline = useAtomValue(manualOfflineModeAtom)
-    const [, setIsConnected] = useAtom(websocketConnectedAtom)
+    const [isConnected, setIsConnected] = useAtom(websocketConnectedAtom)
     const [, setConnectionState] = useAtom(websocketConnectionStateAtom)
     const [, setLastClose] = useAtom(websocketLastCloseAtom)
     const [, setTransport] = useAtom(websocketTransportAtom)
@@ -91,6 +92,9 @@ export function WebsocketProvider({ children }: { children: React.ReactNode }) {
     serverStatusRef.current = serverStatus
 
     useWebsocketEventRouter()
+    // Set when the socket is closed on purpose to reopen it (a new client id): no re-sync for that.
+    const plannedReconnectRef = React.useRef(false)
+    useResyncOnReconnect(isConnected, plannedReconnectRef)
 
     React.useEffect(() => {
         if (!serverUrl || manualOffline) {
@@ -189,6 +193,7 @@ export function WebsocketProvider({ children }: { children: React.ReactNode }) {
 
                 if (identityChanged && socket === nextSocket) {
                     log.info("Server assigned a new client ID; reconnecting WebSocket")
+                    plannedReconnectRef.current = true
                     nextSocket.close()
                 }
             })

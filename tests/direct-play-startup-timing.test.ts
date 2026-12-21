@@ -9,8 +9,8 @@ import {
     startupLogLine,
     startupSettled,
     type StartupTiming,
-} from "../src/lib/player/direct-play-startup.ts"
-import { directPlayDiagnostics, summarizeDiagnostics } from "../src/lib/player/direct-play-diagnostics.ts"
+} from "../src/features/direct-play/domain/direct-play-startup.ts"
+import { directPlayDiagnostics, summarizeDiagnostics } from "../src/features/direct-play/domain/direct-play-diagnostics.ts"
 
 /*
  * Issue #53: Playback stats (Info key) and the log show when each step of a
@@ -35,8 +35,8 @@ test("the summary gives the total to the first frame and what it is made of", ()
     const [total, steps, after] = formatStartupTiming(STARTED)
     assert.equal(total, "startup: link → first frame 3.00 s (link → player 0.40 s, header 0.36 s (3 reads, 360 KiB), → <video> 0.04 s, <video> load → first frame 2.20 s); CDN requests before it: 3")
     assert.equal(steps, "startup steps (from link): player +0.40 s, EBML +0.60 s, SeekHead +0.60 s, Tracks +0.60 s, Cues +0.75 s, header done +0.76 s, source to <video> +0.80 s, loadstart +0.85 s, loadedmetadata +1.90 s, canplay +2.80 s, first frame +3.00 s, t>0 +3.25 s")
-    // Steps not reached yet show "…".
-    assert.equal(after, "after the first frame (from link): subtitle reads +3.00 s, first subtitle lines +3.90 s, fonts read …, fonts to libass …")
+    // Steps not reached yet show "...".
+    assert.equal(after, "after the first frame (from link): subtitle reads +3.00 s, first subtitle lines +3.90 s, fonts read ..., fonts to libass ...")
 })
 
 test("without the link's time the player is the origin", () => {
@@ -44,7 +44,7 @@ test("without the link's time the player is the origin", () => {
     const [total, steps] = formatStartupTiming(t)
     assert.match(total, /^startup: player → first frame 2\.00 s \(header 0\.50 s/)
     assert.ok(!total.includes("link → player"))
-    assert.match(steps, /^startup steps \(from player\): EBML …/)
+    assert.match(steps, /^startup steps \(from player\): EBML .../)
 })
 
 test("a link time from another start (older than a minute, or later) is ignored", () => {
@@ -109,7 +109,7 @@ test("Playback stats show when the first subtitles were ready and how long play 
 
 test("hitting the cap is shown plainly", () => {
     const capped: StartupTiming = { ...STARTED, firstSubtitles: { capMs: 1500, track: 2, trackLang: "es-419", fromSec: 0, windowSec: 20, cuesInWindow: 4, release: { reason: "cap", waitedMs: 1500, at: LINK + 4300 } } }
-    assert.equal(formatStartupTiming(capped)[3], "first subtitles ready … (waited 1500 ms / cap 1500 ms), track #2 es-419 at 0-20 s, cap reached: started without them")
+    assert.equal(formatStartupTiming(capped)[3], "first subtitles ready ... (waited 1500 ms / cap 1500 ms), track #2 es-419 at 0-20 s, cap reached: started without them")
     const late: StartupTiming = { ...capped, firstSubtitles: { ...capped.firstSubtitles!, readyAt: LINK + 4800, lines: 3, requests: 3, missed: 1 } }
     assert.equal(formatStartupTiming(late)[3], "first subtitles ready 4800 ms (waited 1500 ms / cap 1500 ms), track #2 es-419 at 0-20 s: 3 lines in 3 reads, 1 left for later, cap reached: started without them")
 })

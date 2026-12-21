@@ -1,5 +1,5 @@
 # Testing on a real TV
-<!-- summary: The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV -->
+<!-- summary: The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV, measuring CPU and memory with `tools/tv-perf.sh` -->
 
 Desktop Chromium at 1920×1080 is good for layout and screenshots, but it is not a TV: D-pad
 focus, the Magic Remote, Back, the player, codecs and subtitles behave differently on an LG
@@ -125,6 +125,50 @@ Install the PR's GA Test build ([above](#the-ga-test-app)). Then check what the 
   transcode) and why; scrolling and focus moves stay smooth, with no stutter or dropped frames
   while playing.
 - **Layout:** nothing cut off at the TV's edges, text readable from the sofa.
+
+## Measuring CPU and memory
+
+`tools/tv-perf.sh` (refactor plan §5.5, step T-13 a) measures the app on the TV: for the
+WebAppMgr renderer that runs it, the memory it uses (RSS) and its CPU over a short window, plus
+the TV's free and available memory and the swap in use. It reads `/proc` on the TV twice, 3 s
+apart, once at rest and (with `--action`) once while you do something with the remote. Only the
+maintainer runs it, on the TV used for the GA Test app; contributors don't need it.
+
+**No baseline has been measured yet.** The plan's figures (about 3 % CPU and 135 MB at rest,
+23–33 % and 180 MB while switching tabs, on an LG C3) were read by hand before the script
+existed; the first run of the script on GA Test becomes the baseline.
+
+How to run it (needs the webOS CLI, `ares-*`, with the TV set up as a device in developer mode;
+`ares-setup-device` names it, here `tv`):
+
+1. Install the PR's GA Test build and open it on the screen to measure. Close other apps you
+   opened yourself (LG's preloaded apps can't be closed; they are part of the normal case).
+2. At rest, then while switching tabs, for each screen:
+   ```bash
+   tools/tv-perf.sh --device tv --label home --out perf-pr<N>.tsv
+   tools/tv-perf.sh --device tv --label tabs --out perf-pr<N>.tsv \
+     --action "Anime -> Schedule -> Discover -> My Lists, one press each"
+   ```
+   With `--action` it measures at rest first, then asks you to press Enter and do the action
+   at once, and measures again (`<label>-action`).
+3. Repeat each measurement 3 times and keep the median. The results are tab-separated lines:
+   label, renderer pid, `rss_kb`, `cpu_percent` (percent of all the TV's CPUs, like `top`),
+   whether the renderer named the app, free and available memory and swap used (kB).
+4. Post the `.tsv` in the PR. For the baseline (T-13 a), measure `main` the same way and keep
+   the file with the refactor plan; later PRs compare with it (no more than +10 % without a
+   reason, plan §5.5).
+
+Options: `--app-id` (default `app.garceslab.anime.test`, the GA Test app; `app.seanime.tenji`
+for the everyday app), `--seconds`, `--save FILE` keeps the raw `/proc` text (re-read it with
+`--parse FILE`), `--ssh root@<tv>` instead of `--device` on a TV with root ssh, and
+`--print-remote` shows exactly what runs on the TV (it only reads `/proc` and sleeps).
+
+Not tried on a TV yet: whether `ares-novacom --run` accepts the multi-line command, and whether
+the developer-mode shell may read the renderer's `/proc` entries. If it prints a line with `-` for
+the pid and RSS, no renderer was visible: use `--ssh` on a rooted TV, or report it. When the
+renderers don't name the app in their command line, every renderer is listed, largest first.
+`tests/tv-perf.test.ts` checks the parsing on a saved snapshot and runs the command on the
+computer itself (`--local`), never on a TV.
 
 ## Reporting the result
 

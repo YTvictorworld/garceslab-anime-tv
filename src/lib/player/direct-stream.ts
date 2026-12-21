@@ -4,7 +4,7 @@ import { sendWsMessage, subscribeWsMessage } from "@/api/components/websocket-hu
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { MKVParser_Metadata, NativePlayer_PlaybackInfo } from "@/api/generated/types"
 import { logger } from "@/lib/utils/logger"
-import type { MpvChapter, MpvMediaEvent, MpvStreamedSubtitleLine } from "expo-mpv-player"
+import type { MpvChapter, MpvMediaEvent, MpvStreamedSubtitleLine } from "@/platform/player"
 import { Platform } from "react-native"
 import { takeDirectPlayForDebridStart } from "./direct-play-mode"
 import { eventsOf, newLines, streamedSubtitleTracks, toLines } from "./direct-stream-format"
@@ -29,8 +29,6 @@ export type { DirectStreamSession } from "./direct-stream-session"
 const log = logger("direct-stream")
 
 export const NATIVE_PLAYER_EVENT = "native-player"
-/** Sent instead of NATIVE_PLAYER_EVENT when the server plays streams with MpvPrism. */
-export const MPVCORE_EVENT = "mpvcore"
 const VIDEOCORE_EVENT = "videocore"
 
 /**

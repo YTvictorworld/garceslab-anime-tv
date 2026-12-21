@@ -8,9 +8,19 @@ import {
     type PlayerPreferences,
     setPlayerPreferences,
     subscribePlayerPreferences,
-} from "@/lib/player/player-preferences"
-import { createPlayerPrefsSync } from "@/lib/player/player-prefs-sync"
+} from "@/features/player"
+import { createPlayerPrefsSync, type TVPlayerPrefs as PlayerTVPrefs } from "@/features/player"
 import { getProfileSession, subscribeProfileSession } from "@/lib/profile/profile-session"
+
+// The player's copy of the server's "tv" preferences (domain/player-prefs-sync.ts) has exactly
+// the server's keys and value types: if the server changes them, typecheck fails here.
+type SameKeys<A, B> = [keyof A] extends [keyof B] ? ([keyof B] extends [keyof A] ? true : false) : false
+const playerPrefsMatchServer: SameKeys<TVPlayerPrefs, PlayerTVPrefs> = true
+void playerPrefsMatchServer
+const serverToPlayerPrefs = (prefs: TVPlayerPrefs): PlayerTVPrefs => prefs
+const playerToServerPrefs = (prefs: PlayerTVPrefs): TVPlayerPrefs => prefs
+void serverToPlayerPrefs
+void playerToServerPrefs
 
 /**
  * Garceslab Anime: the player preferences follow the profile. Started when a

@@ -1,9 +1,9 @@
 import assert from "node:assert/strict"
 import { open } from "node:fs/promises"
 import test from "node:test"
-import { children, dataOf, ID, readElementHeader, readInt16, readUint, readVint } from "../src/lib/player/mkv/ebml.ts"
-import { isTextSubtitle, type MkvCue, readMkvIndex, type RangeReader } from "../src/lib/player/mkv/mkv-demux.ts"
-import { createSubtitleExtractor } from "../src/lib/player/mkv/subtitle-extractor.ts"
+import { children, dataOf, ID, readElementHeader, readInt16, readUint, readVint } from "../src/features/direct-play/domain/mkv/ebml.ts"
+import { isTextSubtitle, type MkvCue, readMkvIndex, type RangeReader } from "../src/features/direct-play/domain/mkv/mkv-demux.ts"
+import { createSubtitleExtractor } from "../src/features/direct-play/domain/mkv/subtitle-extractor.ts"
 
 /*
  * Optional check against a real file on this machine (never in CI, never

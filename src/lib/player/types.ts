@@ -10,7 +10,7 @@ import type {
     Onlinestream_VideoSource,
 } from "@/api/generated/types"
 import type { ServerLocalIdentity } from "@/lib/offline/server-local-store"
-import type { MpvChapter, MpvExternalSubtitle, MpvFontData, MpvMediaEvent, MpvMediaInfoSummary, MpvSourceAudioTrack, MpvStartHold, MpvStreamedSubtitles } from "expo-mpv-player"
+import type { MpvChapter, MpvExternalSubtitle, MpvFontData, MpvMediaEvent, MpvMediaInfoSummary, MpvSourceAudioTrack, MpvStartHold, MpvStreamedSubtitles } from "@/platform/player"
 
 ///////////////////////////////////////////////////////////////////////////////
 // Mobile playback source

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { createStreamStartRegistry } from "../src/lib/player/stream-start.ts"
+import { createStreamStartRegistry } from "../src/features/stream-start/domain/stream-start.ts"
 
 /**
  * The webOS card start bug: a card start presses the episode from an effect

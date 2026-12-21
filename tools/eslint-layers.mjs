@@ -35,6 +35,17 @@ export const LAYER_RULES = [
         }],
     },
     {
+        // Native modules (modules/) are used through their contract in src/platform/ (refactor
+        // step T-08 g): today the video player, @/platform/player.
+        id: "native-modules",
+        files: ["app/**", "src/**"],
+        ignores: ["src/platform/**"],
+        patterns: [{
+            regex: "^expo-mpv-player(?:/|$)",
+            message: "Use the video player through its contract, @/platform/player; only src/platform/ imports the native module expo-mpv-player.",
+        }],
+    },
+    {
         // The "electrical panel": the one place that imports a feature's infrastructure/ (the
         // port's implementation) and application/ (the port's context) to plug them together.
         id: "providers-imports",

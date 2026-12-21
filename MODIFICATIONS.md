@@ -48,6 +48,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### base-and-branding
 
+- 2026-12 · [Unused features are parked: Nakama, manga, online streaming, downloads, part of offline mode (#122)](modifications/base-and-branding/2026-12-parked-features.md)
 - 2026-11 · [First webOS changes, Garceslab Anime branding and project files (phase 0)](modifications/base-and-branding/2026-11-base-phase-0.md)
 - 2026-11 · [Lilac colours, logo and icons for Garceslab Anime](modifications/base-and-branding/2026-11-lilac-colour-identity.md)
 
@@ -68,6 +69,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### episode-progress
 
+- 2026-12 · [Each episode resumes from its own position, also after opening another episode of the show (#122)](modifications/episode-progress/2026-12-per-episode-resume.md)
 - 2026-11 · [Marking episodes as watched (#51)](modifications/episode-progress/2026-11-marking-episodes-watched.md)
 - 2026-11 · [Watched saves retried until the server confirms them (#48)](modifications/episode-progress/2026-11-retried-watched-saves.md)
 
@@ -79,6 +81,11 @@ with its date and the files it touched. This index is generated from those files
 
 ### home-and-navigation
 
+- 2026-12 · [Continue watching puts the show you watched last first (#122)](modifications/home-and-navigation/2026-12-continue-watching-last-watched-first.md)
+- 2026-12 · [Discover, Schedule and the home screen move into their feature folders (nothing changes for you) (#122)](modifications/home-and-navigation/2026-12-home-schedule-discover-feature-folders.md)
+- 2026-12 · [My Lists, Settings and the anime page move into their feature folders (nothing changes for you) (#122)](modifications/home-and-navigation/2026-12-anime-page-my-lists-settings-feature-folders.md)
+- 2026-12 · [The seasons row asks for each entry only once (#122)](modifications/home-and-navigation/2026-12-seasons-row-one-request-per-entry.md)
+- 2026-12 · [The seasons row moves into its own feature folder (nothing changes for you) (#122)](modifications/home-and-navigation/2026-12-seasons-feature-folder.md)
 - 2026-12 · [Time zone setting for the schedule and airing times (#62)](modifications/home-and-navigation/2026-12-time-zone-setting.md)
 - 2026-12 · [The Anime tab's search finds any anime, and shows the status of the ones in your lists](modifications/home-and-navigation/2026-12-one-search-screen.md)
 - 2026-12 · [The two TV search screens move into their own feature folder (nothing changes for you)](modifications/home-and-navigation/2026-12-search-feature-folder.md)
@@ -91,6 +98,24 @@ with its date and the files it touched. This index is generated from those files
 
 ### player
 
+- 2026-12 · [A friendly card when the episode isn't found (#122)](modifications/player/2026-12-episode-not-found-card.md)
+- 2026-12 · [A late answer of an old stream start no longer clears the new one (#122)](modifications/player/2026-12-stale-stream-start-answers.md)
+- 2026-12 · [A Skip intro button over the video, ready to press with OK (#122)](modifications/player/2026-12-floating-skip-intro-button.md)
+- 2026-12 · [Clear messages from the server's error codes, and no pointless retries (#122)](modifications/player/2026-12-structured-server-errors.md)
+- 2026-12 · [Direct play's rules and diagnostics panel move into their own feature folder (nothing changes for you) (#122)](modifications/player/2026-12-direct-play-feature-folder.md)
+- 2026-12 · [Plain words when the search service limits the searches (#122)](modifications/player/2026-12-search-rate-limit-message.md)
+- 2026-12 · [Saving progress and marking watched move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-application-folder.md)
+- 2026-12 · [The app uses the video player through one contract in src/platform (nothing changes for you) (#122)](modifications/player/2026-12-player-platform-contract.md)
+- 2026-12 · [The player no longer warns about the server's mpv player (MpvPrism) (#122)](modifications/player/2026-12-no-mpvprism-warning.md)
+- 2026-12 · [The player screen moves into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-screen-folder.md)
+- 2026-12 · [The player's controls and panels move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-presentation-folder.md)
+- 2026-12 · [The player's rules move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-domain-folder.md)
+- 2026-12 · [The player's server events move into the player feature folder (nothing changes for you) (#122)](modifications/player/2026-12-player-session-events-folder.md)
+- 2026-12 · [The release picker's rules move into the stream start's feature folder (nothing changes for you) (#122)](modifications/player/2026-12-stream-start-release-rules-folder.md)
+- 2026-12 · [The stream start shows generic step names, never the debrid service's name (#122)](modifications/player/2026-12-generic-stream-start-steps.md)
+- 2026-12 · [The stream start's controller and screens move into its feature folder (nothing changes for you) (#122)](modifications/player/2026-12-stream-start-feature-folder.md)
+- 2026-12 · [The stream start's rules move into their own feature folder (nothing changes for you) (#122)](modifications/player/2026-12-stream-start-rules-folder.md)
+- 2026-12 · [The Up next countdown goes down and plays the next episode (#122)](modifications/player/2026-12-up-next-countdown-runs.md)
 - 2026-12 · [The TV no longer talks to the server's peer-to-peer torrent streaming (#112)](modifications/player/2026-12-no-torrent-streaming.md)
 - 2026-11 · [Direct play starts faster (#55)](modifications/player/2026-11-direct-play-faster-start.md)
 - 2026-11 · [Up next card for airing shows, and chapter names (#42)](modifications/player/2026-11-up-next-card-and-chapter-names.md)
@@ -101,6 +126,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### profiles
 
+- 2026-12 · [The profile screens move into their own feature folder (nothing changes for you) (#122)](modifications/profiles/2026-12-profiles-feature-folder.md)
 - 2026-11 · [Favourite button on the anime page and favourites in My Lists (profiles, phase 3)](modifications/profiles/2026-11-profiles-phase-3-favourites.md)
 - 2026-11 · [Player preferences per profile, avatars and app texts (profiles, phase 4)](modifications/profiles/2026-11-profiles-phase-4-polish.md)
 - 2026-11 · [Profiles on the TV: "Who's watching?", PIN, creating, editing and switching profiles (profiles, phase 1)](modifications/profiles/2026-11-profiles-phase-1-whos-watching.md)
@@ -121,6 +147,9 @@ with its date and the files it touched. This index is generated from those files
 
 ### webos-platform
 
+- 2026-12 · [Texts end with three periods instead of the ellipsis glyph (#122)](modifications/webos-platform/2026-12-three-period-ellipsis.md)
+- 2026-12 · [The TV refreshes what it missed after the server connection comes back (#122)](modifications/webos-platform/2026-12-resync-after-reconnect.md)
+- 2026-12 · [The TV gets lighter: CPU and memory measurement (#122, refactor step T-13)](modifications/webos-platform/2026-12-tv-performance.md)
 - 2026-11 · [TEST ENVIRONMENT tag in the GA Test app (#32)](modifications/webos-platform/2026-11-ga-test-environment-tag.md)
 - 2026-11 · [Test builds that install next to the everyday app](modifications/webos-platform/2026-11-side-by-side-test-build.md)
 - 2026-11 · [Up and Down stay in the page, and the page scrolls back to the top](modifications/webos-platform/2026-11-up-down-stay-in-the-page.md)

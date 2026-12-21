@@ -1,12 +1,11 @@
-import type { Anime_Entry, Anime_Episode, Onlinestream_VideoSource } from "@/api/generated/types"
+import type { Anime_Entry, Anime_Episode } from "@/api/generated/types"
 import { useServerUrl } from "@/atoms/server.atoms"
-import { isLocalServer } from "@/lib/downloads"
+import { isLocalServer } from "@/lib/local-server"
 import { useIsServerConnected, useServerLocalIdentity } from "@/lib/offline"
-import { currentPlaybackSourceAtom, playerErrorAtom, playerLoadingMessageAtom, playerOpenAtom, useStartOnlineStreamPlayback } from "@/lib/player/session"
-import { toSourceFromOnlineStream } from "@/lib/player/source-resolver"
+import { currentPlaybackSourceAtom, playerErrorAtom, playerLoadingMessageAtom, playerOpenAtom } from "@/lib/player/session-state"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
 import { getLocalEpisodePlaybackSource } from "@/lib/player/local-file-source"
-import { getPlayerPreferences } from "@/lib/player/player-preferences"
+import { getPlayerPreferences } from "../../features/player/contracts/hooks"
 import { resolveServerLocalEpisodePlaybackSource } from "@/lib/player/server-local-source"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
@@ -56,13 +55,11 @@ async function tryOpenExternalPlayer(streamUrl: string, source: MobilePlaybackSo
  *
  * This coordinator handles:
  * - Local file
- * - Onlinestream
  */
 export function usePlaybackCoordinator(entry: Anime_Entry | undefined) {
     const serverUrl = useServerUrl()
     const isServerConnected = useIsServerConnected()
     const serverLocalIdentity = useServerLocalIdentity()
-    const startOnlinePlayback = useStartOnlineStreamPlayback()
     const router = useRouter()
 
     const [, setSource] = useAtom(currentPlaybackSourceAtom)
@@ -170,47 +167,9 @@ export function usePlaybackCoordinator(entry: Anime_Entry | undefined) {
         await playFileSource(source)
     }
 
-    // Online stream playback
-    const playOnlineStreamEpisode = (params: {
-        videoSource: Onlinestream_VideoSource
-        videoSources: Onlinestream_VideoSource[]
-        episodeNumber: number
-        episode?: Anime_Episode
-    }) => {
-        if (!entry?.media) {
-            log.warning("Online playback stopped: media metadata is missing")
-            toast.error("Media not available")
-            return
-        }
-
-        const source = toSourceFromOnlineStream({
-            videoSource: params.videoSource,
-            videoSources: params.videoSources,
-            mediaId: entry.media.id,
-            episodeNumber: params.episodeNumber,
-            media: entry.media,
-            episode: params.episode,
-            entryListData: entry.listData ?? undefined,
-            episodes: entry.episodes ?? undefined,
-        })
-
-        log.info("Online stream source selected", {
-            ...sourceLogData(source),
-            server: params.videoSource.server,
-            quality: params.videoSource.quality,
-            type: params.videoSource.type,
-        })
-
-        tryOpenExternalPlayer(source.url, source).then(opened => {
-            if (opened) return
-            startOnlinePlayback(source)
-        })
-    }
-
     return {
         playFileSource,
         playLocalFileEpisode,
         playServerLocalFileEpisode,
-        playOnlineStreamEpisode,
     }
 }

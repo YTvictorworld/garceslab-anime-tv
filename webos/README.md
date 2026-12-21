@@ -117,8 +117,8 @@ before the library lists:
 - **Continue watching plays.** OK on a card in the *Continue watching* row, or on a
   continue slide's *Play*/*Resume* button, starts that episode without leaving the
   start screen. For a torrent or debrid stream the card (and the slide's button) shows
-  the server's steps as they come ("Selecting best torrent...", "Awaiting stream: 100%",
-  "Loading metadata...") with *Back to cancel*, and the player opens when the stream is
+  the steps as they come, in generic words ("Searching for a release…", "Downloading… 45%",
+  "Preparing…", see [docs/features/streaming.md](../docs/features/streaming.md)) with *Back to cancel*, and the player opens when the stream is
   ready; Back from the player comes back here. The start is the show page's own: the
   same press as in its episode list, so auto-select, a stream
   the player left running, the TV's audio checks and resume positions all apply. While
@@ -130,12 +130,14 @@ before the library lists:
   one left (a stuck "preparing", an old status message), so it can't block the new
   start or show on its card; OK on it then opens the
   show to pick the episode or release by hand. With auto-select off, the show opens
-  on its release list. Library files and online streams still open the show and start
+  on its release list. Library files still open the show and start
   there. To open the show without playing, use the slide's *View details* button or
   its card in the *Currently watching* row.
 - **Progress bars on continue cards** (and the slide's *Resume* button and "Nm left")
-  follow the same rule as resuming: the server's watch history has a position for that
-  episode from 10 seconds in up to 90 % (phones and Android TV keep 2 % to 90 %). Before
+  follow the same rule as resuming: the episode's own saved position (the server's watch
+  history when the server is older, see [episode resume](../docs/features/episode-resume.md)),
+  from 10 seconds in up to 90 % (phones and Android TV keep 2 % to 90 %); a watched episode
+  (completed, or 90 % or more) has no bar and starts over. Before
   10 seconds the episode starts over and the card shows no bar. Resuming lands on the keyframe at or
   before the saved position: the TV's player can only start decoding there, so with
   these streams it can be a few seconds early, and a position under ~4 s restarts at 0:00.
@@ -230,7 +232,7 @@ the app asks **"Who's watching?"** on every cold launch, after the server connec
   drawer save to the profile's local list as before.
 - A stock Seanime server doesn't advertise profiles, and nothing changes.
 - **Player preferences follow the profile** (`GET/PATCH /api/v1/profiles/me/player-prefs`,
-  section `tv`; `src/lib/player/player-prefs-sync.ts`). Entering a profile replaces this TV's
+  section `tv`; `src/features/player/domain/player-prefs-sync.ts`). Entering a profile replaces this TV's
   audio and subtitle languages, ignored subtitle labels, subtitles on/off and size, ASS
   rendering, autoplay, auto next episode, auto skip and its length, seek steps and speed with
   the profile's saved ones. A profile without saved values takes this TV's as its first copy.
@@ -270,7 +272,7 @@ the suggestions fall back to the first AniList results.
 
 ## Episode tags
 
-On a show's page (library, Torrents and online stream lists), episode cards can carry a small
+On a show's page (library and Torrents lists), episode cards can carry a small
 pill in the top-right corner of the art: **CANON** (muted lilac outline), **FILLER** (orange),
 **RECAP** (grey) or **MIX** (no source reports it yet). They come from MyAnimeList data through
 the Garceslab Anime server (`GET /api/v1/anime/episode-tags/{id}`) and appear only for a show
@@ -298,7 +300,7 @@ next is the usual next episode.
 ## Playback
 
 **Episode cards start in place.** On a show's *Torrents* tab, OK on an episode shows the
-server's steps on that card at once ("Selecting best torrent...", "Loading...") with *Back
+steps on that card at once ("Searching for a release…", "Preparing…") with *Back
 to cancel*. While it starts, OK on another episode only says "Episode N is already starting.
 Press Back to cancel it first."; a failure turns the card red with the reason (OK tries
 again). It is the same start as Continue watching's, with the page's own stream mode and
@@ -309,7 +311,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
 
 - **Containers and codecs:** whatever the TV's media pipeline decodes. That is usually
   MKV and MP4 with H.264 (8-bit, up to High profile), HEVC Main/Main10, VP9 and AV1
-  video, and AAC/AC-3/E-AC-3 audio. HLS (online streams) plays natively.
+  video, and AAC/AC-3/E-AC-3 audio. HLS plays natively.
 - **Direct play or transcoding (library files).** Before playing a library file, Tenji asks
   the server for its codecs and checks them against what the TV decodes:
   - It plays the file as it is (*direct play*) unless it knows the TV can't. Files it
@@ -332,7 +334,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     transcode's renditions taller than 1080p are left out, so it never switches to one.
   - Audio the browser says it can't play (e.g. DTS, TrueHD, sometimes Opus or FLAC) only
     gives a warning: the TV's file player often plays what its MSE check refuses.
-  - Torrent, debrid and online streams play as they are; the server can't transcode
+  - Torrent and debrid streams play as they are (so did online streams, now parked); the server can't transcode
     them (Seanime 3.10's direct stream serves the file's bytes, and its transcoder only
     takes a file on the server's disk). When the TV can't play a torrent or debrid stream,
     the error names what it couldn't take (10-bit H.264 is read from the video track's
@@ -423,13 +425,22 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   too; see [docs/features/episode-tags.md](../docs/features/episode-tags.md#chapter-names). The early-skip prompts
   ("Play next episode?", "Choose next episode source?" and the previous-episode ones) use the
   same corner card without a countdown.
+- **Skip intro, Netflix-style.** When the opening starts, a single *Skip intro* button appears
+  over the video in the bottom-right corner (no card, no controls bar) with the focus, so one OK
+  press skips it, without pausing. It stays for the whole opening and fades out when it ends
+  or once used; the ending gets *Skip outro*, but Up next wins. Left/right still seek,
+  up/down show the controls (the skip pill stays in their row), and Back shows the controls
+  and puts the button away for that opening. Nothing shows with *Auto skip OP / ED* on. It sits
+  above the subtitle area (two lines at the chosen size, at least the bottom 22 %), so
+  subtitles are never covered or moved. See
+  [docs/features/episode-tags.md](../docs/features/episode-tags.md#skip-intro-and-skip-outro).
 - **Next episode stays in the player.** For an auto-selected or previous-batch torrent or
   debrid stream, the next episode (the button, the countdown, CH+/CH−, or the episodes
   panel) starts from the player: it stops the current video, shows its loading screen with
   what the server is doing (searching, the chosen release, debrid status), and plays the
   new stream when it is ready. The old stream ends as the new one starts. Back on that
   screen cancels the start and returns to the show page. It goes to the show page instead
-  when the picker is needed (a hand-picked release), for online streams, and after a failed start (with a toast).
+  when the picker is needed (a hand-picked release) and after a failed start (with a toast).
 - **Debrid streams keep running** after you leave the player, in case Back was
   pressed by accident. The server goes on downloading the episode's file (it marks the whole
   file for download) and Tenji keeps the subtitle lines it sends meanwhile. Playing that
@@ -439,8 +450,8 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   request checks that the server still serves that stream; if it doesn't (it restarted,
   another device started a stream, the torrent was stopped elsewhere), the episode starts
   afresh as usual.
-  - The kept stream ends when another episode or video starts (torrent, debrid, library file
-    or online stream), with *Stop* on that card, when the episode played to the end or the
+  - The kept stream ends when another episode or video starts (torrent, debrid or library
+    file), with *Stop* on that card, when the episode played to the end or the
     player failed, after 30 minutes nobody watched it, when the app is hidden (Home, another
     app, standby: a suspended TV runs no timers) and when it closes (sent as the page
     unloads, so not guaranteed). Stopping the stream on the server ends it too, and so does
@@ -510,8 +521,12 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     episode started, unless a track was picked by hand. See
     [docs/features/subtitles.md](../docs/features/subtitles.md). Choosing *Off* in the
     player keeps subtitles off for later episodes until a track is chosen again.
-- **Not available:** downloads and offline mode (as on the other TV builds), external
+- **Not available:** downloads (parked in the whole app, [src/parked/downloads](../src/parked/downloads/README.md))
+  and offline mode (as on the other TV builds), external
   players, picture-in-picture, audio delay.
+- **Online streaming is parked** (the anime page has no Online tab and Continue watching
+  never opens one, [src/parked/onlinestream](../src/parked/onlinestream/README.md)). The player
+  can still play an online source:
 - **Online streams** go through the Seanime server's proxy (`/api/v1/proxy`, the one the
   Seanime web player uses), video and subtitle files alike. A packaged webOS app can't
   send the `Referer` many hosts require, and most hosts don't answer its CORS requests;
@@ -553,6 +568,21 @@ the WebSocket from Node, which sends no Origin, and relays it to the app over th
   app uses the page's own WebSocket for the rest of the session. With no server password
   that is refused, and Settings and the stream error ask for a password, as they did before
   the service existed.
+
+**When the connection comes back** (#121): events the server sent while the socket was down are
+lost, so on a reconnect (not the first connection) the app reads again the server status,
+the library and *Continue watching*, the watch history and each episode's saved position, the
+open anime page and its episodes, and the home's upcoming and missing episodes
+(`src/api/components/use-resync-on-reconnect.ts`, rules in `src/lib/reconnect-resync.ts`, tested
+in `tests/reconnect-resync.test.ts`). At most once every **15 seconds**, so a connection that
+keeps dropping and coming back doesn't refresh everything again and again. A reconnect held back
+by those 15 seconds isn't lost: one more re-sync runs when they end (if the connection is up
+then), so a second outage soon after the first still gets what it missed; and not when the
+app reopens the socket itself because the server gave it a new client id (right after the first
+load), unless that reconnect took longer than 3 seconds. Torrent searches and file lists are not
+refetched.
+A stream start that was in flight can't be asked for its state (the server has no route for it),
+so it keeps waiting until the stream comes or the server's stall limit ends it.
 
 Settings › *Live updates* says "Connected through the app's relay service" when the socket
 goes through it. In the debug logs every WebSocket attempt shows `via: "relay"` or
@@ -610,7 +640,7 @@ transcoding.
 - **Card images.** Covers in rows (and episode and character cards) load only when the
   card is within half a screen of view, in any direction, and are dropped once it is a
   full screen away; coming back reloads them from the browser's cache
-  (`src/lib/webos/viewport-tracker.ts`, `tv-lazy-image.tsx`). On Discover that keeps
+  (`src/lib/webos/viewport-tracker.ts`, `src/shared/ui/tv-lazy-image.tsx`). On Discover that keeps
   50-95 covers in the page instead of 130-140, and in desktop Edge slowed to TV speed a
   held Right arrow no longer drops frames. Android TV and tvOS load images as before.
 
@@ -644,7 +674,7 @@ The arrow keys, OK and Back work as on Android TV. LG remotes also have these ke
 | --- | --- | --- |
 | Red | Audio & subtitles (press again to close) | |
 | Green | Episodes | |
-| Yellow | Skip the intro or outro when the button is offered, otherwise show the controls | |
+| Yellow | Skip the intro or outro when the button is offered (as OK on the floating *Skip intro* button), otherwise show the controls | |
 | Blue | Settings | |
 | Info | Show or hide playback stats | |
 | Stop | Leave the player and end the stream (Back keeps it running; see Playback) | |
@@ -749,7 +779,7 @@ Debrid (TorBox) streams play **directly**: the server only resolves the link and
 TV's `<video>` plays it, with the MKV's own subtitles read on the TV. This is what lets
 **up to three TVs watch at the same time** (the server keeps one *viewing slot* per
 device; see `docs/features/phase2-direct-play.md` in the server repository, and [docs/features/direct-play.md](../docs/features/direct-play.md)). Library
-files and online streams play as before; the server's own torrent streaming is parked
+files play as before; online streaming ([parked](../src/parked/onlinestream/README.md)) and the server's own torrent streaming are parked
 ([docs/features/streaming.md](../docs/features/streaming.md)). Build with `EXPO_PUBLIC_DIRECT_PLAY=0`
 to send every debrid stream through the server instead.
 
@@ -776,7 +806,7 @@ build.
   Playback stats show how long each step of the start took (see *How fast a stream starts* in
   [docs/features/direct-play.md](../docs/features/direct-play.md)).
 - **Subtitles:** read on the TV from the MKV with HTTP Range requests
-  (`src/lib/player/mkv/`): the header (Tracks, Cues) first, then only the subtitle blocks.
+  (`src/features/direct-play/domain/mkv/`): the header (Tracks, Cues) first, then only the subtitle blocks.
   TorBox's CDN answers **429** to a client that sends many requests while its `<video>`
   streams from it, so the reads are few and large: the blocks the Cues point at are
   merged into one read when less than 2 MiB lies between them (at most 6 MiB a read), one

@@ -2,25 +2,13 @@ import {
     DeleteAnilistListEntry_Variables,
     EditAnilistListEntry_Variables,
     UpdateAnimeEntryProgress_Variables,
-    UpdateMangaProgress_Variables,
 } from "@/api/generated/endpoint.types"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { Anime_Entry, Manga_Entry } from "@/api/generated/types"
 import { useServerUrl } from "@/atoms/server.atoms"
 import { getConnectionSnapshot, subscribeToConnectionState } from "@/lib/connection-state"
 import { syncManualOfflineConnectionState } from "@/lib/connection-state"
 import { manualOfflineModeAtom } from "@/lib/offline/manual-offline-mode"
 import { enqueueMutation, getPendingMutationCount, type PendingMutationConflictGuard } from "@/lib/offline/mutation-queue"
-import {
-    getAllOfflineEntries,
-    getOfflineEntry,
-    isEntrySavedOffline,
-    type OfflineEntryType,
-    refreshOfflineEntry,
-    removeOfflineEntry,
-    type SavedOfflineEntry,
-    saveEntryOffline,
-} from "@/lib/offline/offline-entry-store"
 import { toast } from "@/lib/utils/toast"
 import { useAtom } from "jotai"
 import { useAtomValue } from "jotai"
@@ -72,45 +60,6 @@ function getEffectiveConnectionState({
 }
 
 ////////////////////////// Hooks
-
-/**
- * Check if a specific entry is saved for offline.
- * Reactively updates when entries are added/removed.
- */
-export function useIsEntrySavedOffline(type: OfflineEntryType, anilistId: number | undefined): boolean {
-    const rev = useSyncExternalStore(subscribeToChanges, getRevision)
-    return useMemo(() => {
-        // rev is used to trigger recalculation
-        void rev
-        if (!anilistId) return false
-        return isEntrySavedOffline(type, anilistId)
-    }, [type, anilistId, rev])
-}
-
-/**
- * Get all offline entries of a given type.
- * Reactively updates when entries are added/removed.
- */
-export function useOfflineEntries(type: OfflineEntryType): SavedOfflineEntry[] {
-    const rev = useSyncExternalStore(subscribeToChanges, getRevision)
-    return useMemo(() => {
-        void rev
-        return getAllOfflineEntries(type)
-    }, [type, rev])
-}
-
-/**
- * Get a single offline entry by ID.
- * Reactively updates when entries change.
- */
-export function useOfflineEntry(type: OfflineEntryType, anilistId: number | undefined): SavedOfflineEntry | undefined {
-    const rev = useSyncExternalStore(subscribeToChanges, getRevision)
-    return useMemo(() => {
-        void rev
-        if (!anilistId) return undefined
-        return getOfflineEntry(type, anilistId)
-    }, [type, anilistId, rev])
-}
 
 /**
  * Get the number of pending offline mutations.
@@ -172,87 +121,6 @@ export function useManualOfflineMode() {
 }
 
 /**
- * Save an anime entry for offline viewing.
- * Also refreshes the offline snapshot if the entry was already saved.
- */
-export function useSaveAnimeEntryOffline() {
-    return useCallback((entry: Anime_Entry) => {
-        const title =
-            entry.media?.title?.english ||
-            entry.media?.title?.romaji ||
-            entry.media?.title?.userPreferred ||
-            `Anime #${entry.mediaId}`
-
-        saveEntryOffline({
-            anilistId: entry.mediaId,
-            type: "anime",
-            title,
-            coverImageUrl: entry.media?.coverImage?.large ?? entry.media?.coverImage?.large,
-            payload: JSON.stringify(entry),
-            savedAt: Date.now(),
-        })
-        notifyChange()
-        toast.success(`"${title}" saved for offline`)
-    }, [])
-}
-
-/**
- * Save a manga entry for offline viewing.
- */
-export function useSaveMangaEntryOffline() {
-    return useCallback((entry: Manga_Entry) => {
-        const title =
-            entry.media?.title?.english ||
-            entry.media?.title?.romaji ||
-            entry.media?.title?.userPreferred ||
-            `Manga #${entry.mediaId}`
-
-        saveEntryOffline({
-            anilistId: entry.mediaId,
-            type: "manga",
-            title,
-            coverImageUrl: entry.media?.coverImage?.large ?? entry.media?.coverImage?.large,
-            payload: JSON.stringify(entry),
-            savedAt: Date.now(),
-        })
-        notifyChange()
-        toast.success(`"${title}" saved for offline`)
-    }, [])
-}
-
-/**
- * Remove an entry from offline storage.
- */
-export function useRemoveOfflineEntry() {
-    return useCallback((type: OfflineEntryType, anilistId: number) => {
-        removeOfflineEntry(type, anilistId)
-        notifyChange()
-        toast.info("Removed from offline")
-    }, [])
-}
-
-/**
- * Toggle an anime entry's offline saved state.
- */
-export function useToggleAnimeOffline(entry: Anime_Entry | undefined) {
-    const save = useSaveAnimeEntryOffline()
-    const remove = useRemoveOfflineEntry()
-    const isSaved = useIsEntrySavedOffline("anime", entry?.mediaId)
-
-    return useMemo(() => ({
-        isSaved,
-        toggle: () => {
-            if (!entry) return
-            if (isSaved) {
-                remove("anime", entry.mediaId)
-            } else {
-                save(entry)
-            }
-        },
-    }), [entry, isSaved, save, remove])
-}
-
-/**
  * Queue an offline-aware progress update.
  * If connected, this returns false and the caller should use the normal mutation.
  * If disconnected, this queues the mutation and returns true.
@@ -272,32 +140,6 @@ export function useOfflineProgressUpdate() {
             )
             notifyChange()
             toast.info("Progress update queued for sync")
-            return true
-        },
-        [isConnected],
-    )
-}
-
-/**
- * Queue an offline-aware manga progress update.
- * If connected, this returns false and the caller should use the normal mutation.
- * If disconnected, this queues the mutation and returns true.
- */
-export function useOfflineMangaProgressUpdate() {
-    const isConnected = useIsServerConnected()
-
-    return useCallback(
-        (variables: UpdateMangaProgress_Variables, conflictGuard?: PendingMutationConflictGuard): boolean => {
-            if (isConnected) return false
-
-            enqueueMutation(
-                API_ENDPOINTS.MANGA.UpdateMangaProgress.endpoint,
-                API_ENDPOINTS.MANGA.UpdateMangaProgress.methods[0],
-                variables,
-                conflictGuard,
-            )
-            notifyChange()
-            toast.info("Manga progress queued for sync")
             return true
         },
         [isConnected],
@@ -356,25 +198,3 @@ export function useOfflineListEntryDelete() {
     )
 }
 
-/**
- * Refresh an offline entry's cached payload with fresh server data.
- * Call this after a successful fetch to keep the offline copy current.
- */
-export function useRefreshOfflineEntryPayload() {
-    return useCallback((type: OfflineEntryType, anilistId: number, freshEntry: Anime_Entry | Manga_Entry) => {
-        if (!isEntrySavedOffline(type, anilistId)) return
-
-        const title =
-            freshEntry.media?.title?.english ||
-            freshEntry.media?.title?.romaji ||
-            freshEntry.media?.title?.userPreferred
-
-        refreshOfflineEntry(
-            type,
-            anilistId,
-            JSON.stringify(freshEntry),
-            title ?? undefined,
-            freshEntry.media?.coverImage?.large ?? freshEntry.media?.coverImage?.large ?? undefined,
-        )
-    }, [])
-}

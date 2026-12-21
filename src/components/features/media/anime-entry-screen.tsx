@@ -1,7 +1,6 @@
 import { Anime_Episode } from "@/api/generated/types"
 import { animeEntryPlaybackIntentAtom } from "@/atoms/anime-entry.atoms"
 import { useServerStatus } from "@/atoms/server.atoms"
-import { AnimeEntryDownloadedView } from "@/components/features/media/anime-entry-downloaded-view"
 import { AnimeEntryInfoView } from "@/components/features/media/anime-entry-info-view"
 import { AnimeEntryLibraryView } from "@/components/features/media/anime-entry-library-view"
 import { useAnimeEntryScreen } from "@/components/features/media/anime-entry-screen-context"
@@ -10,13 +9,11 @@ import { AnimeEntryView, AnimeEntryViewSwitcher } from "@/components/features/me
 import { defaultEntryView, tvEntryView } from "@/components/features/media/anime-entry-view-utils"
 import { MediaEntryHeaderBackground } from "@/components/features/media/media-entry-header"
 import { MediaEntryScrollShell } from "@/components/features/media/media-entry-scroll-shell"
-import { AnimeEntryOnlinestreamSection } from "@/components/features/onlinestream/anime-entry-onlinestream-section"
-import { AnimeEntryTorrentStreamSection } from "@/components/features/torrentstream/anime-entry-torrent-stream-section"
+import { AnimeEntryTorrentStreamSection } from "@/features/anime-entry"
 import { CenteredSpinner } from "@/components/shared/centered-spinner"
 import { OfflineBanner } from "@/components/shared/offline-banner"
 import { Styles } from "@/components/shared/styles"
 import { useDevScreenProfiler } from "@/hooks/use-dev-screen-profiler"
-import { useCompletedEpisodesForMedia } from "@/lib/downloads"
 import { useIsServerConnected, useServerConnectionState, useServerLocalAnimeEntry, useServerLocalIdentity } from "@/lib/offline"
 import { usePlaybackCoordinator } from "@/lib/player"
 import { useIsFocused } from "expo-router"
@@ -26,7 +23,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Platform, RefreshControl, View } from "react-native"
 import { runAfterInteractions } from "@/lib/run-after-interactions"
 import Animated, { FadeIn, useSharedValue } from "react-native-reanimated"
-import { TVAnimeEntryScreen } from "@/components/tv/tv-anime-entry-screen"
+import { TVAnimeEntryScreen } from "@/features/anime-entry"
 
 type AnimeEntryScreenProps = {
     initialView?: AnimeEntryView
@@ -49,35 +46,27 @@ export function AnimeEntryScreen({ initialView }: AnimeEntryScreenProps) {
     const viewKeyRef = React.useRef<string | null>(null)
     const libraryScrollY = useSharedValue(0)
     const torrentstreamScrollY = useSharedValue(0)
-    const onlinestreamScrollY = useSharedValue(0)
     const infoScrollY = useSharedValue(0)
-    const downloadedScrollY = useSharedValue(0)
     const serverLocalScrollY = useSharedValue(0)
     const [mountedViews, setMountedViews] = React.useState<Record<AnimeEntryView, boolean>>({
         library: startView === "library",
         torrentstream: startView === "torrentstream",
-        onlinestream: startView === "onlinestream",
         info: startView === "info",
-        downloaded: startView === "downloaded",
         "server-local": startView === "server-local",
     })
     const activeScrollY = useMemo(() => {
         switch (currentView) {
             case "torrentstream":
                 return torrentstreamScrollY
-            case "onlinestream":
-                return onlinestreamScrollY
             case "info":
                 return infoScrollY
-            case "downloaded":
-                return downloadedScrollY
             case "server-local":
                 return serverLocalScrollY
             case "library":
             default:
                 return libraryScrollY
         }
-    }, [currentView, downloadedScrollY, infoScrollY, libraryScrollY, onlinestreamScrollY, serverLocalScrollY, torrentstreamScrollY])
+    }, [currentView, infoScrollY, libraryScrollY, serverLocalScrollY, torrentstreamScrollY])
 
     const { mainEpisodes, specialEpisodes, ncEpisodes, unwatchedMainEpisodes, progress } = useMemo(() => {
         if (!entry?.episodes) {
@@ -106,7 +95,6 @@ export function AnimeEntryScreen({ initialView }: AnimeEntryScreenProps) {
 
     const hasLibraryData = !!entry.libraryData
     const serverLocalEntry = useServerLocalAnimeEntry(entry.mediaId)
-    const completedDownloads = useCompletedEpisodesForMedia(entry.mediaId)
 
     const { playLocalFileEpisode, playServerLocalFileEpisode } = usePlaybackCoordinator(entry)
     const serverLocalEpisodeGroups = useMemo(() => {
@@ -151,9 +139,7 @@ export function AnimeEntryScreen({ initialView }: AnimeEntryScreenProps) {
         setMountedViews({
             library: currentView === "library",
             torrentstream: currentView === "torrentstream",
-            onlinestream: currentView === "onlinestream",
             info: currentView === "info",
-            downloaded: currentView === "downloaded",
             "server-local": currentView === "server-local",
         })
     }, [currentView, isFocused])
@@ -209,18 +195,18 @@ export function AnimeEntryScreen({ initialView }: AnimeEntryScreenProps) {
         startView,
     ])
 
-    // Mobile prefers device downloads offline. TV can only use the server-local catalog.
+    // Offline: the server-local catalog (device downloads are parked, src/parked/downloads).
     useEffect(() => {
         if (!isOffline) return
-        if (currentView !== "library" && currentView !== "torrentstream" && currentView !== "onlinestream") return
+        if (currentView !== "library" && currentView !== "torrentstream") return
 
         if (Platform.isTV) {
             setCurrentView(serverLocalEntry ? "server-local" : "library")
             return
         }
 
-        setCurrentView(completedDownloads.length > 0 ? "downloaded" : serverLocalEntry ? "server-local" : "downloaded")
-    }, [completedDownloads.length, currentView, isOffline, serverLocalEntry])
+        setCurrentView(serverLocalEntry ? "server-local" : "info")
+    }, [currentView, isOffline, serverLocalEntry])
 
     useEffect(() => {
         if (currentView !== "server-local" || serverLocalIdentity) return
@@ -230,20 +216,17 @@ export function AnimeEntryScreen({ initialView }: AnimeEntryScreenProps) {
             return
         }
 
-        setCurrentView(completedDownloads.length > 0 ? "downloaded" : isConnected ? "library" : "downloaded")
-    }, [completedDownloads.length, currentView, isConnected, serverLocalIdentity])
+        setCurrentView(isConnected ? "library" : "info")
+    }, [currentView, isConnected, serverLocalIdentity])
 
     // hide tabs
     const hiddenViews = useMemo(() => {
         const hidden = new Set<AnimeEntryView>()
-        if (!serverStatus?.settings?.library?.enableOnlinestream) {
-            hidden.add("onlinestream")
-        }
         if (!serverLocalIdentity || isConnected) {
             hidden.add("server-local")
         }
         return hidden
-    }, [isConnected, serverLocalIdentity, serverStatus?.settings?.library?.enableOnlinestream])
+    }, [isConnected, serverLocalIdentity])
 
     const refreshControl = isConnected ? (
         <RefreshControl
@@ -314,23 +297,6 @@ export function AnimeEntryScreen({ initialView }: AnimeEntryScreenProps) {
                     </View>
                 )}
 
-                {mountedViews.onlinestream && (
-                    <View style={{ flex: currentView === "onlinestream" ? 1 : 0, display: currentView === "onlinestream" ? "flex" : "none" }}>
-                        <MediaEntryScrollShell
-                            entry={entry}
-                            type="anime"
-                            refreshControl={refreshControl}
-                            contentContainerStyle={{ paddingBottom: 180 }}
-                            scrollY={onlinestreamScrollY}
-                            showHeaderBackground={false}
-                            onTitlePress={() => setCurrentView("info")}
-                        >
-                            <OfflineBanner />
-                            <AnimeEntryOnlinestreamSection entry={entry} />
-                        </MediaEntryScrollShell>
-                    </View>
-                )}
-
                 {mountedViews.info && (
                     <View style={{ flex: currentView === "info" ? 1 : 0, display: currentView === "info" ? "flex" : "none" }}>
                         <MediaEntryScrollShell
@@ -344,23 +310,6 @@ export function AnimeEntryScreen({ initialView }: AnimeEntryScreenProps) {
                         >
                             <OfflineBanner />
                             <AnimeEntryInfoView mediaId={entry.media.id} fallbackDescription={entry.media.description} />
-                        </MediaEntryScrollShell>
-                    </View>
-                )}
-
-                {mountedViews.downloaded && (
-                    <View style={{ flex: currentView === "downloaded" ? 1 : 0, display: currentView === "downloaded" ? "flex" : "none" }}>
-                        <MediaEntryScrollShell
-                            entry={entry}
-                            type="anime"
-                            refreshControl={refreshControl}
-                            contentContainerStyle={{ paddingBottom: 180 }}
-                            scrollY={downloadedScrollY}
-                            showHeaderBackground={false}
-                            onTitlePress={() => setCurrentView("info")}
-                        >
-                            <OfflineBanner />
-                            <AnimeEntryDownloadedView entry={entry} />
                         </MediaEntryScrollShell>
                     </View>
                 )}

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import type { Torrentstream_TorrentStatus } from "../src/api/generated/types.ts"
-import { describeTorrentStatus } from "../src/lib/player/stream-telemetry.ts"
+import { describeTorrentStatus } from "../src/features/player/domain/stream-telemetry.ts"
 
 const status = (patch: Partial<Torrentstream_TorrentStatus> = {}): Torrentstream_TorrentStatus => ({
     uploadProgress: 0,

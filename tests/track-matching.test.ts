@@ -2,8 +2,8 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
 import { streamedSubtitleTracks } from "../src/lib/player/direct-stream-format.ts"
-import { readMkvIndex, type RangeReader } from "../src/lib/player/mkv/mkv-demux.ts"
-import { chooseSubtitleTrack, createSubtitleAutoSelect, findFallbackTrack, findPreferredTrack, normalizeLanguage, trackLanguages } from "../src/lib/player/track-matching.ts"
+import { readMkvIndex, type RangeReader } from "../src/features/direct-play/domain/mkv/mkv-demux.ts"
+import { chooseSubtitleTrack, createSubtitleAutoSelect, findFallbackTrack, findPreferredTrack, normalizeLanguage, trackLanguages } from "../src/features/player/domain/track-matching.ts"
 
 /*
  * Issue #11: Spanish subtitles must be selected at start when the release has

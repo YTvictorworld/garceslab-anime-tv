@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import type { Continuity_WatchHistory } from "../src/api/generated/types.ts"
-import { getWatchHistoryResumePercent, getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "../src/lib/player/resume-position.ts"
+import { getWatchHistoryResumePercent, getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "../src/features/player/domain/resume-position.ts"
 
 const history = (episodeNumber: number, currentTime: number, duration = 1440): Continuity_WatchHistory => ({
     154587: { kind: "mediastream", filepath: "/a.mkv", mediaId: 154587, episodeNumber, currentTime, duration },

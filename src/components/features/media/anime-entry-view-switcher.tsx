@@ -6,7 +6,7 @@ import { Platform, Pressable, Text, useWindowDimensions, View } from "react-nati
 import Animated, { interpolate, useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated"
 import { useSafeAreaInsets } from "react-native-safe-area-context"
 
-export type AnimeEntryView = "library" | "torrentstream" | "onlinestream" | "info" | "downloaded" | "server-local"
+export type AnimeEntryView = "library" | "torrentstream" | "info" | "server-local"
 
 type AnimeEntryViewSwitcherProps = {
     currentView: AnimeEntryView
@@ -22,12 +22,10 @@ const VIEW_ITEMS: Array<{ label: string, icon: React.ComponentProps<typeof Ionic
     { label: "Library", icon: "library-outline", view: "library" },
     { label: "On Server", icon: "library-outline", view: "server-local" },
     { label: "Stream", icon: "play-circle-outline", view: "torrentstream" },
-    { label: "Online", icon: "globe-outline", view: "onlinestream" },
     { label: "Info", icon: "information-circle-outline", view: "info" },
-    { label: "Downloads", icon: "download-outline", view: "downloaded" },
 ]
 
-const OFFLINE_DISABLED_VIEWS: Set<AnimeEntryView> = new Set(["library", "torrentstream", "onlinestream"])
+const OFFLINE_DISABLED_VIEWS: Set<AnimeEntryView> = new Set(["library", "torrentstream"])
 
 export function AnimeEntryViewSwitcher({ currentView, onViewChange, isOffline, hiddenViews }: AnimeEntryViewSwitcherProps) {
     const insets = useSafeAreaInsets()

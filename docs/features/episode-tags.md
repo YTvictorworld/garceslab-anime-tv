@@ -1,5 +1,5 @@
 # Episode tags, Skip filler and Up next
-<!-- summary: CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card (when it comes up, airing shows, the "airs ..." note), chapter names for Skip intro / ending -->
+<!-- summary: CANON / FILLER / RECAP / MIX pills, Skip filler and recaps, the Up next card (when it comes up, airing shows, the "airs ..." note), chapter names and the floating Skip intro / Skip outro button -->
 
 ## Tags
 
@@ -35,7 +35,11 @@ recaps* skips, and a **Next episode** button that fills up over 15 seconds and t
 *Watch credits* (or Back) hides it until the episode ends, when it comes back with a 10-second
 countdown; *Cancel* stops it for this episode.
 
-**When it comes up** (`src/lib/player/up-next.ts`), never in the first half of the episode or
+The countdown runs on its own timer (`src/features/player/domain/up-next-countdown.ts`), so the player
+re-rendering while the video plays can't hold it: before (#94) it stayed at "15 seconds" through
+the credits and the next episode never started by itself.
+
+**When it comes up** (`src/features/player/domain/up-next.ts`), never in the first half of the episode or
 during its opening:
 
 1. When the **ending** starts: the ED from the file's chapters or AniSkip, if it starts in the
@@ -72,7 +76,7 @@ filler or not. A finished show that ends on filler still offers its next episode
 ### Chapter names
 
 The Skip intro / Skip ending buttons and the card read the file's chapters through
-`src/lib/player/chapter-types.ts`, a small table of whole-word patterns on the name in lower
+`src/features/player/domain/chapter-types.ts`, a small table of whole-word patterns on the name in lower
 case, without accents or punctuation:
 
 | Kind | Names (examples) |
@@ -84,7 +88,7 @@ case, without accents or punctuation:
 | Content (never skipped) | names starting with Part A/B, Avant, Cold Open, Recap, Previously on, Prologue, Epilogue; アバン |
 
 Chapters come first and AniSkip fills in what they lack. The chapters of a debrid link played
-directly are read from the MKV on the TV (`src/lib/player/mkv/`) and reach the skip buttons the
+directly are read from the MKV on the TV (`src/features/direct-play/domain/mkv/`) and reach the skip buttons the
 same way as the server's. The player logs (debug) which source gave the opening and the ending,
 or why AniSkip wasn't asked (no MAL id or episode number).
 
@@ -92,6 +96,42 @@ or why AniSkip wasn't asked (no MAL id or episode number).
 
 For auto-selected torrent and debrid streams the next episode starts **inside the player**, with
 its own loading screen; the old stream ends as the new one starts.
+
+## Skip intro and Skip outro
+
+On the TV, when the opening starts, a single **Skip intro** button appears on its own over the
+video, in the bottom-right corner: no card and no controls bar. It has the focus at once, so
+**one OK press** skips the opening (and never also pauses). It stays for the **whole opening**
+and fades out when the opening ends or once it is used. The ending gets the same **Skip outro**
+button, but when the Up next card shows, the card wins. With *Auto skip OP / ED* on, nothing is
+shown and the opening and ending are skipped as before. The times come from the chapters first,
+then AniSkip (above).
+
+| Before | After |
+|---|---|
+| <img src="../images/tv-skip-intro-before.webp" alt="Before: nothing over the video during the opening" width="400"/> | <img src="../images/tv-skip-intro.webp" alt="After: the Skip intro button in the bottom-right corner" width="400"/> |
+
+While it shows, the other keys keep their job: **Left / Right** seek (and bring up the controls
+on the seek bar), **Up / Down** show the controls, and the colour, media and number keys work as
+usual. When the controls are open the floating button hides and the skip pill is in the
+controls row, as before; when they hide again during the opening, the button comes back with
+the focus. **Back** on it shows the controls and puts the button away for this opening (the
+pill stays in the row), so the next Backs hide the controls and leave as usual. It never shows
+over a panel (audio and subtitles, episodes, settings), the "Mark as watched?" card, the
+early-skip prompts or a dialog (such as "Direct play failed"), so it never takes their focus; when it goes, the focus returns
+to where it was (the hidden controls, the controls, or the panel that opened). Skipped or put
+away, it doesn't come back for that opening unless you seek out of it and back in.
+
+**Subtitles are never covered or moved:** the button sits above the subtitle area, higher than
+two lines of bottom subtitles at the chosen size and never lower than the bottom 22 % of the
+screen (where ASS dialogue drawn by libass sits, whatever the size setting). Moving the
+subtitles up instead would need each renderer (text lines, the libass canvas, PGS images) to
+shift and redraw while the button shows, and would push top-positioned signs too; leaving them
+alone is simpler and can't break them.
+
+With the Magic Remote pointer, moving it shows the controls, so the pill in the row is the one
+to click. On the phone, the small skip button keeps its first 15 seconds of the opening or ending,
+as before: it sits low over the video and the subtitles and can't be put away.
 
 ## Code and tests
 
@@ -120,13 +160,16 @@ its root, `@/features/episode-tags`:
 - `src/composition/providers/episode-tags-provider.tsx`: puts the server implementation in the
   feature's context, for the server the app is connected to; mounted in `app/_layout.tsx`.
 
-Up next and the chapter names belong to the player: `src/components/tv/tv-up-next-card.tsx` (the card and the
-airing note), `src/lib/player/up-next.ts`, `src/lib/player/next-episode-availability.ts`,
-`src/lib/player/chapter-types.ts`; the *Skip filler and recaps* setting is in
-`src/components/tv/tv-player-panel.tsx` and `src/lib/player/player-preferences.ts`.
+Up next and the chapter names belong to the player: `src/features/player/presentation/tv-up-next-card.tsx` (the card and the
+airing note), `src/features/player/domain/up-next.ts`, `src/lib/player/next-episode-availability.ts`,
+`src/features/player/domain/chapter-types.ts`, `src/features/player/domain/up-next-countdown.ts` (the countdown's timer). The floating
+skip button is `src/features/player/presentation/tv-skip-button.tsx`, with its rules in
+`src/features/player/domain/skip-button.ts` (when it shows, where it sits) and the keys with the
+controls hidden in `src/features/player/domain/hidden-controls-keys.ts`; the *Skip filler and recaps* setting is in
+`src/features/player/presentation/tv-player-panel.tsx` and `src/features/player/application/player-preferences.ts`.
 
 Tests: `tests/episode-tags.test.ts`, `tests/episode-tags-data.test.ts` (the data hooks with a
 fake port in the context), `tests/next-episode-tags.test.ts`, `tests/up-next.test.ts`,
-`tests/up-next-one-piece.test.ts`, `tests/next-episode-availability.test.ts`,
-`tests/chapter-types.test.ts`. (`tests/tag-filter.test.ts` is about the search's genre tags,
+`tests/up-next-one-piece.test.ts`, `tests/up-next-countdown.test.ts`, `tests/next-episode-availability.test.ts`,
+`tests/chapter-types.test.ts`, `tests/skip-button.test.ts`, `tests/hidden-controls-keys.test.ts`. (`tests/tag-filter.test.ts` is about the search's genre tags,
 not episode tags.)

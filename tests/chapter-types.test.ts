@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { type ChapterKind, chapterSegments, classifyChapterName } from "../src/lib/player/chapter-types.ts"
+import { type ChapterKind, chapterSegments, classifyChapterName } from "../src/features/player/domain/chapter-types.ts"
 
 const CASES: [string, ChapterKind | null][] = [
     // Openings

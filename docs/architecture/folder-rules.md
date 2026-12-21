@@ -46,6 +46,7 @@ Each rule has an id, shown in the error as `layers/<id>`.
 | `contracts-imports` | `src/features/*/contracts/` | `infrastructure/`, `presentation/`, `@/api`, `@/platform`, `@/parked` |
 | `presentation-imports` | `src/features/*/presentation/` | `@/api`, `infrastructure/`, `@/parked` |
 | `infrastructure-imports` | `src/features/*/infrastructure/` | `presentation/`, `@/parked`, and `application/` other than `application/ports.ts` (the port it implements). `@/api` and its own `domain/` are fine |
+| `native-modules` | `app/`, `src/` (except `src/platform/`) | `expo-mpv-player`: the native modules of `modules/` are used through their contract in `src/platform/`, today the video player, `@/platform/player` (T-08 g) |
 | `relative-escape` | `src/features/<name>/`, `src/shared/`, `src/platform/`, `src/composition/` | a relative path (`../..`) that leaves that folder: use its `@/` path, so the rules above see it |
 
 **A review rule next to `feature-index-imports`:** a feature's `index.ts` re-exports only
@@ -55,7 +56,7 @@ So this part is checked by hand in every PR's self-review
 ([CONTRIBUTING.md](../../CONTRIBUTING.md#self-review-before-pushing)). Most screens are named
 `*-screen.tsx`, so it could be automated later once every screen follows that name.
 
-The first nine are ESLint's `no-restricted-imports`, registered once per rule so their options
+The first ten are ESLint's `no-restricted-imports`, registered once per rule so their options
 don't replace each other when a file matches several. `relative-escape` is a small rule of our
 own. All of them are in `tools/eslint-layers.mjs`; `eslint.config.mjs` only loads them.
 

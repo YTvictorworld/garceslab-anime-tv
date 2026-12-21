@@ -8,7 +8,7 @@ import {
     upNextAllowed,
     upNextCountdownSeconds,
     upNextStage,
-} from "../src/lib/player/up-next.ts"
+} from "../src/features/player/domain/up-next.ts"
 
 const duration = 1420
 

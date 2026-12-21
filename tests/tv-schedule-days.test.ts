@@ -10,7 +10,7 @@ import {
     initialScheduleFocus,
     nextDayKeys,
     scheduleFromCollection,
-} from "../src/lib/tv/schedule-days.ts"
+} from "../src/features/schedule/domain/schedule-days.ts"
 
 const item = (mediaId: number, episodeNumber: number, dateTime: string | undefined, title = `Show ${mediaId}`) =>
     ({ mediaId, episodeNumber, dateTime, title, image: `cover-${mediaId}` })

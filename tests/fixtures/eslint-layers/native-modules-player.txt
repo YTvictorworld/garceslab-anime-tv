@@ -1,0 +1,5 @@
+// path: src/features/player/presentation/player-screen.tsx
+// expect: layers/native-modules
+import { MpvPlayerView } from "expo-mpv-player"
+
+export const PlayerScreen = () => <MpvPlayerView />

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { audioTrackTitle, type BrowserAudioTrackInfo, matchAudioTracks } from "../modules/expo-mpv-player/src/web/audio-tracks.ts"
-import { chooseAudioTrack, createAudioAutoSelect, findPreferredTrack, type AudioSelectionTrack } from "../src/lib/player/track-matching.ts"
+import { chooseAudioTrack, createAudioAutoSelect, findPreferredTrack, type AudioSelectionTrack } from "../src/features/player/domain/track-matching.ts"
 import { describeTVAudioTrack, mkvAudioCodec, type TVAudioTrack } from "../src/lib/webos/tv-audio.ts"
 
 /*

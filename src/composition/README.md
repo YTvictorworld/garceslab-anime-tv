@@ -7,7 +7,7 @@ src/composition/
   providers/   plugs each feature into what is outside it: its infrastructure/ (the server
                through @/api, or third parties such as TorBox's CDN) and src/platform/
                (player, webOS remote, logger, storage). One provider per feature.
-  tabs/        the tab structure: how the tabs are mounted and frozen
+  tabs/        the tab structure: how the tabs are mounted (and, later, frozen), T-13 b
   README.md
 ```
 
@@ -41,8 +41,13 @@ What may import what (checked by ESLint, `npm run lint`):
 - Relative paths stay inside `src/composition/`.
 
 The providers are `providers/episode-tags-provider.tsx`, `providers/my-lists-provider.tsx`,
-`providers/search-provider.tsx` (which also opens the anime page from a search result) and
-`providers/tv-updates-provider.tsx` (which also says whether this build shows update UI), mounted
+`providers/search-provider.tsx` (which also opens the anime page from a search result),
+`providers/tv-updates-provider.tsx` (which also says whether this build shows update UI),
+`providers/profiles-provider.tsx` (which also connects the profile screens to the player: ending
+its kept stream loading the profile's player preferences)
+`providers/player-provider.tsx` (the player's server events and queries) and
+`providers/seasons-provider.tsx` (which also hands the seasons row the app's React Query cache,
+where the anime page's Details tab keeps its entry), mounted
 in `app/_layout.tsx` with the app's other providers. Code moves here during the refactor (#60). See the
 [architecture overview](../../docs/architecture/overview.md) and the
 [folder rules](../../docs/architecture/folder-rules.md) that ESLint checks.

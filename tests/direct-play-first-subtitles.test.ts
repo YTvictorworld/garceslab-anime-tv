@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { readMkvIndex, type RangeReader } from "../src/lib/player/mkv/mkv-demux.ts"
-import { createSubtitleExtractor } from "../src/lib/player/mkv/subtitle-extractor.ts"
-import { createDirectPlayReaders } from "../src/lib/player/direct-play-readers.ts"
+import { readMkvIndex, type RangeReader } from "../src/features/direct-play/domain/mkv/mkv-demux.ts"
+import { createSubtitleExtractor } from "../src/features/direct-play/domain/mkv/subtitle-extractor.ts"
+import { createDirectPlayReaders } from "../src/features/direct-play/domain/direct-play-readers.ts"
 import {
     attachmentsBytes,
     directPlayStartSec,

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { chapterSegments } from "../src/lib/player/chapter-types.ts"
+import { chapterSegments } from "../src/features/player/domain/chapter-types.ts"
 import { naturalNextEpisodeNumber } from "../src/lib/player/next-episode-availability.ts"
-import { upNextAllowed, upNextStage } from "../src/lib/player/up-next.ts"
+import { upNextAllowed, upNextStage } from "../src/features/player/domain/up-next.ts"
 
 /**
  * Issue #39: ONE PIECE (AniList 21, absolute numbering) episodes 1127, 1126 and 1125 over

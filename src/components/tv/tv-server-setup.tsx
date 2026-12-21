@@ -278,7 +278,7 @@ export function TVServerSetup({
                             </View>
                         )}
                         <TVButton
-                            label={submitting ? "Connecting…" : "Connect"}
+                            label={submitting ? "Connecting..." : "Connect"}
                             variant="primary"
                             size="compact"
                             icon={<Ionicons name="arrow-forward" size={tvSize(20)} color="white" />}

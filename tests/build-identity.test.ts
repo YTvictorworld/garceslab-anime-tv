@@ -41,7 +41,7 @@ test("the update prompt and Settings use the build identity", () => {
     const prompt = fs.readFileSync(new URL("../src/lib/app-release-updates.ts", import.meta.url), "utf8")
     assert.match(prompt, /appUpdateNoticeAllowed\(identity, Platform\.OS === "web"\)/)
     assert.match(prompt, /isManualOfflineModeEnabled\(\) \|\| !updateNoticeAllowed\(\)/)
-    const settings = fs.readFileSync(new URL("../src/components/tv/tv-settings-screen.tsx", import.meta.url), "utf8")
+    const settings = fs.readFileSync(new URL("../src/features/settings/presentation/tv-settings-screen.tsx", import.meta.url), "utf8")
     assert.match(settings, /formatBuildLabel\(embeddedBuildIdentity\(/)
     // Expo only inlines EXPO_PUBLIC_* read with dotted access.
     const source = fs.readFileSync(new URL("../src/lib/build-identity.ts", import.meta.url), "utf8")

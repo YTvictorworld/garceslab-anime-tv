@@ -3,7 +3,6 @@ import { useServerStatus } from "@/atoms/server.atoms"
 import { MediaEpisodeInfoSheet } from "@/components/features/media/media-episode-info-sheet"
 import { SeaImage } from "@/components/shared/sea-image"
 import { getEpisodeSpoilerState } from "@/lib/anime-spoilers"
-import { useEpisodeDownloadStatus } from "@/lib/downloads"
 import { Ionicons } from "@/lib/icons/Ionicons"
 import { cn } from "@/lib/utils"
 import React from "react"
@@ -120,7 +119,6 @@ function EpisodeListItemInner({
 }: EpisodeListItemProps) {
     const [focused, setFocused] = React.useState(false)
     const serverStatus = useServerStatus()
-    const downloadStatus = useEpisodeDownloadStatus(mediaId, episode)
     const spoiler = getEpisodeSpoilerState(serverStatus, {
         episodeNumber: episode.progressNumber || episode.episodeNumber,
         watchedProgress,
@@ -152,16 +150,6 @@ function EpisodeListItemInner({
                 <Ionicons name="checkmark" size={12} colorClassName="accent-foreground" />
                 <Text className="text-white text-xs font-medium">Completed</Text>
             </View>}
-            {downloadStatus === "completed" && (
-                <View className="absolute bottom-1.5 right-1.5 rounded-full p-0.5 bg-black/60">
-                    <Ionicons name="arrow-down-circle" size={16} color="rgba(120,200,120,0.9)" />
-                </View>
-            )}
-            {downloadStatus === "downloading" && (
-                <View className="absolute bottom-1.5 right-1.5 rounded-full p-0.5 bg-black/60">
-                    <Ionicons name="cloud-download-outline" size={16} color="rgba(164,67,207,0.9)" />
-                </View>
-            )}
             {isLoadingOverlay ? (
                 <View className="absolute inset-0 items-center justify-center bg-black/40">
                     <ActivityIndicator size="small" color="white" />

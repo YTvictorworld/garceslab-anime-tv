@@ -1,8 +1,6 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
-import { getAllDownloadedAnime } from "@/lib/downloads/download-store"
 import { QueryClient } from "@tanstack/react-query"
 import { createMMKV } from "react-native-mmkv"
-import { getAllDownloadedManga } from "./downloads"
 import { type PersistedQueries, parseScopedCacheKey, profileCacheScope, scopedCacheKey, shouldPersistQuery } from "./query-persistence-policy"
 
 /**
@@ -48,7 +46,10 @@ function storageKey(queryKey: readonly unknown[]): string {
     return CACHE_KEY_PREFIX + scopedCacheKey(cacheScope, serializeQueryKey(queryKey))
 }
 
-/** Startup restores OFFLINE_QUERY_KEYS; downloaded media's entry pages are restored by id. */
+/**
+ * Startup restores OFFLINE_QUERY_KEYS. Entry pages are still written by id (the same stored
+ * data as before), though nothing restores them since downloads are parked (src/parked/downloads).
+ */
 const PERSISTED_QUERIES: PersistedQueries = {
     keys: new Set(OFFLINE_QUERY_KEYS.map(serializeQueryKey)),
     perIdEndpoints: new Set([API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key, API_ENDPOINTS.MANGA.GetMangaEntry.key]),
@@ -110,39 +111,6 @@ export function hydrateQueryClient(
         if (data !== undefined) {
             queryClient.setQueryData(queryKey, data)
         }
-    }
-
-    // also hydrate anime entry data for any downloaded anime so
-    // the entry page works offline after a cold start
-    try {
-        const downloadedAnime = getAllDownloadedAnime()
-        const entryKey = API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.key
-        for (const anime of downloadedAnime) {
-            const qk = [entryKey, String(anime.mediaId)]
-            const data = restoreQueryData(qk)
-            if (data !== undefined) {
-                queryClient.setQueryData(qk, data)
-            }
-        }
-    }
-    catch {
-
-    }
-
-    // also hydrate manga entry data for any downloaded manga
-    try {
-        const downloadedManga = getAllDownloadedManga()
-        const entryKey = API_ENDPOINTS.MANGA.GetMangaEntry.key
-        for (const manga of downloadedManga) {
-            const qk = [entryKey, String(manga.mediaId)]
-            const data = restoreQueryData(qk)
-            if (data !== undefined) {
-                queryClient.setQueryData(qk, data)
-            }
-        }
-    }
-    catch {
-
     }
 }
 

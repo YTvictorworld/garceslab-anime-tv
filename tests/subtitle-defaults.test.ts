@@ -1,15 +1,15 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import test from "node:test"
-import { readMkvIndex } from "../src/lib/player/mkv/mkv-demux.ts"
-import { createPlayerPrefsSync } from "../src/lib/player/player-prefs-sync.ts"
+import { readMkvIndex } from "../src/features/direct-play/domain/mkv/mkv-demux.ts"
+import { createPlayerPrefsSync } from "../src/features/player/domain/player-prefs-sync.ts"
 import {
     DEFAULT_SUBTITLE_LANGUAGES,
     isPreviousSubtitleDefault,
     migrateDeviceSubtitleDefault,
     PREVIOUS_DEFAULT_SUBTITLE_LANGUAGES,
-} from "../src/lib/player/subtitle-defaults.ts"
-import { createSubtitleAutoSelect } from "../src/lib/player/track-matching.ts"
+} from "../src/features/player/domain/subtitle-defaults.ts"
+import { createSubtitleAutoSelect } from "../src/features/player/domain/track-matching.ts"
 
 /*
  * Issue #11 follow-up: Spanish (Latin America first) is the default subtitle

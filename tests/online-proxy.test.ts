@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { proxiedUrl } from "../src/lib/player/online-proxy.ts"
+import { proxiedUrl } from "../src/features/player/domain/online-proxy.ts"
 
 const sign = (url: string, endpoint: string) => `${url}&token=signed:${endpoint}`
 

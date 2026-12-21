@@ -1,0 +1,78 @@
+import { useGetAnimeEntry } from "@/api/hooks/anime_entries.hooks"
+import { AnimeEntryScreen } from "@/components/features/media/anime-entry-screen"
+import { AnimeEntryScreenProvider } from "@/components/features/media/anime-entry-screen-context"
+import { type AnimeEntryView } from "@/components/features/media/anime-entry-view-switcher"
+import { tvEntryView } from "@/components/features/media/anime-entry-view-utils"
+import { SafeView } from "@/components/layout/layout-view"
+import { CenteredSpinner } from "@/components/shared/centered-spinner"
+import { LuffyError } from "@/components/shared/luffy-error"
+import { useServerLocalAnimeEntry } from "@/lib/offline"
+import { resolveOfflineAnimeEntry } from "@/lib/offline/offline-entry-resolver"
+import { router, useLocalSearchParams } from "expo-router"
+import * as React from "react"
+import { Platform, Text, TouchableOpacity, View } from "react-native"
+
+const VALID_VIEWS = new Set<AnimeEntryView>(["library", "torrentstream", "info", "server-local"])
+
+/**
+ * The anime page's route content, phone and TV: loads the anime's entry (or the copy kept for
+ * offline use), then shows the page (AnimeEntryScreen: the TV's page from @/features/anime-entry,
+ * or the phone's).
+ */
+export function AnimeEntryPage() {
+    const { id, initialView } = useLocalSearchParams<{ id: string, initialView?: string }>()
+    const requestedView: AnimeEntryView | undefined =
+        initialView && VALID_VIEWS.has(initialView as AnimeEntryView)
+            ? (initialView as AnimeEntryView)
+            : undefined
+    const view = requestedView
+        ? (Platform.isTV ? tvEntryView(requestedView) : requestedView)
+        : undefined
+
+    const { data: entry, isLoading, isFetching, refetch } = useGetAnimeEntry(id)
+    const serverLocalEntry = useServerLocalAnimeEntry(Number(id))
+    const offlineEntry = React.useMemo(
+        () => Platform.isTV ? serverLocalEntry : resolveOfflineAnimeEntry(Number(id), serverLocalEntry),
+        [id, serverLocalEntry],
+    )
+    const resolvedEntry = entry?.media ? entry : offlineEntry
+
+    if (isLoading && !resolvedEntry) {
+        return (
+            <SafeView>
+                <CenteredSpinner />
+            </SafeView>
+        )
+    }
+
+    if (!resolvedEntry) {
+        return (
+            <SafeView>
+                <LuffyError
+                    title="Unavailable offline"
+                    description="This anime's data isn't cached on your device."
+                />
+                <View className="items-center mt-4">
+                    <TouchableOpacity onPress={() => router.back()} className="px-6 py-3 rounded-full bg-white/10">
+                        <Text className="text-foreground font-medium">Go back</Text>
+                    </TouchableOpacity>
+                </View>
+            </SafeView>
+        )
+    }
+
+    return (
+        <AnimeEntryScreenProvider
+            value={{
+                id: String(id),
+                entry: resolvedEntry,
+                isFetching,
+                refetch: async () => {
+                    await refetch()
+                },
+            }}
+        >
+            <AnimeEntryScreen initialView={view} />
+        </AnimeEntryScreenProvider>
+    )
+}

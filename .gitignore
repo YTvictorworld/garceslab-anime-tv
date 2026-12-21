@@ -108,6 +108,7 @@ tools/*
 !tools/eslint-layers.mjs
 !tools/eslint-exceptions-check.mjs
 !tools/eslint-legacy-exceptions.txt
+!tools/tv-perf.sh
 .*/
 !.github/
 .github/*

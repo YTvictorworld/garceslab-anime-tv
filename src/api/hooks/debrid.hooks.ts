@@ -15,6 +15,7 @@ import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { Debrid_TorrentInfo, Debrid_TorrentItem, DebridClient_FilePreview, Models_DebridSettings } from "@/api/generated/types"
 import { toast } from "@/lib/utils/toast"
 import { useQueryClient } from "@tanstack/react-query"
+import { Platform } from "react-native"
 
 export function useGetDebridSettings() {
     return useServerQuery<Models_DebridSettings>({
@@ -117,6 +118,9 @@ export function useDebridGetTorrentFilePreviews(variables: Partial<DebridGetTorr
         data: variables as DebridGetTorrentFilePreviews_Variables,
         enabled: enabled,
         gcTime: 0,
+        // The TV's file chooser shows why the list is missing (FILE_LIST_PENDING…), so no toast
+        // there too. The phone's picker sheet doesn't show it, so it keeps the toast.
+        muteError: Platform.isTV,
     })
 }
 

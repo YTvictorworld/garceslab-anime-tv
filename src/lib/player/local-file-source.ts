@@ -1,7 +1,6 @@
 import { appendServerHMACToken } from "@/api/client/server-auth"
 import { getServerBaseUrl } from "@/api/client/server-url"
 import type { AL_BaseAnime, Anime_EntryListData, Anime_Episode } from "@/api/generated/types"
-import { getDownloadedEpisode, getDownloadEpisodeId } from "@/lib/downloads"
 import type { ServerLocalIdentity } from "@/lib/offline/server-local-store"
 import type { AnimeEntryLaunchView, MobilePlaybackSource } from "./types"
 
@@ -30,28 +29,7 @@ export function getLocalEpisodePlaybackSource(
         serverLocalIdentity,
     } = params
 
-    const episodeId = getDownloadEpisodeId(episode.aniDBEpisode, episode.type, episode.episodeNumber, episode.localFile?.path)
-    const downloaded = getDownloadedEpisode(mediaId, episodeId)
-
-    if (downloaded?.status === "completed" && downloaded.localFilePath) {
-        return {
-            id: `downloaded-${Date.now()}`,
-            streamKind: "file",
-            url: downloaded.localFilePath,
-            mediaId,
-            episodeNumber: episode.episodeNumber,
-            media,
-            episode,
-            entryListData,
-            localFile: episode.localFile ?? undefined,
-            entryView,
-            nextEpisodeAction: "local-file",
-            continuityKind: "mediastream",
-            episodes,
-            serverLocalIdentity,
-        }
-    }
-
+    // Device downloads are parked (src/parked/downloads): a file plays from the server.
     if (!episode.localFile?.path || !serverUrl) return null
 
     const base = getServerBaseUrl(serverUrl)

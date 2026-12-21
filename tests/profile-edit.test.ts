@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 
-const { checkProfileName, deleteProfileQuestion, pinActions, profilePatch, PROFILE_NAME_MAX_LENGTH } = await import("../src/lib/profile/profile-edit.ts")
+const { checkProfileName, deleteProfileQuestion, pinActions, profilePatch, PROFILE_NAME_MAX_LENGTH } = await import("../src/features/profiles/domain/profile-edit.ts")
 
 test("checkProfileName trims and accepts a free name", () => {
     assert.deepEqual(checkProfileName("  Sam  ", ["Alex"]), { ok: true, name: "Sam" })
