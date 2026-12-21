@@ -32,9 +32,15 @@ episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 re
 - While the player is open, a saved position (every 15 s, pause) reads only the watch history
   again; the per-episode positions are marked out of date and read **once when the player
   closes** (the webOS home and the anime page stay mounted under the player, so before they
-  were asked for on every save). A save that answers after the player closed reads them at
-  once. They are also read again when the server says a server-side player saved one, and after
-  the connection comes back.
+  were asked for on every save). **Closing the player asks for Continue watching once**: the
+  player saves the position as it closes, so the refresh waits for that save to answer (at most
+  10 s) and then reads them; before, the close and that save's answer each asked, about 1 s
+  apart. A save that answers later, with the player closed, reads them at once. When the server
+  says its AniList progress was updated (a few seconds after an episode ends) the watch history
+  is read again but the positions are only marked out of date: the app's own saves already
+  refresh them, and reading them there too was a third request after each close. They are read
+  again after the connection comes back. The Continue watching answer counts as fresh for 30 s,
+  like one anime's, so the home coming back doesn't ask again on its own.
 - **When the player decides where to resume** and the episode's own positions are still on their
   way (asked for the first time), it waits for them up to **1.5 s** after playback is ready, then
   decides from the watch history alone (as with an older server). And when a stream start begins
@@ -47,7 +53,7 @@ episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 re
 - Code: `src/api/hooks/continuity-refresh.ts` (what a save refreshes),
   `readEpisodeRoute` in `episode-progress-request.ts` (the older server, remembered),
   `episodePositionsWaitMs` in `resume-position.ts` and `usePrefetchEpisodePositionsForStart`;
-  test `tests/episode-progress-requests.test.ts` (requests per save).
+  test `tests/episode-progress-requests.test.ts` (requests per save and per player close).
 
 ## The rules
 

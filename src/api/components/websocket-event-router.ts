@@ -1,5 +1,6 @@
 import { subscribeWsMessage, type WebsocketMessage } from "@/api/components/websocket-hub"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { refreshAfterServerProgressEvent } from "@/api/hooks/continuity-refresh"
 import { requestServerLocalSync } from "@/lib/offline"
 import { withoutProviderNames } from "@/shared/utils/server-errors"
 import { createKeyBatcher } from "@/lib/utils/key-batcher"
@@ -109,12 +110,6 @@ const libraryRefreshKeys = [
 
 const autoDownloaderRefreshKeys = [
     API_ENDPOINTS.AUTO_DOWNLOADER.GetAutoDownloaderItems.key,
-] as const
-
-const playbackProgressRefreshKeys = [
-    API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key,
-    API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.key,
-    API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.key,
 ] as const
 
 const chapterDownloadRefreshKeys = [
@@ -268,7 +263,8 @@ export function useWebsocketEventRouter() {
                     return
                 case WEBSOCKET_EVENTS.PlaybackManagerProgressUpdated:
                 case WEBSOCKET_EVENTS.PlaybackManagerProgressVideoCompleted:
-                    await invalidateQueryKeys(queryClient, playbackProgressRefreshKeys)
+                    // The watch history again; the per-episode positions only marked stale (continuity-refresh.ts).
+                    await refreshAfterServerProgressEvent(queryClient)
                     return
                 case WEBSOCKET_EVENTS.ChapterDownloadQueueUpdated:
                     await invalidateQueryKeys(queryClient, chapterDownloadRefreshKeys)

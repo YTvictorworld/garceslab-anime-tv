@@ -18,7 +18,9 @@ Files: `src/features/player/domain/resume-position.ts`, `src/features/player/app
 - **Requests** (`episode-progress-api.ts`): one request for the whole Continue watching row (up
   to 100 shows per request), which also fills each show's answer for the player; one per anime
   page. While the player is open a saved position only marks them out of date; they are read
-  once when the player closes (and on the server's progress events and a reconnection). An
-  older server's missing route is remembered until the app restarts.
+  once when the player closes, after the save the player sends as it closes has answered (one
+  Continue watching request per close, not two or three), and after a reconnection; the
+  server's progress events only mark them out of date. The row's answer counts as fresh for
+  30 s, like one anime's. An older server's missing route is remembered until the app restarts.
 - **API types** for the two routes (`src/api/generated`).
 - Tests in `tests/episode-resume-positions.test.ts`; doc in `docs/features/episode-resume.md`.

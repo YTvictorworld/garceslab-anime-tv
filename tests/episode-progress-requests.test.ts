@@ -1,13 +1,16 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { QueryClient, QueryObserver } from "@tanstack/query-core"
+import { MutationObserver, QueryClient, QueryObserver } from "@tanstack/query-core"
 import { API_ENDPOINTS } from "../src/api/generated/endpoints.ts"
-import { refreshAfterPositionSave, refreshEpisodePositionsAfterPlayer } from "../src/api/hooks/continuity-refresh.ts"
+import { refreshAfterPositionSave, refreshAfterServerProgressEvent, refreshEpisodePositionsAfterPlayer } from "../src/api/hooks/continuity-refresh.ts"
 import { forgetServersWithoutEpisodeRoute, readEpisodeRoute } from "../src/features/player/infrastructure/episode-progress-request.ts"
 
 const HISTORY = API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key
 const EPISODE = API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.key
 const BATCH = API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.key
+const SAVE = API_ENDPOINTS.CONTINUITY.UpdateContinuityWatchHistoryItem.key
+
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
 
 // The webOS home (watch history + the Continue watching batch), the anime page and
 // the player (one anime's positions) all stay mounted while an episode plays.
@@ -16,11 +19,12 @@ async function mountedScreens() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } })
     const requests = { history: 0, episode: 0, batch: 0 }
     const observe = (queryKey: unknown[], count: keyof typeof requests) => {
-        const observer = new QueryObserver(client, { queryKey, queryFn: async () => { requests[count]++; return {} } })
+        // A request takes a moment, so a later refresh can find it still on its way.
+        const observer = new QueryObserver(client, { queryKey, queryFn: async () => { requests[count]++; await wait(5); return {} } })
         return observer.subscribe(() => {})
     }
     const unsubscribe = [observe([HISTORY], "history"), observe([EPISODE, 21], "episode"), observe([BATCH, "21,30"], "batch")]
-    await new Promise(resolve => setTimeout(resolve, 10))
+    await wait(20)
     assert.deepEqual(requests, { history: 1, episode: 1, batch: 1 })
     return { client, requests, stop: () => unsubscribe.forEach(fn => fn()) }
 }
@@ -33,6 +37,65 @@ test("a position save while the player is open asks only for the watch history a
     // When the player closes, the positions are read once for the screens shown.
     await refreshEpisodePositionsAfterPlayer(client)
     assert.deepEqual(requests, { history: 5, episode: 2, batch: 2 })
+    stop()
+    client.clear()
+})
+
+/** The player's position save, as useUpdateContinuityWatchHistoryItem sends it: its answer refreshes. */
+function savePosition(client: QueryClient, playerOpen: () => boolean, answerMs: number) {
+    const observer = new MutationObserver(client, {
+        mutationKey: [SAVE],
+        mutationFn: async () => { await wait(answerMs); return true },
+        onSuccess: async () => { await refreshAfterPositionSave(client, playerOpen()) },
+    })
+    return observer.mutate(undefined)
+}
+
+test("closing the player asks for Continue watching once, not two or three times (TV test of #122)", async () => {
+    const { client, requests, stop } = await mountedScreens()
+    let playerOpen = true
+    // Saves while the episode plays only mark the positions stale.
+    await savePosition(client, () => playerOpen, 5)
+    await savePosition(client, () => playerOpen, 5)
+    assert.equal(requests.batch, 1)
+    // The player closes: its screen sends the last save as it unmounts, then the
+    // close refresh starts; the save answers a moment later.
+    const lastSave = savePosition(client, () => playerOpen, 30)
+    playerOpen = false
+    const closeRefresh = refreshEpisodePositionsAfterPlayer(client)
+    await Promise.all([lastSave, closeRefresh])
+    await wait(20)
+    // Before: one request from the close and one from the last save's answer (about 1 s apart).
+    assert.equal(requests.batch, 2, "one Continue watching request for the close")
+    assert.equal(requests.episode, 2)
+    // A few seconds later the server says its AniList progress was updated: the
+    // watch history is read again, the positions aren't (before: a third request).
+    await refreshAfterServerProgressEvent(client)
+    await wait(20)
+    assert.equal(requests.batch, 2)
+    assert.equal(requests.episode, 2)
+    assert.equal(requests.history, 5)
+    stop()
+    client.clear()
+})
+
+test("closing the player without a save on its way still reads the positions once", async () => {
+    const { client, requests, stop } = await mountedScreens()
+    await refreshAfterPositionSave(client, true)
+    await refreshEpisodePositionsAfterPlayer(client)
+    await wait(20)
+    assert.deepEqual(requests, { history: 2, episode: 2, batch: 2 })
+    stop()
+    client.clear()
+})
+
+test("a save that never answers doesn't hold the close refresh for ever", async () => {
+    const { client, requests, stop } = await mountedScreens()
+    await refreshAfterPositionSave(client, true)
+    void savePosition(client, () => false, 10_000).catch(() => {})
+    await refreshEpisodePositionsAfterPlayer(client, 30)
+    await wait(20)
+    assert.equal(requests.batch, 2)
     stop()
     client.clear()
 })
@@ -99,10 +162,10 @@ test("a stream start's prefetch and the player opening seconds later make one re
     assert.equal(requests, 2)
     stop()
     client.clear()
-    // Both the query and the prefetch use it.
+    // The one-anime query, the prefetch and the Continue watching batch use it.
     const { readFileSync } = await import("node:fs")
     const api = readFileSync(new URL("../src/features/player/infrastructure/episode-progress-api.ts", import.meta.url), "utf8")
-    assert.equal(api.match(/staleTime: EPISODE_POSITIONS_STALE_MS/g)?.length, 2)
+    assert.equal(api.match(/staleTime: EPISODE_POSITIONS_STALE_MS/g)?.length, 3)
 })
 
 test("a remembered missing route is asked again after the live connection comes back (a proxy 404 during a restart doesn't stick)", async () => {

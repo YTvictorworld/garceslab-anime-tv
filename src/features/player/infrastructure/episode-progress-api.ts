@@ -107,6 +107,9 @@ export function useEpisodeProgressBatchQuery(mediaIds: readonly number[]) {
             }
             return merged
         },
+        // Fresh for a while like one anime's: the home coming back, or the row's ids changing
+        // and changing back, doesn't ask again; saves and the player closing mark them stale.
+        staleTime: EPISODE_POSITIONS_STALE_MS,
         enabled: !!serverUrl && batches.length > 0,
         retry: episodeProgressRetry,
     })
