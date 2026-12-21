@@ -14,7 +14,7 @@ import {
 } from "@/lib/player"
 import { streamStarts } from "../domain/stream-start.ts"
 import { logger } from "@/lib/utils/logger"
-import { useAtomValue, useSetAtom } from "jotai"
+import { useAtomValue, useSetAtom, useStore } from "jotai"
 import * as React from "react"
 import { ownsPreparing, startOutcome, type StartOutcome, startStatusLabel } from "../domain/tv-continue-start.ts"
 
@@ -97,6 +97,8 @@ export function TVStreamStartWatch({ torrentStream, episodeNumber, onResult, can
     const anyPreparing = useAtomValue(torrentStreamIsPreparingAtom)
     const currentStartId = useCurrentStreamStartId()
     const playerOpen = useAtomValue(playerOpenAtom)
+    const store = useStore()
+    // Re-runs the outcome when an error is set; the outcome reads the live value (below).
     const error = useAtomValue(streamStartErrorAtom)
     const setError = useSetAtom(streamStartErrorAtom)
     const status = useStreamStartStatus()
@@ -136,6 +138,7 @@ export function TVStreamStartWatch({ torrentStream, episodeNumber, onResult, can
         // What an earlier session left (a stuck "preparing", a lock, a status message)
         // must neither block this start nor show on its card.
         clearStaleStartState()
+        store.set(streamStartErrorAtom, null)
         issuedBeforePressRef.current = streamStarts.lastIssued()
         pressedAtRef.current = Date.now()
         lastProgressAtRef.current = pressedAtRef.current
@@ -181,7 +184,10 @@ export function TVStreamStartWatch({ torrentStream, episodeNumber, onResult, can
             sawPreparing: sawPreparingRef.current,
             playerOpen,
             pickerOpen: torrentStream.pickerOpen,
-            error,
+            // The live value, not this render's copy: on the press's first run the copy is still the
+            // earlier start's failure (cleared by the press a moment ago), which failed the new
+            // start at once with the old message (two episodes without releases back to back).
+            error: store.get(streamStartErrorAtom),
             blocked,
         })
         if (outcome.kind === "wait") return
@@ -190,7 +196,7 @@ export function TVStreamStartWatch({ torrentStream, episodeNumber, onResult, can
             if (sawPreparingRef.current) clearPendingStreamState()
         }
         finish(outcome)
-    }, [blocked, clearPendingStreamState, episodeNumber, error, finish, now, playerOpen, preparing, torrentStream.pickerOpen])
+    }, [blocked, clearPendingStreamState, episodeNumber, error, finish, now, playerOpen, preparing, store, torrentStream.pickerOpen])
 
     return null
 }

@@ -46,11 +46,16 @@ test("other failures keep their own handling", () => {
 
 test("a failure opens the card only where asked (the TV), and gives the card's short text", () => {
     const card = createEpisodeNotFoundCard()
-    assert.equal(episodeNotFoundFailure({ status: 500, error: "LANES_FULL: busy" }, true, card), null)
+    card.prepareRetry(() => {}, 7)
+    assert.equal(episodeNotFoundFailure({ status: 500, error: "LANES_FULL: busy" }, true, 7, card), null)
     assert.equal(card.state().open, false)
-    assert.equal(episodeNotFoundFailure("no torrents found", false, card), EPISODE_NOT_FOUND_TEXT.short)
+    assert.equal(episodeNotFoundFailure("no torrents found", false, 7, card), EPISODE_NOT_FOUND_TEXT.short)
     assert.equal(card.state().open, false, "the phone keeps its message, no card")
-    assert.equal(episodeNotFoundFailure("no torrents found", true, card), EPISODE_NOT_FOUND_TEXT.short)
+    // Another start's failure, or one with no start in flight, opens nothing.
+    assert.equal(episodeNotFoundFailure("no torrents found", true, 6, card), EPISODE_NOT_FOUND_TEXT.short)
+    assert.equal(episodeNotFoundFailure("no torrents found", true, null, card), EPISODE_NOT_FOUND_TEXT.short)
+    assert.equal(card.state().open, false)
+    assert.equal(episodeNotFoundFailure("no torrents found", true, 7, card), EPISODE_NOT_FOUND_TEXT.short)
     assert.equal(card.state().open, true)
 })
 

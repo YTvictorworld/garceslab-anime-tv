@@ -28,6 +28,7 @@ export {
 export {
     cancelMayClear,
     createStreamStartRegistry,
+    failureEventApplies,
     recordStartFailure,
     shouldRetryAfterStartFailure,
     START_FAILURE_RECENT_MS,

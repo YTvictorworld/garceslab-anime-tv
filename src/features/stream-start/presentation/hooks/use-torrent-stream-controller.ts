@@ -78,8 +78,8 @@ type UseTorrentStreamControllerParams = {
  * The message of a failed stream request, for the TV start screen's card. On the TV, "no release
  * of this episode" also opens the friendly card (episode-not-found.ts).
  */
-function streamErrorMessage(error: unknown) {
-    const notFound = episodeNotFoundFailure(error, Platform.isTV)
+function streamErrorMessage(error: unknown, startId: number) {
+    const notFound = episodeNotFoundFailure(error, Platform.isTV, startId)
     if (notFound) return notFound
     const message = error instanceof Error ? error.message : typeof error === "string" ? error : ""
     // LANES_FULL ("All 3 viewing slots are in use (…)"), PLAYBACK_BUSY: plain sentences.
@@ -381,10 +381,14 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     /** The start this controller began last; in flight while it is `streamStarts.current()`. */
     const ownStartIdRef = React.useRef<number | null>(null)
     const beginStart = React.useCallback(() => {
+        // A new start keeps nothing of the earlier one's episode-not-found card (its retry, its right to open it).
+        // An earlier start's failure text isn't this one's either.
+        episodeNotFoundCard.forgetStart()
+        setStreamStartError(null)
         const id = streamStarts.begin()
         ownStartIdRef.current = id
         return id
-    }, [])
+    }, [setStreamStartError])
     const clearPendingStreamState = React.useCallback(() => {
         streamStarts.end()
         setDirectStreamLoadingMessage(null)
@@ -600,11 +604,13 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         })
 
         rememberDebridStart({ mediaId, episodeNumber: episode.episodeNumber, episode, kind: "auto-select" })
-        // "Try again" on the episode-not-found card runs it again, with the TV's release check.
+        // "Try again" on the episode-not-found card runs it again, with the TV's release check;
+        // only this start may open the card, and from now on the server's failure events are its.
         episodeNotFoundCard.prepareRetry(() => {
             const again = retryStartRef.current?.auto(episode, mode)
             if (again) failStartedStream(again)
-        })
+        }, startId)
+        streamStarts.markRequestSent(startId)
         startDebridStream(
             {
                 mediaId,
@@ -633,7 +639,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                         episodeNumber: episode.episodeNumber,
                     }, error)
                     recordStartFailure(serverErrorRetryable(error), Date.now(), startId)
-                    setStreamStartError(streamErrorMessage(error))
+                    setStreamStartError(streamErrorMessage(error, startId))
                     clearPendingStreamState()
                 },
             },
@@ -705,7 +711,8 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         episodeNotFoundCard.prepareRetry(() => {
             const again = retryStartRef.current?.manual(params, mode)
             if (again) failStartedStream(again)
-        })
+        }, startId)
+        streamStarts.markRequestSent(startId)
         startDebridStream(
             {
                 mediaId,
@@ -740,7 +747,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                         episodeNumber: params.episode.episodeNumber,
                     }, error)
                     recordStartFailure(serverErrorRetryable(error), Date.now(), startId)
-                    setStreamStartError(streamErrorMessage(error))
+                    setStreamStartError(streamErrorMessage(error, startId))
                     clearPendingStreamState()
                 },
             },

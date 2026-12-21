@@ -65,17 +65,30 @@ export type EpisodeNotFoundState = { open: boolean; id: number }
 export function createEpisodeNotFoundCard() {
     let state: EpisodeNotFoundState = { open: false, id: 0 }
     let nextRetry: (() => void) | null = null
+    /** The start that sent its request and may open the card (prepareRetry), or null. */
+    let armedStart: number | null = null
     let retry: (() => void) | null = null
     const listeners = new Set<() => void>()
     const emit = () => listeners.forEach(listener => listener())
 
     return {
-        /** How to run the start being made again, if it fails as "not found". */
-        prepareRetry(fn: (() => void) | null) {
+        /** How to run start `startId` again, if it fails as "not found"; only that start may open the card. */
+        prepareRetry(fn: (() => void) | null, startId: number | null = null) {
             nextRetry = fn
+            armedStart = startId
         },
-        /** Opens the card (once: the HTTP answer and the stream event of one failure both call it). */
-        show(retryFn?: () => void): boolean {
+        /** A new press: nothing of the earlier start (its retry, its right to open the card) is kept. */
+        forgetStart() {
+            nextRetry = null
+            armedStart = null
+        },
+        /**
+         * Opens the card (once: the HTTP answer and the stream event of one failure both call it).
+         * With `startId`, only when that start is the one prepared (an earlier start's late
+         * failure, or one from before the new start's request, opens nothing).
+         */
+        show(retryFn?: () => void, startId?: number | null): boolean {
+            if (startId !== undefined && (startId === null || startId !== armedStart)) return false
             if (state.open) {
                 if (retryFn) retry = retryFn
                 return false
@@ -126,8 +139,13 @@ export const episodeNotFoundCard: EpisodeNotFoundCard = createEpisodeNotFoundCar
  * `showCard`, the TV) and answers the short text for the card that started it; else null, and
  * the caller keeps its own message.
  */
-export function episodeNotFoundFailure(error: unknown, showCard: boolean, card: EpisodeNotFoundCard = episodeNotFoundCard): string | null {
+export function episodeNotFoundFailure(
+    error: unknown,
+    showCard: boolean,
+    startId: number | null,
+    card: EpisodeNotFoundCard = episodeNotFoundCard,
+): string | null {
     if (!isEpisodeNotFoundError(error)) return null
-    if (showCard) card.show()
+    if (showCard) card.show(undefined, startId)
     return EPISODE_NOT_FOUND_TEXT.short
 }

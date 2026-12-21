@@ -48,7 +48,13 @@ for this episode."; *Try again* searches again).
 It is recognised by a structured code if the server sends one (`NO_RELEASES_FOUND` or
 `NO_TORRENTS_FOUND`; it doesn't yet), otherwise by the server's "no torrents found" text. Any
 other failure (sign-in, the service down, a viewing slot, a cancelled or replaced start) keeps its
-own message, and a failure arriving for a start already cancelled shows no card. The card uses
+own message, and a failure arriving for a start already cancelled shows no card. Only the start
+that sent its request may open the card: pressing another episode forgets the earlier start's
+*Try again*, and a server failure event (it carries no start id) that arrives while the new
+start still runs the TV's own release check is the earlier start's and is ignored. The episode
+card says "Searching for a release..." from the press until the start's own failure; before,
+pressing a second episode right after one that wasn't found failed it at once with the first
+one's message (the card's watcher read the error of its first render, still the old one). The card uses
 plain ASCII and the app's icon font (no emoji), and never names the service. Code:
 `domain/episode-not-found.ts` and `presentation/tv-episode-not-found-card.tsx`
 ([code map](stream-start-code.md)); tests in `tests/episode-not-found.test.ts`.

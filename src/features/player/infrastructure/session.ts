@@ -20,7 +20,7 @@ import { Platform } from "react-native"
 import { NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parseNativePlayerEvent, terminateDirectStream } from "@/lib/player/direct-stream"
 import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
-import { episodeNotFoundFailure, recordStartFailure, streamStarts } from "@/features/stream-start"
+import { episodeNotFoundFailure, failureEventApplies, recordStartFailure, streamStarts } from "@/features/stream-start"
 import { streamStartStepLabel } from "@/features/stream-start"
 import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
 import {
@@ -500,10 +500,16 @@ export function usePlayerEventListener() {
                         return
                     }
                     case "abort-open":
+                        // An earlier start's abort, while the new start still runs the TV's own
+                        // release check (it carries no start id): not the new start's failure.
+                        if (!failureEventApplies(streamStarts)) {
+                            log.info("Ignoring an earlier start's abort while the new start hasn't asked the server yet", event.payload)
+                            return
+                        }
                         // No reason: the stream was cancelled on purpose.
                         if (event.payload) {
                             log.error("The server could not open the stream", event.payload)
-                            const notFound = episodeNotFoundFailure(String(event.payload), Platform.isTV && streamStarts.current() !== null)
+                            const notFound = episodeNotFoundFailure(String(event.payload), Platform.isTV, streamStarts.current())
                             setError(notFound ?? `Could not start the stream: ${event.payload}`)
                             setStreamStartError(notFound ?? String(event.payload))
                         }
@@ -651,11 +657,17 @@ export function usePlayerEventListener() {
 
                         case "failed":
                             logStreamState("debrid", payload.status, true, payload.message)
+                            // The event carries no start id: before the start in flight sent its
+                            // request (the TV's release check), it is an earlier start's failure.
+                            if (!failureEventApplies(streamStarts)) {
+                                log.info("Ignoring an earlier start's failure while the new start hasn't asked the server yet")
+                                return
+                            }
                             // A server with structured errors (#19) may say whether another try can work.
                             recordStartFailure(serverErrorRetryable(payload), Date.now(), streamStarts.current())
                             // "No release of this episode": the friendly card on the TV (episode-not-found.ts),
-                            // only for a start still in flight (not one cancelled meanwhile).
-                            setStreamStartError(episodeNotFoundFailure(payload, Platform.isTV && streamStarts.current() !== null)
+                            // only for the start in flight that sent the request (not one cancelled meanwhile).
+                            setStreamStartError(episodeNotFoundFailure(payload, Platform.isTV, streamStarts.current())
                                 ?? serverErrorText(payload.message, "The debrid stream failed"))
                             forgetKeptStream("debrid")
                             resetTorrentStreamState()

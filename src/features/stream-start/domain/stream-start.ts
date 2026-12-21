@@ -20,12 +20,17 @@ export type StreamStartRegistry = {
     isCurrent: (id: number) => boolean
     /** The id of the last start begun (0 before any): starts after a press have a larger id. */
     lastIssued: () => number
+    /** The start `id` sent its request to the server (a debrid start), after the TV's own release check. */
+    markRequestSent: (id: number) => void
+    /** Whether start `id` sent its request: before that, a server failure event can only be an earlier start's. */
+    requestSent: (id: number) => boolean
     subscribe: (listener: () => void) => () => void
 }
 
 export function createStreamStartRegistry(): StreamStartRegistry {
     let current: number | null = null
     let last = 0
+    let sent: number | null = null
     const listeners = new Set<() => void>()
     const notify = () => {
         for (const listener of listeners) listener()
@@ -44,6 +49,10 @@ export function createStreamStartRegistry(): StreamStartRegistry {
         current: () => current,
         isCurrent: id => current === id,
         lastIssued: () => last,
+        markRequestSent: (id) => {
+            sent = id
+        },
+        requestSent: id => sent === id,
         subscribe: (listener) => {
             listeners.add(listener)
             return () => {
@@ -54,6 +63,17 @@ export function createStreamStartRegistry(): StreamStartRegistry {
 }
 
 export const streamStarts = createStreamStartRegistry()
+
+/**
+ * Whether a server "the stream failed" event (it carries no start id) is the start in flight's:
+ * only once that start sent its request. While the TV still runs its own release check, the event
+ * is an earlier start's (one that just failed, or was cancelled) and must not fail the new one.
+ * With no start in flight it is applied as before.
+ */
+export function failureEventApplies(starts: Pick<StreamStartRegistry, "current" | "requestSent">): boolean {
+    const current = starts.current()
+    return current === null || starts.requestSent(current)
+}
 
 export type StartPreconditions = {
     /** This controller's own start for the entry is still running. */
