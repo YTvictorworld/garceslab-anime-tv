@@ -8,7 +8,9 @@
  *   on the release.
  * - OK: with the floating skip button showing, it skips, and never also
  *   plays or pauses. Otherwise, on webOS it plays and pauses (it is the Magic
- *   Remote's wheel); elsewhere it shows the controls.
+ *   Remote's wheel); elsewhere it shows the controls. Right after a skip it
+ *   does neither: the focused button may have taken the press first and
+ *   gone away (a render in between) before the key reached the screen.
  * - Up / down show the controls.
  * - Everything acts on the release, except webOS's left / right.
  */
@@ -29,8 +31,10 @@ export function hiddenControlsKeyAction(options: {
     web: boolean
     /** The floating Skip intro / outro button shows (and has the focus). */
     skipButtonShown: boolean
+    /** A skip happened a moment ago (the same OK press). */
+    justSkipped?: boolean
 }): HiddenControlsKeyAction {
-    const { eventType, keyAction, web, skipButtonShown } = options
+    const { eventType, keyAction, web, skipButtonShown, justSkipped = false } = options
     const seek = eventType === "left" ? "seek-back" : eventType === "right" ? "seek-forward" : null
 
     if (web && seek) return keyAction === 0 ? seek : "none"
@@ -39,6 +43,7 @@ export function hiddenControlsKeyAction(options: {
 
     if (eventType === "select" || eventType === "enter") {
         if (skipButtonShown) return "skip"
+        if (justSkipped) return "none"
         return web ? "toggle-play" : "show-controls"
     }
     if (eventType === "up" || eventType === "down") return "show-controls"

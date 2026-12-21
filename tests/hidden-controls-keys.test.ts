@@ -60,3 +60,19 @@ test("other keys do nothing here (shortcuts and media keys are handled before)",
     }
     assert.equal(hiddenControlsKeyAction({ eventType: "select", keyAction: undefined, web: true, skipButtonShown: true }), "none")
 })
+
+test("right after a skip, the same OK neither opens the controls nor plays or pauses", () => {
+    // Android TV: the focused button took OK first and went away (a render in between),
+    // so the key arrives with no button showing.
+    assert.equal(hiddenControlsKeyAction({ eventType: "select", keyAction: release, web: false, skipButtonShown: false, justSkipped: true }), "none")
+    assert.equal(hiddenControlsKeyAction({ eventType: "enter", keyAction: release, web: false, skipButtonShown: false, justSkipped: true }), "none")
+    // webOS, the same race: no play/pause.
+    assert.equal(hiddenControlsKeyAction({ eventType: "select", keyAction: release, web: true, skipButtonShown: false, justSkipped: true }), "none")
+    // The button still showing: it is the skip (the screen skips only once).
+    assert.equal(hiddenControlsKeyAction({ eventType: "select", keyAction: release, web: false, skipButtonShown: true, justSkipped: true }), "skip")
+    // Other keys keep their job right after a skip.
+    assert.equal(hiddenControlsKeyAction({ eventType: "up", keyAction: release, web: false, skipButtonShown: false, justSkipped: true }), "show-controls")
+    assert.equal(hiddenControlsKeyAction({ eventType: "left", keyAction: press, web: true, skipButtonShown: false, justSkipped: true }), "seek-back")
+    // Later, OK is back to normal.
+    assert.equal(hiddenControlsKeyAction({ eventType: "select", keyAction: release, web: false, skipButtonShown: false, justSkipped: false }), "show-controls")
+})

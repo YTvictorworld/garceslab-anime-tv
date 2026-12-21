@@ -32,7 +32,7 @@ import { TVPlayerDialog } from "./tv-player-dialog"
 import { TVPlayerPanel } from "./tv-player-panel"
 import { TVUpNextAiringNote, TVUpNextCard } from "./tv-up-next-card"
 import { TVSkipButton } from "./tv-skip-button"
-import { floatingSkipButton, skipButtonBottom, skipSegmentKey } from "../domain/skip-button"
+import { floatingSkipButton, phoneSkipShown, skipButtonBottom, skipSegmentKey } from "../domain/skip-button"
 import { hiddenControlsKeyAction } from "../domain/hidden-controls-keys"
 import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/features/direct-play"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
@@ -1045,8 +1045,9 @@ function PlayerScreenInner() {
             && handleRemoteShortcut(event.eventType)
         ) return
 
-        // The prompts and the Up next card have the focus: arrows and OK are theirs.
-        if (panel || nextEpisodePrompt || showExitPrompt || upNextRef.current.visible) return
+        // The prompts, the dialogs ("Direct play failed" too) and the Up next card have
+        // the focus: arrows and OK are theirs.
+        if (panel || nextEpisodePrompt || showExitPrompt || directFailureOpen || upNextRef.current.visible) return
 
         // Controls hidden: src/features/player/domain/hidden-controls-keys.ts. webOS's
         // left/right bring them up on the seek bar and scrub on the press itself;
@@ -1057,6 +1058,9 @@ function PlayerScreenInner() {
                 keyAction: tvKeyAction(event),
                 web: Platform.OS === "web",
                 skipButtonShown: floatingSkipRef.current.shown,
+                // Android TV: the focused button may take OK first and go away before
+                // the key arrives here; that press neither opens the controls nor pauses.
+                justSkipped: Date.now() - lastSkipAtRef.current < SKIP_PRESS_DEBOUNCE_MS,
             })
             if (action === "seek-back" || action === "seek-forward") {
                 const direction = action === "seek-back" ? -1 : 1
@@ -1066,9 +1070,8 @@ function PlayerScreenInner() {
             } else if (action === "skip") {
                 floatingSkipRef.current.skip()
             } else if (action === "toggle-play") {
-                // LG's OK is the Magic Remote wheel; pressing it plays and pauses. Not
-                // for the press that just skipped, whichever way it reached the button.
-                if (Date.now() - lastSkipAtRef.current >= SKIP_PRESS_DEBOUNCE_MS) toggleFromWheel()
+                // LG's OK is the Magic Remote wheel; pressing it plays and pauses.
+                toggleFromWheel()
             } else if (action === "show-controls") {
                 controls.showControls()
             }
@@ -1509,7 +1512,7 @@ function PlayerScreenInner() {
         usedKey: usedSkipKey,
         controlsVisible: controls.controlsVisible || controls.controlsLocked,
         upNextVisible: upNextVisible || autoNext.autoNextCountdown !== null,
-        blocked: showsBareScreen || !!panel || !!nextEpisodePrompt || showExitPrompt || state.isPiPActive,
+        blocked: showsBareScreen || !!panel || !!nextEpisodePrompt || showExitPrompt || directFailureOpen || state.isPiPActive,
     }) : null
     floatingSkipRef.current = {
         shown: floatingSkip !== null,
@@ -2118,7 +2121,8 @@ function PlayerScreenInner() {
                     )
                 )}
 
-                {!Platform.isTV && !isPiPActive && !controls.controlsLocked && (showSkipIntro || showSkipOutro) && (
+                {/* The phone keeps its button for the first 15 seconds only (phoneSkipShown). */}
+                {!Platform.isTV && !isPiPActive && !controls.controlsLocked && phoneSkipShown(skipInterval, state.currentTime) && (
                     <Animated.View
                         entering={FadeIn.duration(200)}
                         exiting={FadeOut.duration(150)}

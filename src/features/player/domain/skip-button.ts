@@ -74,6 +74,19 @@ export function floatingSkipButton(options: {
     return segment
 }
 
+/** The phone keeps Seanime Tenji's small skip button for the first seconds of the segment only. */
+export const PHONE_SKIP_SECONDS = 15
+
+/**
+ * The phone's skip button: only in the first 15 seconds of the opening or
+ * ending, as before #81. It sits low over the video and can't be put away,
+ * so it doesn't stay for the whole segment.
+ */
+export function phoneSkipShown(interval: SkipInterval | null | undefined, currentTime: number): boolean {
+    if (!interval || !Number.isFinite(currentTime)) return false
+    return currentTime >= interval.startTime && currentTime <= interval.startTime + PHONE_SKIP_SECONDS
+}
+
 /** mpv's sub-margin-y, at its 720p reference height (the webOS text subtitles use it too). */
 const SUBTITLE_MARGIN_720 = 22
 /** The line height of the webOS text subtitles. */

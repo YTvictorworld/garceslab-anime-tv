@@ -27,7 +27,7 @@ No React, React Native, Expo or API imports; `node --test` loads these files dir
 | `player-prefs-sync.ts` | which player preferences follow the profile, and the sync with the server (with the player's copy of the server's type) |
 | `resume-position.ts` | where an episode resumes and its card's progress bar, from the episode's own saved position or the watch history ([episode resume](episode-resume.md); the player's own copies of the server's types) |
 | `scrub.ts` | seeking with the remote (hold to scrub, commit) |
-| `skip-button.ts` | when the TV's floating Skip intro / Skip outro button shows (the whole opening or ending, Up next first, never with Auto skip or over a panel) and how high it sits above the subtitles |
+| `skip-button.ts` | when the TV's floating Skip intro / Skip outro button shows (the whole opening or ending, Up next first, never with Auto skip or over a panel) and how high it sits above the subtitles; the phone's button keeps its first 15 seconds |
 | `hidden-controls-keys.ts` | what a remote key does while the TV controls are hidden (seek, show the controls, play/pause, or skip with the floating button) |
 | `stream-telemetry.ts` | the torrent stats line of the controls |
 | `subtitle-defaults.ts` | the default subtitle languages and the old-default migration |

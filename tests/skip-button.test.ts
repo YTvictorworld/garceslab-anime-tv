@@ -3,6 +3,8 @@ import test from "node:test"
 import {
     activeSkipSegment,
     floatingSkipButton,
+    PHONE_SKIP_SECONDS,
+    phoneSkipShown,
     skipButtonBottom,
     skipSegmentKey,
     type SkipInterval,
@@ -107,4 +109,16 @@ test("the button sits above two lines of bottom subtitles", () => {
     // 720p scales the same way.
     assert.ok(Math.abs(skipButtonBottom({ screenHeight: 720, subtitleFontSize: 48 }) - bottom * 720 / 1080) <= 1)
     assert.equal(skipButtonBottom({ screenHeight: 0, subtitleFontSize: 48 }), 0)
+})
+
+test("the phone keeps its button for the first 15 seconds of the segment only", () => {
+    assert.equal(PHONE_SKIP_SECONDS, 15)
+    assert.equal(phoneSkipShown(op, 89), false)
+    assert.equal(phoneSkipShown(op, 90), true)
+    assert.equal(phoneSkipShown(op, 105), true)
+    assert.equal(phoneSkipShown(op, 106), false) // the TV's button stays: shown(106) is "op" above
+    assert.equal(phoneSkipShown(ed, 1310), true)
+    assert.equal(phoneSkipShown(ed, 1380), false)
+    assert.equal(phoneSkipShown(null, 100), false)
+    assert.equal(phoneSkipShown(op, Number.NaN), false)
 })

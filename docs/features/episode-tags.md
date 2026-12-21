@@ -114,7 +114,7 @@ controls row, as before; when they hide again during the opening, the button com
 the focus. **Back** on it shows the controls and puts the button away for this opening (the
 pill stays in the row), so the next Backs hide the controls and leave as usual. It never shows
 over a panel (audio and subtitles, episodes, settings), the "Mark as watched?" card, the
-early-skip prompts or a dialog, so it never takes their focus; when it goes, the focus returns
+early-skip prompts or a dialog (such as "Direct play failed"), so it never takes their focus; when it goes, the focus returns
 to where it was (the hidden controls, the controls, or the panel that opened). Skipped or put
 away, it doesn't come back for that opening unless you seek out of it and back in.
 
@@ -126,7 +126,8 @@ shift and redraw while the button shows, and would push top-positioned signs too
 alone is simpler and can't break them.
 
 With the Magic Remote pointer, moving it shows the controls, so the pill in the row is the one
-to click.
+to click. On the phone, the small skip button keeps its first 15 seconds of the opening or ending,
+as before: it sits low over the video and the subtitles and can't be put away.
 
 ## Code and tests
 
