@@ -8,6 +8,10 @@
  * and none for a reconnect the app made itself right away (the server assigned a new client id
  * and the socket was reopened), unless that took longer than PLANNED_RECONNECT_MAX_MS.
  *
+ * A reconnect held back by the gap isn't dropped (a trailing throttle): one re-sync is due at the
+ * end of the gap (`trailingResyncAt`, `takeTrailingResync`), so a second outage within 15 s of a
+ * re-sync still gets its events read again, once.
+ *
  * Kept free of React Native so it can be unit tested (tests/reconnect-resync.test.ts).
  */
 
@@ -26,6 +30,10 @@ export type ReconnectUpdate = {
 export type ReconnectTracker = {
     /** Feeds the connection state; true when this change is a reconnect that needs a re-sync. */
     update: (connected: boolean, options?: ReconnectUpdate) => boolean
+    /** When the re-sync held back by the gap is due, or null when none is. */
+    trailingResyncAt: () => number | null
+    /** True (once) when the held-back re-sync is due and the connection is up: re-sync now. */
+    takeTrailingResync: (now?: number) => boolean
 }
 
 export function createReconnectTracker(minGapMs = RESYNC_MIN_GAP_MS): ReconnectTracker {
@@ -33,6 +41,7 @@ export function createReconnectTracker(minGapMs = RESYNC_MIN_GAP_MS): ReconnectT
     let connected = false
     let droppedAt: number | null = null
     let lastResyncAt: number | null = null
+    let trailingAt: number | null = null
     return {
         update: (next, options = {}) => {
             const now = options.now ?? Date.now()
@@ -43,8 +52,19 @@ export function createReconnectTracker(minGapMs = RESYNC_MIN_GAP_MS): ReconnectT
             if (!reconnected) return false
             const outageMs = droppedAt === null ? 0 : now - droppedAt
             if (options.planned && outageMs < PLANNED_RECONNECT_MAX_MS) return false
-            if (lastResyncAt !== null && now - lastResyncAt < minGapMs) return false
+            if (lastResyncAt !== null && now - lastResyncAt < minGapMs) {
+                trailingAt = lastResyncAt + minGapMs
+                return false
+            }
             lastResyncAt = now
+            trailingAt = null
+            return true
+        },
+        trailingResyncAt: () => trailingAt,
+        takeTrailingResync: (now = Date.now()) => {
+            if (trailingAt === null || now < trailingAt || !connected) return false
+            lastResyncAt = now
+            trailingAt = null
             return true
         },
     }

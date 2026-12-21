@@ -34,12 +34,11 @@ export const RESYNC_QUERY_KEYS: readonly string[] = [
 export function useResyncOnReconnect(connected: boolean, plannedReconnect: React.MutableRefObject<boolean>) {
     const queryClient = useQueryClient()
     const [tracker] = React.useState(() => createReconnectTracker())
+    /** The timer of the re-sync held back by the minimum gap (a trailing throttle). */
+    const trailingTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
 
-    React.useEffect(() => {
-        const planned = connected && plannedReconnect.current
-        if (connected) plannedReconnect.current = false
-        if (!tracker.update(connected, { planned })) return
-        log.info("Live connection is back; refreshing what may have changed meanwhile", { startInFlight: streamStarts.current() !== null })
+    const resync = React.useCallback((reason: string) => {
+        log.info(reason, { startInFlight: streamStarts.current() !== null })
         // Only the queries on screen refetch now; the others are marked stale for their next use.
         for (const queryKey of RESYNC_QUERY_KEYS) {
             void queryClient.invalidateQueries({ queryKey: [queryKey] }, { cancelRefetch: false })
@@ -50,5 +49,24 @@ export function useResyncOnReconnect(connected: boolean, plannedReconnect: React
             // the server's own stall limit ends it if nothing comes.
             log.warning("A stream start was in flight while the connection was down; its events may be lost")
         }
-    }, [connected, plannedReconnect, queryClient, tracker])
+    }, [queryClient])
+
+    React.useEffect(() => () => {
+        if (trailingTimer.current) clearTimeout(trailingTimer.current)
+    }, [])
+
+    React.useEffect(() => {
+        const planned = connected && plannedReconnect.current
+        if (connected) plannedReconnect.current = false
+        if (tracker.update(connected, { planned })) {
+            resync("Live connection is back; refreshing what may have changed meanwhile")
+            return
+        }
+        const dueAt = tracker.trailingResyncAt()
+        if (dueAt === null || trailingTimer.current) return
+        trailingTimer.current = setTimeout(() => {
+            trailingTimer.current = null
+            if (tracker.takeTrailingResync()) resync("Live connection came back again within the gap; refreshing once more")
+        }, Math.max(0, dueAt - Date.now()))
+    }, [connected, plannedReconnect, resync, tracker])
 }

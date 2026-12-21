@@ -566,7 +566,9 @@ the library and *Continue watching*, the watch history and each episode's saved 
 open anime page and its episodes, and the home's upcoming and missing episodes
 (`src/api/components/use-resync-on-reconnect.ts`, rules in `src/lib/reconnect-resync.ts`, tested
 in `tests/reconnect-resync.test.ts`). At most once every **15 seconds**, so a connection that
-keeps dropping and coming back doesn't refresh everything again and again; and not when the
+keeps dropping and coming back doesn't refresh everything again and again. A reconnect held back
+by those 15 seconds isn't lost: one more re-sync runs when they end (if the connection is up
+then), so a second outage soon after the first still gets what it missed; and not when the
 app reopens the socket itself because the server gave it a new client id (right after the first
 load), unless that reconnect took longer than 3 seconds. Torrent searches and file lists are not
 refetched.
