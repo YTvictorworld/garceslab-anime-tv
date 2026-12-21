@@ -24,8 +24,9 @@ episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 re
 - **The anime page** and **the player** ask for the show's episodes
   (`/api/v1/continuity/episodes/{mediaId}`).
 - An older server's 404 is not an error for the viewer: no message, no retries, and the watch
-  history is used. The TV remembers it for the server until the app is restarted, so it doesn't
-  ask again on every page, player or save. Other errors are not shown either; the watch history
+  history is used. The TV remembers it (only an HTTP 404 or 405, not an error that just says
+  "not found") for the server until the app is restarted, so it doesn't ask again on every page,
+  player or save. Other errors are not shown either; the watch history
   is used meanwhile.
 - While the player is open, a saved position (every 15 s, pause) reads only the watch history
   again; the per-episode positions are marked out of date and read **once when the player

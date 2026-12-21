@@ -60,3 +60,24 @@ test("an older server's missing route is asked once per run, not on every save",
     assert.deepEqual(await readEpisodeRoute("http://new", async () => [1]), [1])
     forgetServersWithoutEpisodeRoute()
 })
+
+test("only an HTTP 404 or 405 is remembered as a missing route; a 'not found' message isn't (review of #122)", async () => {
+    forgetServersWithoutEpisodeRoute()
+    const { isRouteUnsupportedStatus } = await import("../src/features/player/infrastructure/episode-progress-request.ts")
+    assert.equal(isRouteUnsupportedStatus({ status: 404, error: "Unknown error occurred" }), true)
+    assert.equal(isRouteUnsupportedStatus({ status: 405, error: "Method Not Allowed" }), true)
+    assert.equal(isRouteUnsupportedStatus({ status: 500, error: "record not found" }), false)
+    assert.equal(isRouteUnsupportedStatus({ error: "route not found" }), false)
+    assert.equal(isRouteUnsupportedStatus(null), false)
+    let calls = 0
+    // A 500 that says "not found": that request falls back quietly, the next one asks again.
+    const recordNotFound = async () => { calls++; throw { status: 500, error: "record not found" } }
+    assert.equal(await readEpisodeRoute("http://srv", recordNotFound), null)
+    assert.deepEqual(await readEpisodeRoute("http://srv", async () => { calls++; return [7] }), [7])
+    assert.equal(calls, 2)
+    // A message without a status: not remembered either.
+    assert.equal(await readEpisodeRoute("http://srv", async () => { calls++; throw { error: "route not found" } }), null)
+    assert.deepEqual(await readEpisodeRoute("http://srv", async () => { calls++; return [] }), [])
+    assert.equal(calls, 4)
+    forgetServersWithoutEpisodeRoute()
+})

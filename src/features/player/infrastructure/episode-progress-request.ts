@@ -28,12 +28,24 @@ export function isRouteMissingError(error: unknown): boolean {
     return typeof message === "string" && /route not found|not found/i.test(message) && !/_NOT_FOUND/.test(message)
 }
 
+/**
+ * Whether the answer proves the server has no such route: only the HTTP status
+ * 404 or 405. A message that only says "not found" (a 500 "record not found",
+ * say) still falls back quietly for that request, but isn't remembered.
+ */
+export function isRouteUnsupportedStatus(error: unknown): boolean {
+    if (typeof error !== "object" || error === null) return false
+    const { status } = error as { status?: unknown }
+    return status === 404 || status === 405
+}
+
 /** The servers (by URL) that answered without the per-episode routes, for this run of the app. */
 const serversWithoutRoute = new Set<string>()
 
 /**
  * Asks one of the per-episode routes, or answers null for an older server
- * without them: the first such answer is remembered for this run of the app,
+ * without them: the first such answer (HTTP 404 or 405, see
+ * isRouteUnsupportedStatus) is remembered for this run of the app,
  * so it isn't asked again on every save, page or player (two extra 404s every
  * 15 s before). Other errors are thrown as they are.
  */
@@ -45,7 +57,7 @@ export async function readEpisodeRoute<T>(serverUrl: string | null | undefined, 
     }
     catch (error) {
         if (isRouteMissingError(error)) {
-            serversWithoutRoute.add(server)
+            if (isRouteUnsupportedStatus(error)) serversWithoutRoute.add(server)
             return null
         }
         throw error
