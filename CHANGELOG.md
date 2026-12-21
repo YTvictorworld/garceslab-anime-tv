@@ -2,6 +2,29 @@
 
 All notable changes to this project will be documented in this file.
 
+## Garceslab Anime v1.2.0
+
+Needs the Garceslab Anime server 1.2.0: update the server first, then the TV app.
+
+- Home: Continue Watching puts the show you watched last first #122
+- Episodes: Each episode remembers its own resume point, so opening another episode no longer loses your place #122
+- Episodes: An episode you watch again and stop halfway now resumes from where you stopped #122
+- Player: A Skip intro button shows up when the opening starts; one OK press skips it #122
+- Player: The Up next countdown now counts down and starts the next episode on its own #122
+- Player: Starting an episode shows simple steps, like "Searching for a release...", "Downloading... 45%" and "Starting playback..." #122
+- Player: When a release isn't ready yet, the file chooser says why and offers Play anyway and Auto-select #122
+- Player: When an episode can't be found, a friendly card says "Sorry, we couldn't find this episode", with OK and Try again #122
+- Player: Searching too often now shows a clear "Too many searches" message: wait a minute and try again #122
+- Player: Picking another episode while one is starting no longer gets the two mixed up #122
+- Connection: When the connection to the server drops and comes back, the TV refreshes your lists, progress and the open page #122
+- Text: Texts that end with three dots now show them properly on the same line #122
+- Speed: The TV asks the server for the same thing fewer times, for example the seasons row and Continue Watching after you leave the player #122
+- Removed: The Online tab, manga and device downloads, which the TV never used, are gone from the TV app #122
+- Removed: The old warning about the server's built-in player no longer shows #122
+- Behind the scenes: The app's code was reorganised into clearer parts; nothing changes for you #91 #93 #96 #98 #100 #112 #114 #122
+- Behind the scenes: Every change is now checked for type errors and the app's structure rules #75 #78
+- Docs: The TV docs are grouped by topic, and the list of changes to the original app is complete #69 #71 #73 #80 #87 #89
+
 ## Garceslab Anime v1.1.0
 
 - ⚡️ Episodes: Mark episodes as watched with the new eye button in the player and under every episode on the anime page #51
