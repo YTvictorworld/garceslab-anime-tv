@@ -425,6 +425,15 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   too; see [docs/features/episode-tags.md](../docs/features/episode-tags.md#chapter-names). The early-skip prompts
   ("Play next episode?", "Choose next episode source?" and the previous-episode ones) use the
   same corner card without a countdown.
+- **Skip intro, Netflix-style.** When the opening starts, a single *Skip intro* button appears
+  over the video in the bottom-right corner (no card, no controls bar) with the focus, so one OK
+  press skips it, without pausing. It stays for the whole opening and fades out when it ends
+  or once used; the ending gets *Skip outro*, but Up next wins. Left/right still seek,
+  up/down show the controls (the skip pill stays in their row), and Back shows the controls
+  and puts the button away for that opening. Nothing shows with *Auto skip OP / ED* on. It sits
+  above the subtitle area (two lines at the chosen size, at least the bottom 22 %), so
+  subtitles are never covered or moved. See
+  [docs/features/episode-tags.md](../docs/features/episode-tags.md#skip-intro-and-skip-outro).
 - **Next episode stays in the player.** For an auto-selected or previous-batch torrent or
   debrid stream, the next episode (the button, the countdown, CH+/CH−, or the episodes
   panel) starts from the player: it stops the current video, shows its loading screen with
@@ -665,7 +674,7 @@ The arrow keys, OK and Back work as on Android TV. LG remotes also have these ke
 | --- | --- | --- |
 | Red | Audio & subtitles (press again to close) | |
 | Green | Episodes | |
-| Yellow | Skip the intro or outro when the button is offered, otherwise show the controls | |
+| Yellow | Skip the intro or outro when the button is offered (as OK on the floating *Skip intro* button), otherwise show the controls | |
 | Blue | Settings | |
 | Info | Show or hide playback stats | |
 | Stop | Leave the player and end the stream (Back keeps it running; see Playback) | |

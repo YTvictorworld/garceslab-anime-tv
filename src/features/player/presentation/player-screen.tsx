@@ -31,6 +31,9 @@ import { TVPlayerControls } from "./tv-player-controls"
 import { TVPlayerDialog } from "./tv-player-dialog"
 import { TVPlayerPanel } from "./tv-player-panel"
 import { TVUpNextAiringNote, TVUpNextCard } from "./tv-up-next-card"
+import { TVSkipButton } from "./tv-skip-button"
+import { floatingSkipButton, skipButtonBottom, skipSegmentKey } from "../domain/skip-button"
+import { hiddenControlsKeyAction } from "../domain/hidden-controls-keys"
 import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/features/direct-play"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
 import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, streamStarts, takeStartFailure } from "@/features/stream-start"
@@ -134,6 +137,8 @@ const SEEK_SNAP_DURATION_RATIO = 0.02
 const SEEK_SNAP_VERTICAL_DECAY = 15
 /** One wheel press may arrive as a click and as OK; the second within this is the same press. */
 const WHEEL_TOGGLE_DEBOUNCE_MS = 400
+/** One OK press reaches the key handler and the focused skip button; the second call within this is the same press. */
+const SKIP_PRESS_DEBOUNCE_MS = 600
 
 
 function isAssSubtitleCodec(codec?: string) {
@@ -399,14 +404,31 @@ function PlayerScreenInner() {
         markCompleted: watchedEye.markWatched,
     })
 
+    // The opening or ending being played (the whole of it, #81), and its key:
+    // the floating skip button stays away only for a segment it was used or
+    // dismissed in (src/features/player/domain/skip-button.ts).
+    const skipSegment = showSkipIntro ? "op" as const : showSkipOutro ? "ed" as const : null
+    const skipInterval = skipSegment === "op" ? skipData.op?.interval : skipSegment === "ed" ? skipData.ed?.interval : undefined
+    const skipKey = skipSegment && skipInterval ? skipSegmentKey(source?.id, skipSegment, skipInterval) : null
+    const [usedSkipKey, setUsedSkipKey] = React.useState<string | null>(null)
+    React.useEffect(() => {
+        // Out of the segment (skipped, ended or seeked away): seeking back in offers it again.
+        setUsedSkipKey(current => current === skipKey ? current : null)
+    }, [skipKey])
+    // One OK press can reach both the key handler and the focused button: only the first skips.
+    const lastSkipAtRef = React.useRef(0)
+
     /** Skips the opening or ending being played; false when neither is. */
     const skipCurrentSegment = React.useCallback(() => {
-        const interval = showSkipIntro ? skipData.op?.interval : showSkipOutro ? skipData.ed?.interval : undefined
-        if (!interval) return false
-        playerSeekTo(interval.endTime)
-        toast.info(showSkipIntro ? "Skipped opening intro" : "Skipped ending outro")
+        if (!skipInterval || !skipKey) return false
+        const now = Date.now()
+        if (now - lastSkipAtRef.current < SKIP_PRESS_DEBOUNCE_MS) return true
+        lastSkipAtRef.current = now
+        setUsedSkipKey(skipKey)
+        playerSeekTo(skipInterval.endTime)
+        toast.info(skipSegment === "op" ? "Skipped opening intro" : "Skipped ending outro")
         return true
-    }, [playerSeekTo, showSkipIntro, showSkipOutro, skipData])
+    }, [playerSeekTo, skipInterval, skipKey, skipSegment])
 
     const videoAspectRatio = getSourceVideoAspectRatio(source)
     const fillZoomScale = getFillZoomScale(screenWidth, screenHeight, videoAspectRatio)
@@ -947,6 +969,8 @@ function PlayerScreenInner() {
 
     /** TV: the "Up next" card (set once useAutoNextEpisode has run, below); read by the key handlers. */
     const upNextRef = React.useRef({ visible: false, cancel: () => {} })
+    /** TV: the floating Skip intro / outro button (set below, once Up next is known); read by the key handlers. */
+    const floatingSkipRef = React.useRef({ shown: false, skip: () => {}, dismiss: () => {} })
 
     // The error and loading screens replace the player and its dialogs.
     const showsBareScreen = !!error || (!!loadingMessage && !source)
@@ -1024,48 +1048,34 @@ function PlayerScreenInner() {
         // The prompts and the Up next card have the focus: arrows and OK are theirs.
         if (panel || nextEpisodePrompt || showExitPrompt || upNextRef.current.visible) return
 
-        // webOS: left/right with the controls hidden bring them up on the seek
-        // bar and start scrubbing on the press itself, not on its release.
-        if (
-            Platform.OS === "web"
-            && !controls.controlsVisible
-            && (event.eventType === "left" || event.eventType === "right")
-        ) {
-            if (tvKeyAction(event) === 0) {
-                scrub.nudge(event.eventType === "left" ? -1 : 1)
+        // Controls hidden: src/features/player/domain/hidden-controls-keys.ts. webOS's
+        // left/right bring them up on the seek bar and scrub on the press itself;
+        // with the floating skip button showing, OK skips and never also plays or pauses.
+        if (!controls.controlsVisible) {
+            const action = hiddenControlsKeyAction({
+                eventType: event.eventType,
+                keyAction: tvKeyAction(event),
+                web: Platform.OS === "web",
+                skipButtonShown: floatingSkipRef.current.shown,
+            })
+            if (action === "seek-back" || action === "seek-forward") {
+                const direction = action === "seek-back" ? -1 : 1
+                if (Platform.OS === "web") scrub.nudge(direction)
+                else player.seekRelative(direction * prefs.buttonSeekSec)
+                controls.showControls()
+            } else if (action === "skip") {
+                floatingSkipRef.current.skip()
+            } else if (action === "toggle-play") {
+                // LG's OK is the Magic Remote wheel; pressing it plays and pauses. Not
+                // for the press that just skipped, whichever way it reached the button.
+                if (Date.now() - lastSkipAtRef.current >= SKIP_PRESS_DEBOUNCE_MS) toggleFromWheel()
+            } else if (action === "show-controls") {
                 controls.showControls()
             }
             return
         }
 
         if (tvKeyAction(event) === 0) return
-
-        if (!controls.controlsVisible) {
-            if (event.eventType === "left") {
-                player.seekRelative(-prefs.buttonSeekSec)
-                controls.showControls()
-                return
-            }
-            if (event.eventType === "right") {
-                player.seekRelative(prefs.buttonSeekSec)
-                controls.showControls()
-                return
-            }
-            // LG's OK is the Magic Remote wheel; pressing it plays and pauses.
-            if (Platform.OS === "web" && (event.eventType === "select" || event.eventType === "enter")) {
-                toggleFromWheel()
-                return
-            }
-            if (
-                event.eventType === "up"
-                || event.eventType === "down"
-                || event.eventType === "select"
-                || event.eventType === "enter"
-            ) {
-                controls.showControls()
-            }
-            return
-        }
 
         if (
             event.eventType === "left"
@@ -1121,6 +1131,14 @@ function PlayerScreenInner() {
                 controls.setControlsVisible(false)
                 return true
             }
+            // Back on the floating skip button shows the controls (with the skip pill in
+            // their row) and puts the button away for this segment, so the next Backs
+            // hide the controls and leave as usual.
+            if (floatingSkipRef.current.shown) {
+                floatingSkipRef.current.dismiss()
+                controls.showControls()
+                return true
+            }
             if (Platform.OS === "web") leavePlayer()
             else setShowExitPrompt(true)
             return true
@@ -1132,6 +1150,7 @@ function PlayerScreenInner() {
         controls.clearHideTimer,
         controls.controlsVisible,
         controls.setControlsVisible,
+        controls.showControls,
         handleBack,
         leavePlayer,
         nextEpisodePrompt,
@@ -1480,6 +1499,25 @@ function PlayerScreenInner() {
         ? upNextAiringNote(nextEpisodeAiring, airingTimeZone)
         : null
     upNextRef.current = { visible: Platform.isTV && upNextVisible, cancel: autoNext.cancelAutoNext }
+
+    // TV (#81): the floating Skip intro / outro button, over the video with the
+    // focus while the opening or ending plays and the controls are hidden. Up
+    // next wins, and it never shows over a panel, prompt or dialog.
+    const floatingSkip = Platform.isTV ? floatingSkipButton({
+        segment: skipSegment,
+        segmentKey: skipKey,
+        usedKey: usedSkipKey,
+        controlsVisible: controls.controlsVisible || controls.controlsLocked,
+        upNextVisible: upNextVisible || autoNext.autoNextCountdown !== null,
+        blocked: showsBareScreen || !!panel || !!nextEpisodePrompt || showExitPrompt || state.isPiPActive,
+    }) : null
+    floatingSkipRef.current = {
+        shown: floatingSkip !== null,
+        skip: () => {
+            skipCurrentSegment()
+        },
+        dismiss: () => setUsedSkipKey(skipKey),
+    }
 
     const shouldConfirmEarlySkip = state.duration > 0
         && remainingTime > NEXT_EPISODE_CONFIRM_REMAINING_SECONDS
@@ -1907,6 +1945,8 @@ function PlayerScreenInner() {
                                 && !nextEpisodePrompt
                                 && !showExitPrompt
                                 && autoNext.autoNextCountdown === null
+                                // The floating skip button has the focus; it comes back here when it goes.
+                                && floatingSkip === null
                             }
                             source={source}
                             state={state}
@@ -1990,6 +2030,14 @@ function PlayerScreenInner() {
                     )
                 )}
 
+
+                {Platform.isTV && !isPiPActive ? (
+                    <TVSkipButton
+                        segment={floatingSkip}
+                        bottom={skipButtonBottom({ screenHeight, subtitleFontSize: prefs.subtitleFontSize })}
+                        onSkip={skipCurrentSegment}
+                    />
+                ) : null}
 
                 {!Platform.isTV && controls.controlsVisible && controls.controlsLocked && !isPiPActive && (
                     <LockModeOverlay insets={insets} onUnlock={controls.handleUnlockScreen} />

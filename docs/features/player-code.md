@@ -27,6 +27,8 @@ No React, React Native, Expo or API imports; `node --test` loads these files dir
 | `player-prefs-sync.ts` | which player preferences follow the profile, and the sync with the server (with the player's copy of the server's type) |
 | `resume-position.ts` | where an episode resumes and its card's progress bar, from the episode's own saved position or the watch history ([episode resume](episode-resume.md); the player's own copies of the server's types) |
 | `scrub.ts` | seeking with the remote (hold to scrub, commit) |
+| `skip-button.ts` | when the TV's floating Skip intro / Skip outro button shows (the whole opening or ending, Up next first, never with Auto skip or over a panel) and how high it sits above the subtitles |
+| `hidden-controls-keys.ts` | what a remote key does while the TV controls are hidden (seek, show the controls, play/pause, or skip with the floating button) |
 | `stream-telemetry.ts` | the torrent stats line of the controls |
 | `subtitle-defaults.ts` | the default subtitle languages and the old-default migration |
 | `track-matching.ts` | which audio and subtitle tracks the player picks |
@@ -64,6 +66,7 @@ The player screen and its parts. `app/(app)/(media)/player.tsx` is only the rout
 | `tv-player-controls.tsx` | the TV's control bar: seek bar and scrubbing, the top bar with the episode and its tag, the buttons (skip, next, audio and subtitles, the eye) |
 | `tv-player-panel.tsx`, `tv-player-dialog.tsx` | the TV's side panels (audio, subtitles, episodes, sources) and dialogs |
 | `tv-up-next-card.tsx`, `tv-mark-watched-card.tsx` | the Up next card and its airing note, and the "Mark as watched?" card |
+| `tv-skip-button.tsx` | the floating Skip intro / Skip outro button over the video ([episode tags and up next](episode-tags.md#skip-intro-and-skip-outro)) |
 | `tv-stream-telemetry.tsx`, `use-tv-scrub.ts`, `tv-player-exit.ts` | the torrent stats line, the scrubbing hook, the exit animation |
 | `player-controls.tsx`, `player-overlays.tsx`, `player-panel.tsx`, `player-auto-next.tsx` | the phone's controls, overlays, panels and up next card |
 | `external-player-picker-sheet.tsx` | the phone's external player picker (the Profile tab opens it too) |

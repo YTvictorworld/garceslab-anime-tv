@@ -1,5 +1,6 @@
 import type { PlayerChapter, PlayerStatus } from "@/lib/player/types"
 import { chapterSegments } from "../../domain/chapter-types"
+import { activeSkipSegment } from "../../domain/skip-button"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
 import { toast } from "@/lib/utils/toast"
@@ -150,19 +151,16 @@ export function useSkipData({
         }
     }, [currentTime, status, skipData, autoSkipOpEd, source?.id, playerSeekTo])
 
-    const showSkipIntro = Boolean(
-        skipData.op &&
-        currentTime >= skipData.op.interval.startTime &&
-        currentTime <= skipData.op.interval.startTime + 15 &&
-        !autoSkipOpEd,
-    )
-
-    const showSkipOutro = Boolean(
-        skipData.ed &&
-        currentTime >= skipData.ed.interval.startTime &&
-        currentTime <= skipData.ed.interval.startTime + 15 &&
-        !autoSkipOpEd,
-    )
+    // Garceslab Anime (#81): offered for the whole opening or ending, not only its
+    // first 15 seconds (src/features/player/domain/skip-button.ts).
+    const activeSegment = activeSkipSegment({
+        op: skipData.op?.interval,
+        ed: skipData.ed?.interval,
+        currentTime,
+        autoSkipOpEd,
+    })
+    const showSkipIntro = activeSegment === "op"
+    const showSkipOutro = activeSegment === "ed"
 
     return {
         skipData,

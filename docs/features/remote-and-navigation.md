@@ -10,7 +10,7 @@ controls, and lists glide to the focused card.
 | --- | --- | --- |
 | Red | Audio & subtitles (press again to close) | |
 | Green | Episodes | |
-| Yellow | Skip the intro or outro when offered, otherwise show the controls | On a Continue watching card: Mark as watched ([episode progress](episode-progress.md#on-a-continue-watching-card)) |
+| Yellow | Skip the intro or outro when offered (OK on the floating button does it too, see [Skip intro](episode-tags.md#skip-intro-and-skip-outro)), otherwise show the controls | On a Continue watching card: Mark as watched ([episode progress](episode-progress.md#on-a-continue-watching-card)) |
 | Blue | Settings | |
 | Info | Show or hide playback stats | |
 | Stop | Leave the player and end the stream (Back keeps it running); leaving before the credits and 85 % never marks the episode watched | |
