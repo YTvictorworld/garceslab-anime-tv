@@ -341,8 +341,10 @@ export async function searchLikeAutoSelect<T extends Release, M extends ReleaseM
                     found.push(...await single())
                 }
             } catch {
-                // This resolution failed; the server goes on to the next one.
-                continue
+                // An error (a 500, the search service's rate limit), not an empty answer: the
+                // next resolutions would most likely fail the same way, so this provider stops
+                // here instead of sending more searches; the server's own auto-select decides.
+                return []
             }
             if (found.length > 0) return found
         }

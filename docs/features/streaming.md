@@ -82,6 +82,17 @@ code at the start of older texts (`LANES_FULL: …`), so both kinds of server wo
 - **No service name:** messages never name the debrid service the server uses; the TV replaces
   any name that slips through with "the debrid service".
 
+- **Too many searches:** when the search service limits the searches, the start says "Too many
+  searches right now. Wait a minute and try again." (on the episode card, not the not-found card).
+  It is read from the server's `SEARCH_RATE_LIMITED` code, or from an older server's raw text with
+  `RATE_LIMIT_EXCEEDED` or `status:429`. The TV's own release check stops a search source's
+  remaining resolutions after an error (a 429, a 500) instead of sending three more searches; an
+  empty answer still goes on to the next resolution.
+- **No internal dumps:** a start failure whose text is an internal dump (`promise rejected:`,
+  `map[`, a panic) shows "Something went wrong starting this episode. Try again."; the raw text
+  stays in the debug log. Code: `startErrorText` in `src/shared/utils/server-errors.ts`; tests in
+  `tests/start-error-text.test.ts`.
+
 ### When a release's files can't be listed
 
 Picking a release by hand opens the file chooser. When it has no files to show, it says why, in

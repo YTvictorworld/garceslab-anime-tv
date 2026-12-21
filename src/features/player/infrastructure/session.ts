@@ -22,7 +22,7 @@ import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
 import { episodeNotFoundFailure, failureEventApplies, recordStartFailure, streamStarts } from "@/features/stream-start"
 import { streamStartStepLabel } from "@/features/stream-start"
-import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
+import { GENERIC_START_ERROR_MESSAGE, serverErrorRetryable, startErrorText } from "@/shared/utils/server-errors"
 import {
     type ActiveStreamSession,
     activeStreamSessionAtom,
@@ -510,8 +510,9 @@ export function usePlayerEventListener() {
                         if (event.payload) {
                             log.error("The server could not open the stream", event.payload)
                             const notFound = episodeNotFoundFailure(String(event.payload), Platform.isTV, streamStarts.current())
-                            setError(notFound ?? `Could not start the stream: ${event.payload}`)
-                            setStreamStartError(notFound ?? String(event.payload))
+                            const shown = notFound ?? startErrorText(String(event.payload), GENERIC_START_ERROR_MESSAGE)
+                            setError(notFound ?? `Could not start the stream: ${shown}`)
+                            setStreamStartError(shown)
                         }
                         resetTorrentStreamState()
                         return
@@ -519,7 +520,7 @@ export function usePlayerEventListener() {
                         log.error("Direct stream error", event.payload)
                         // The server unloads a stream that failed.
                         forgetKeptStream()
-                        const message = serverErrorText(event.payload?.error, "The stream failed")
+                        const message = startErrorText(event.payload?.error, "The stream failed")
                         setError(message)
                         setStreamStartError(message)
                         // Debrid sends nothing after this, so the entry would keep "preparing".
@@ -668,7 +669,7 @@ export function usePlayerEventListener() {
                             // "No release of this episode": the friendly card on the TV (episode-not-found.ts),
                             // only for the start in flight that sent the request (not one cancelled meanwhile).
                             setStreamStartError(episodeNotFoundFailure(payload, Platform.isTV, streamStarts.current())
-                                ?? serverErrorText(payload.message, "The debrid stream failed"))
+                                ?? startErrorText(payload, "The debrid stream failed"))
                             forgetKeptStream("debrid")
                             resetTorrentStreamState()
                             return

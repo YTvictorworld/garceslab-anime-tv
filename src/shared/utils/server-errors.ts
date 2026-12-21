@@ -94,3 +94,38 @@ export function serverErrorText(error: unknown, fallback: string): string {
     const text = errorText(error).trim().replace(/^[A-Z][A-Z0-9_]+:\s*/, "")
     return withoutProviderNames(text || fallback)
 }
+
+/** What the TV says when the search service limits how many searches it takes. */
+export const SEARCH_RATE_LIMITED_MESSAGE = "Too many searches right now. Wait a minute and try again."
+/** What the TV says for a start failure whose text is no sentence for people (an internal dump). */
+export const GENERIC_START_ERROR_MESSAGE = "Something went wrong starting this episode. Try again."
+
+/**
+ * The search service refused because of too many searches: the server's code
+ * SEARCH_RATE_LIMITED, or an older server's raw text with the service's
+ * RATE_LIMIT_EXCEEDED or a "status:429".
+ */
+export function isSearchRateLimited(error: unknown): boolean {
+    if (serverErrorCode(error) === "SEARCH_RATE_LIMITED") return true
+    return /RATE_LIMIT_EXCEEDED|\bstatus:\s*429\b/.test(errorText(error))
+}
+
+/**
+ * Whether a server text is an internal dump rather than a sentence (an older
+ * server passed a search extension's rejected promise through: "promise
+ * rejected: map[code:... status:429]", a Go map, a panic).
+ */
+export function isRawErrorDump(text: string): boolean {
+    return /promise rejected:|\bmap\[|\bpanic:|\bgoroutine \d/i.test(text)
+}
+
+/**
+ * The text to show for a failed stream start: the rate limit in plain words,
+ * a generic sentence instead of an internal dump (the caller logs the raw
+ * error), else the server's text as serverErrorText gives it.
+ */
+export function startErrorText(error: unknown, fallback: string): string {
+    if (isSearchRateLimited(error)) return SEARCH_RATE_LIMITED_MESSAGE
+    const text = serverErrorText(error, fallback)
+    return isRawErrorDump(text) ? GENERIC_START_ERROR_MESSAGE : text
+}

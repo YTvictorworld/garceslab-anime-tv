@@ -10,7 +10,7 @@ import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason
 import { STREAM_START_STEP_LABELS } from "../../domain/stream-start-steps.ts"
 import { episodeNotFoundCard, episodeNotFoundFailure, isEpisodeSearchEmpty } from "../../domain/episode-not-found.ts"
 import { useStreamStartPorts } from "../../application/ports-context"
-import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
+import { serverErrorRetryable, startErrorText } from "@/shared/utils/server-errors"
 import {
     activeStreamSessionAtom,
     debridStreamStateAtom,
@@ -83,7 +83,8 @@ function streamErrorMessage(error: unknown, startId: number) {
     if (notFound) return notFound
     const message = error instanceof Error ? error.message : typeof error === "string" ? error : ""
     // LANES_FULL ("All 3 viewing slots are in use (…)"), PLAYBACK_BUSY: plain sentences.
-    return profileErrorMessage(message) ?? serverErrorText(error, "The server couldn't start the stream")
+    // The rate limit in plain words; an internal dump becomes a generic sentence (the raw error is logged).
+    return profileErrorMessage(message) ?? startErrorText(error, "The server couldn't start the stream")
 }
 
 export function useTorrentStreamController({ entry, mode = "stream" }: UseTorrentStreamControllerParams) {
