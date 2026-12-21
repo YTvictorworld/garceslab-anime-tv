@@ -272,7 +272,7 @@ the suggestions fall back to the first AniList results.
 
 ## Episode tags
 
-On a show's page (library, Torrents and online stream lists), episode cards can carry a small
+On a show's page (library and Torrents lists), episode cards can carry a small
 pill in the top-right corner of the art: **CANON** (muted lilac outline), **FILLER** (orange),
 **RECAP** (grey) or **MIX** (no source reports it yet). They come from MyAnimeList data through
 the Garceslab Anime server (`GET /api/v1/anime/episode-tags/{id}`) and appear only for a show
@@ -311,7 +311,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
 
 - **Containers and codecs:** whatever the TV's media pipeline decodes. That is usually
   MKV and MP4 with H.264 (8-bit, up to High profile), HEVC Main/Main10, VP9 and AV1
-  video, and AAC/AC-3/E-AC-3 audio. HLS (online streams) plays natively.
+  video, and AAC/AC-3/E-AC-3 audio. HLS plays natively.
 - **Direct play or transcoding (library files).** Before playing a library file, Tenji asks
   the server for its codecs and checks them against what the TV decodes:
   - It plays the file as it is (*direct play*) unless it knows the TV can't. Files it
@@ -334,7 +334,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     transcode's renditions taller than 1080p are left out, so it never switches to one.
   - Audio the browser says it can't play (e.g. DTS, TrueHD, sometimes Opus or FLAC) only
     gives a warning: the TV's file player often plays what its MSE check refuses.
-  - Torrent, debrid and online streams play as they are; the server can't transcode
+  - Torrent and debrid streams play as they are (so did online streams, now parked); the server can't transcode
     them (Seanime 3.10's direct stream serves the file's bytes, and its transcoder only
     takes a file on the server's disk). When the TV can't play a torrent or debrid stream,
     the error names what it couldn't take (10-bit H.264 is read from the video track's
@@ -431,7 +431,7 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   what the server is doing (searching, the chosen release, debrid status), and plays the
   new stream when it is ready. The old stream ends as the new one starts. Back on that
   screen cancels the start and returns to the show page. It goes to the show page instead
-  when the picker is needed (a hand-picked release), for online streams, and after a failed start (with a toast).
+  when the picker is needed (a hand-picked release) and after a failed start (with a toast).
 - **Debrid streams keep running** after you leave the player, in case Back was
   pressed by accident. The server goes on downloading the episode's file (it marks the whole
   file for download) and Tenji keeps the subtitle lines it sends meanwhile. Playing that
@@ -441,8 +441,8 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
   request checks that the server still serves that stream; if it doesn't (it restarted,
   another device started a stream, the torrent was stopped elsewhere), the episode starts
   afresh as usual.
-  - The kept stream ends when another episode or video starts (torrent, debrid, library file
-    or online stream), with *Stop* on that card, when the episode played to the end or the
+  - The kept stream ends when another episode or video starts (torrent, debrid or library
+    file), with *Stop* on that card, when the episode played to the end or the
     player failed, after 30 minutes nobody watched it, when the app is hidden (Home, another
     app, standby: a suspended TV runs no timers) and when it closes (sent as the page
     unloads, so not guaranteed). Stopping the stream on the server ends it too, and so does
@@ -770,7 +770,7 @@ Debrid (TorBox) streams play **directly**: the server only resolves the link and
 TV's `<video>` plays it, with the MKV's own subtitles read on the TV. This is what lets
 **up to three TVs watch at the same time** (the server keeps one *viewing slot* per
 device; see `docs/features/phase2-direct-play.md` in the server repository, and [docs/features/direct-play.md](../docs/features/direct-play.md)). Library
-files and online streams play as before; the server's own torrent streaming is parked
+files play as before; online streaming ([parked](../src/parked/onlinestream/README.md)) and the server's own torrent streaming are parked
 ([docs/features/streaming.md](../docs/features/streaming.md)). Build with `EXPO_PUBLIC_DIRECT_PLAY=0`
 to send every debrid stream through the server instead.
 
