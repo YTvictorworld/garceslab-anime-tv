@@ -1,5 +1,6 @@
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import { streamStarts } from "@/features/stream-start"
+import { noteReconnect } from "@/lib/connection-epoch"
 import { createReconnectTracker } from "@/lib/reconnect-resync"
 import { logger } from "@/lib/utils/logger"
 import { useQueryClient } from "@tanstack/react-query"
@@ -36,6 +37,8 @@ export function useResyncOnReconnect(connected: boolean, plannedReconnect: React
     const [tracker] = React.useState(() => createReconnectTracker())
     /** The timer of the re-sync held back by the minimum gap (a trailing throttle). */
     const trailingTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null)
+    /** The connection state seen last, and whether it was ever up (to tell a reconnect). */
+    const lastConnection = React.useRef({ connected: false, ever: false })
 
     const resync = React.useCallback((reason: string) => {
         log.info(reason, { startInFlight: streamStarts.current() !== null })
@@ -58,6 +61,10 @@ export function useResyncOnReconnect(connected: boolean, plannedReconnect: React
     React.useEffect(() => {
         const planned = connected && plannedReconnect.current
         if (connected) plannedReconnect.current = false
+        // Every reconnect (also one the re-sync skips): what the app learned about the server
+        // before it may be stale, e.g. a "no such route" answered while the server restarted.
+        if (connected && !lastConnection.current.connected && lastConnection.current.ever) noteReconnect()
+        lastConnection.current = { connected, ever: lastConnection.current.ever || connected }
         if (tracker.update(connected, { planned })) {
             resync("Live connection is back; refreshing what may have changed meanwhile")
             return

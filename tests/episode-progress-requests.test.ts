@@ -104,3 +104,18 @@ test("a stream start's prefetch and the player opening seconds later make one re
     const api = readFileSync(new URL("../src/features/player/infrastructure/episode-progress-api.ts", import.meta.url), "utf8")
     assert.equal(api.match(/staleTime: EPISODE_POSITIONS_STALE_MS/g)?.length, 2)
 })
+
+test("a remembered missing route is asked again after the live connection comes back (a proxy 404 during a restart doesn't stick)", async () => {
+    forgetServersWithoutEpisodeRoute()
+    const { noteReconnect } = await import("../src/lib/connection-epoch.ts")
+    let calls = 0
+    // The server restarts: its proxy answers 404 meanwhile.
+    assert.equal(await readEpisodeRoute("http://srv", async () => { calls++; throw { status: 404, error: "Not Found" } }), null)
+    assert.equal(await readEpisodeRoute("http://srv", async () => { calls++; return [1] }), null, "remembered while connected")
+    assert.equal(calls, 1)
+    // The live connection drops and comes back: the server is asked again.
+    noteReconnect()
+    assert.deepEqual(await readEpisodeRoute("http://srv", async () => { calls++; return [1] }), [1])
+    assert.equal(calls, 2)
+    forgetServersWithoutEpisodeRoute()
+})

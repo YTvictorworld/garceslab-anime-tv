@@ -1,5 +1,6 @@
-// Pure (no imports) so node --test can load it: how the per-episode positions
+// Pure (only the connection's reconnect count) so node --test can load it: how the per-episode positions
 // are asked for, and how an older server without the route is recognised.
+import { connectionEpoch } from "@/lib/connection-epoch"
 
 /**
  * How long one anime's positions count as fresh: the stream start's prefetch
@@ -47,25 +48,31 @@ export function isRouteUnsupportedStatus(error: unknown): boolean {
     return status === 404 || status === 405
 }
 
-/** The servers (by URL) that answered without the per-episode routes, for this run of the app. */
-const serversWithoutRoute = new Set<string>()
+/**
+ * The servers (by URL) that answered without the per-episode routes, with the
+ * connection's reconnect count then: an answer from before the last reconnect
+ * is dropped (a proxy's 404 while the server restarted, or a server updated
+ * since).
+ */
+const serversWithoutRoute = new Map<string, number>()
 
 /**
  * Asks one of the per-episode routes, or answers null for an older server
  * without them: the first such answer (HTTP 404 or 405, see
- * isRouteUnsupportedStatus) is remembered for this run of the app,
+ * isRouteUnsupportedStatus) is remembered until the live connection drops and
+ * comes back (or the app restarts),
  * so it isn't asked again on every save, page or player (two extra 404s every
  * 15 s before). Other errors are thrown as they are.
  */
 export async function readEpisodeRoute<T>(serverUrl: string | null | undefined, request: () => Promise<T | undefined>): Promise<T | null> {
     const server = serverUrl ?? ""
-    if (serversWithoutRoute.has(server)) return null
+    if (serversWithoutRoute.get(server) === connectionEpoch()) return null
     try {
         return (await request()) ?? null
     }
     catch (error) {
         if (isRouteMissingError(error)) {
-            if (isRouteUnsupportedStatus(error)) serversWithoutRoute.add(server)
+            if (isRouteUnsupportedStatus(error)) serversWithoutRoute.set(server, connectionEpoch())
             return null
         }
         throw error
