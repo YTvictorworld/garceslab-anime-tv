@@ -8,6 +8,7 @@ import { streamPlaybackType } from "@/lib/player/direct-stream"
 import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kept-direct-stream"
 import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "../../domain/stream-start.ts"
 import { STREAM_START_STEP_LABELS } from "../../domain/stream-start-steps.ts"
+import { episodeNotFoundCard, episodeNotFoundFailure, isEpisodeSearchEmpty } from "../../domain/episode-not-found.ts"
 import { useStreamStartPorts } from "../../application/ports-context"
 import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
 import {
@@ -73,8 +74,13 @@ type UseTorrentStreamControllerParams = {
     mode?: "stream" | "download"
 }
 
-/** The message of a failed stream request, for the TV start screen's card. */
+/**
+ * The message of a failed stream request, for the TV start screen's card. On the TV, "no release
+ * of this episode" also opens the friendly card (episode-not-found.ts).
+ */
 function streamErrorMessage(error: unknown) {
+    const notFound = episodeNotFoundFailure(error, Platform.isTV)
+    if (notFound) return notFound
     const message = error instanceof Error ? error.message : typeof error === "string" ? error : ""
     // LANES_FULL ("All 3 viewing slots are in use (…)"), PLAYBACK_BUSY: plain sentences.
     return profileErrorMessage(message) ?? serverErrorText(error, "The server couldn't start the stream")
@@ -278,11 +284,32 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
     const {
         data: searchData,
         isLoading: isSearching,
+        isFetching: isFetchingSearch,
+        error: searchError,
         refetch: refetchSearch,
     } = server.useTorrentSearch(
         searchVariables,
         pickerOpen && sheetStage === "torrents" && !!selectedEpisode && selectedProviderId !== NONE_PROVIDER,
     )
+
+    // TV: a search for the episode that answers with no release opens the episode-not-found card
+    // ("Try again" searches again), once per answer: when a search ends, not on every render.
+    const searchWasFetchingRef = React.useRef(false)
+    React.useEffect(() => {
+        const ended = searchWasFetchingRef.current && !isFetchingSearch
+        searchWasFetchingRef.current = isFetchingSearch
+        if (!ended || !Platform.isTV || mode === "download" || !pickerOpen || sheetStage !== "torrents") return
+        if (!isEpisodeSearchEmpty({
+            answered: searchData !== undefined,
+            fetching: isFetchingSearch,
+            failed: !!searchError,
+            count: searchData?.torrents?.length ?? 0,
+            typedQuery: searchVariables.query ?? "",
+        })) return
+        episodeNotFoundCard.show(() => {
+            void refetchSearch()
+        })
+    }, [isFetchingSearch, mode, pickerOpen, refetchSearch, searchData, searchError, searchVariables.query, sheetStage])
 
     const torrentMetadataByInfoHash = React.useMemo<Record<string, ReleaseNameInfo | undefined>>(() => {
         const metadata = searchData?.torrentMetadata
@@ -525,6 +552,12 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         return false
     }, [clearPendingStreamState])
 
+    /** The starts below, for "Try again" on the episode-not-found card (set once they exist). */
+    const retryStartRef = React.useRef<{
+        auto: (episode: StreamEpisode, mode?: StreamMode) => StreamStartResult
+        manual: (params: Parameters<typeof startManualStream>[0], mode?: StreamMode) => StreamStartResult
+    } | null>(null)
+
     const startAutoSelectedStream = React.useCallback((episode: StreamEpisode, mode: StreamMode = streamMode): StreamStartResult => {
         if (mode !== "debrid") return blockedStart(NO_DEBRID_SERVICE_MESSAGE, { mediaId, episodeNumber: episode.episodeNumber, step: "auto-select" })
         const aniDBEpisode = episode.aniDBEpisode
@@ -567,6 +600,11 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         })
 
         rememberDebridStart({ mediaId, episodeNumber: episode.episodeNumber, episode, kind: "auto-select" })
+        // "Try again" on the episode-not-found card runs it again, with the TV's release check.
+        episodeNotFoundCard.prepareRetry(() => {
+            const again = retryStartRef.current?.auto(episode, mode)
+            if (again) failStartedStream(again)
+        })
         startDebridStream(
             {
                 mediaId,
@@ -602,8 +640,8 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         )
         return STARTED
     },
-        [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, handleStartAnswer, mediaId, resetPicker, setActiveStreamSession, setDebridStreamState,
-            setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
+        [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, failStartedStream, handleStartAnswer, mediaId, resetPicker, setActiveStreamSession,
+            setDebridStreamState, setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
 
     const startManualStream = React.useCallback((params: {
         episode: StreamEpisode
@@ -664,6 +702,10 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             kind: "manual",
             manual: { torrent: params.torrent, fileId: params.fileId, fileIndex: params.fileIndex, batchEpisodeFiles: params.batchEpisodeFiles },
         })
+        episodeNotFoundCard.prepareRetry(() => {
+            const again = retryStartRef.current?.manual(params, mode)
+            if (again) failStartedStream(again)
+        })
         startDebridStream(
             {
                 mediaId,
@@ -705,8 +747,8 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         )
         return STARTED
     },
-        [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, handleStartAnswer, mediaId, resetPicker, setActiveStreamSession, setDebridStreamState,
-            setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
+        [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, failStartedStream, handleStartAnswer, mediaId, resetPicker, setActiveStreamSession,
+            setDebridStreamState, setIsPreparing, setLoadingState, setPendingInfo, setStreamSessionMode, startDebridStream, streamMode])
 
     // Web TVs (LG, Samsung) don't reliably play FLAC in a video and the server can't transcode
     // a stream, so a comparable release without it is started instead.
@@ -749,6 +791,10 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         return STARTED
     }, [beginStart, blockedStart, choosePlayableAutoRelease, ensureLiveConnection, entry, failStartedStream, mediaId, setActiveStreamSession, setIsPreparing,
         setPendingInfo, startAutoSelectedStream, startManualStream, streamMode])
+
+    React.useEffect(() => {
+        retryStartRef.current = { auto: startPlayableAutoSelectedStream, manual: startManualStream }
+    }, [startManualStream, startPlayableAutoSelectedStream])
 
     const buildBatchEpisodeFiles = React.useCallback((
         previews: StreamFilePreview[] | undefined,

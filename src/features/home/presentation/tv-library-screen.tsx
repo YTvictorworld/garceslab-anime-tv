@@ -28,7 +28,7 @@ import { useTVFocus } from "@/components/tv/tv-focus"
 import { SCRIM_SCROLL_THRESHOLD, TVNavScrim, useScrolledPast } from "@/components/tv/tv-nav-scrim"
 import type { TVMediaMeta } from "@/components/tv/tv-shelf"
 import { pickUpcomingEpisodes, type UpcomingEpisode } from "@/components/tv/tv-upcoming-episodes"
-import { type ContinueStartResult, TVContinueStreamStarter, useStreamStartStatus } from "@/features/stream-start"
+import { type ContinueStartResult, episodeNotFoundCard, TVContinueStreamStarter, useStreamStartStatus } from "@/features/stream-start"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
 import { toast } from "@/lib/utils/toast"
 import {
@@ -332,6 +332,10 @@ export function TVLibraryScreen() {
         if (!current || current.phase !== "starting") return
         if (result.kind === "failed") {
             setStreamStart({ ...current, phase: "failed", message: result.message })
+            // The episode-not-found card's "Try again" starts the card again (its own start is gone).
+            episodeNotFoundCard.replaceRetry(() => {
+                setStreamStart({ id: Date.now(), mediaId: current.mediaId, episodeNumber: current.episodeNumber, phase: "starting" })
+            })
             return
         }
         setStreamStart(null)

@@ -29,7 +29,7 @@ import { TorrentStreamView } from "./torrent-stream-view"
 import { TVPillButton, TV, tvSize } from "@/components/tv"
 import { TVTorrentStreamPickerDrawer } from "@/features/stream-start"
 import { useTorrentStreamController } from "@/features/stream-start"
-import { type ContinueStartResult, TVStreamStartWatch, useStreamStartStatus } from "@/features/stream-start"
+import { type ContinueStartResult, episodeNotFoundCard, TVStreamStartWatch, useStreamStartStatus } from "@/features/stream-start"
 import type { TVEpisodeCardStatus } from "@/components/tv/tv-episode-card"
 import { useIsFocused } from "expo-router"
 
@@ -109,6 +109,10 @@ export function AnimeEntryTorrentStreamSection({ entry, resumeRef }: AnimeEntryT
         if (!current || current.phase !== "starting") return
         if (result.kind === "failed") {
             setCardStart({ ...current, phase: "failed", message: result.message })
+            // The episode-not-found card's "Try again" starts the card again, with its progress.
+            episodeNotFoundCard.replaceRetry(() => {
+                setCardStart({ id: Date.now(), episodeNumber: current.episodeNumber, phase: "starting" })
+            })
             return
         }
         // Playing, or the release list opened on this page (auto-select off).

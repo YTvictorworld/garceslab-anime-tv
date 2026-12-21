@@ -4,6 +4,7 @@ import { useOfflineSyncService, useServerLocalSyncService } from "@/lib/offline"
 import { TVEpisodeActionsHost } from "@/components/tv/tv-episode-actions"
 import { TVEntryRouteTracker } from "@/components/tv/tv-focus"
 import { TVUpdateHostMount } from "@/features/tv-updates"
+import { TVEpisodeNotFoundCard } from "@/features/stream-start"
 import { tvStackScreenLayout } from "@/components/tv/tv-screen-transition"
 import { usePlayerEventListener } from "@/features/player"
 import { useCompletionSaveService } from "@/features/player"
@@ -66,6 +67,8 @@ export default function AppLayout() {
             {Platform.isTV && <TVUpdateHostMount />}
             {/* Garceslab Anime: "Mark as watched" on episode cards (docs/features/episode-progress.md) */}
             {Platform.isTV && <TVEpisodeActionsHost />}
+            {/* Garceslab Anime: "Sorry, we couldn't find this episode" (docs/features/stream-start-code.md) */}
+            {Platform.isTV && <TVEpisodeNotFoundCard />}
         </ServerDataWrapper>
     )
 }

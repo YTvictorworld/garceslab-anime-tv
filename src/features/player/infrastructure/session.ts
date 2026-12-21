@@ -20,7 +20,7 @@ import { Platform } from "react-native"
 import { NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parseNativePlayerEvent, terminateDirectStream } from "@/lib/player/direct-stream"
 import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
-import { recordStartFailure, streamStarts } from "@/features/stream-start"
+import { episodeNotFoundFailure, recordStartFailure, streamStarts } from "@/features/stream-start"
 import { streamStartStepLabel } from "@/features/stream-start"
 import { serverErrorRetryable, serverErrorText } from "@/shared/utils/server-errors"
 import {
@@ -503,8 +503,9 @@ export function usePlayerEventListener() {
                         // No reason: the stream was cancelled on purpose.
                         if (event.payload) {
                             log.error("The server could not open the stream", event.payload)
-                            setError(`Could not start the stream: ${event.payload}`)
-                            setStreamStartError(String(event.payload))
+                            const notFound = episodeNotFoundFailure(String(event.payload), Platform.isTV && streamStarts.current() !== null)
+                            setError(notFound ?? `Could not start the stream: ${event.payload}`)
+                            setStreamStartError(notFound ?? String(event.payload))
                         }
                         resetTorrentStreamState()
                         return
@@ -652,7 +653,10 @@ export function usePlayerEventListener() {
                             logStreamState("debrid", payload.status, true, payload.message)
                             // A server with structured errors (#19) may say whether another try can work.
                             recordStartFailure(serverErrorRetryable(payload), Date.now(), streamStarts.current())
-                            setStreamStartError(serverErrorText(payload.message, "The debrid stream failed"))
+                            // "No release of this episode": the friendly card on the TV (episode-not-found.ts),
+                            // only for a start still in flight (not one cancelled meanwhile).
+                            setStreamStartError(episodeNotFoundFailure(payload, Platform.isTV && streamStarts.current() !== null)
+                                ?? serverErrorText(payload.message, "The debrid stream failed"))
                             forgetKeptStream("debrid")
                             resetTorrentStreamState()
                             return

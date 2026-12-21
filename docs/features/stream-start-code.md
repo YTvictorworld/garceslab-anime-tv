@@ -17,6 +17,7 @@ No React, React Native, Expo or API imports; `node --test` loads these files dir
 |---|---|
 | `stream-start.ts` | which start is current (each start has an id), whether a start may begin, the last start failure the player reads for its server fallback, and what to do with a late answer from an earlier start (#120) |
 | `stream-start-steps.ts` | the plain step names ("Searching for a release...", "Downloading... 45%", "Preparing..."), never the service's name |
+| `episode-not-found.ts` | whether a failed start means "no release of this episode" (a structured code if the server sends one, else its "no torrents found" text), whether the release search for the episode came back empty, the card's words, and the card's shared state (open, OK, *Try again* with the same start) |
 | `file-chooser-state.ts` | what the file chooser says when a release has no files to list ("not ready yet" with *Play anyway* and *Auto-select*, an error with *Retry* only when the server says it can work) |
 | `auto-select-ranking.ts` | the server's stream auto-select redone on the TV (the same searches, filters and scores), and the release to start instead when the one it would take has audio the TV can't play |
 | `release-audio.ts` | audio a release's name says the TV can't play (FLAC) |
@@ -59,6 +60,7 @@ arguments, so the queries, their keys and when they run don't change.
 | `tv-torrent-stream-picker-drawer.tsx` | the TV release picker and file chooser (the drawer), typed with the feature's own types |
 | `torrent-stream-picker-sheet.tsx` | the phone's release picker sheet (the anime page and the server download modal), typed with the feature's own types |
 | `tv-continue-stream-starter.tsx` | webOS: starts an episode from a Continue watching card without opening the show (it loads the show through the port and presses the episode with the controller), and follows a start for the card (`TVStreamStartWatch`, `useStreamStartStatus`) |
+| `tv-episode-not-found-card.tsx` | the TV's "Sorry, we couldn't find this episode" card, mounted once in `app/(app)/_layout.tsx`: centred, OK focused, OK and Back close it and give the focus back, *Try again* runs the same start |
 | `player-next-stream.tsx` | the next episode's stream started from the player (and the player's retries through the server), with the controller; it loads the show through the port. The player's screen imports it from `@/features/stream-start` |
 | `public.ts` | what code outside the feature uses (re-exported by `index.ts`): the controller, the TV picker, the phone's picker sheet, the Continue watching starter, its options (`StreamMode`, resolutions, sheet stages) and its result type |
 

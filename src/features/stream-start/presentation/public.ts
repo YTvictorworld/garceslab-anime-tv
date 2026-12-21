@@ -19,4 +19,5 @@ export {
     TVStreamStartWatch,
     useStreamStartStatus,
 } from "./tv-continue-stream-starter"
+export { TVEpisodeNotFoundCard } from "./tv-episode-not-found-card"
 export { type NextStreamRequest, PlayerNextStream, PlayerNextStreamProgress } from "./player-next-stream"

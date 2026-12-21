@@ -98,6 +98,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### player
 
+- 2026-12 · [A friendly card when the episode isn't found (#122)](modifications/player/2026-12-episode-not-found-card.md)
 - 2026-12 · [A late answer of an old stream start no longer clears the new one (#122)](modifications/player/2026-12-stale-stream-start-answers.md)
 - 2026-12 · [A Skip intro button over the video, ready to press with OK (#122)](modifications/player/2026-12-floating-skip-intro-button.md)
 - 2026-12 · [Clear messages from the server's error codes, and no pointless retries (#122)](modifications/player/2026-12-structured-server-errors.md)

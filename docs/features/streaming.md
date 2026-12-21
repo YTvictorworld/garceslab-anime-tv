@@ -27,10 +27,31 @@ Without a debrid service set up on the server, an episode can't be streamed: the
 ## Stream start steps
 
 While an episode starts, the start card and the player's loading screen show the step in plain,
-generic words, never the debrid service's name: **Searching for a release…**, **Adding the
-release…**, **Downloading… 45%**, **Preparing…** and **Starting playback…**. A server text that
-says more than a step (the language wait, "Downloading the Spanish release… 40%", or "Waiting for
-the release's files…") is shown as it is, with any service name replaced by "the debrid service".
+generic words, never the debrid service's name: **Searching for a release...**, **Adding the
+release...**, **Downloading... 45%**, **Preparing...** and **Starting playback...** (three periods: webOS
+draws the "…" character mid-line). A server text that says more than a step (the language wait,
+"Downloading the Spanish release... 40%", or "Waiting for the release's files...") is shown as it
+is, with three periods for its "…" and any service name replaced by "the debrid service".
+
+## When the episode isn't found
+
+When no release of the episode exists (the server's auto-select found nothing: its stream state
+says "Failed to select best torrent, no torrents found with any resolution" and the start request
+answers 500), the TV shows a card in the middle of the screen instead of that text: a sad face,
+**"Sorry, we couldn't find this episode"** and "It isn't on our servers yet. Try again later or
+pick another episode.", with **OK** (focused; it closes the card and the focus goes back to where
+it was, as Back does) and **Try again** (starts the same episode the same way again). The episode
+card that started it says "Couldn't find this episode". The same card shows when the release list
+of an episode comes back empty (not for a search the viewer typed, which keeps "No releases found
+for this episode."; *Try again* searches again).
+
+It is recognised by a structured code if the server sends one (`NO_RELEASES_FOUND` or
+`NO_TORRENTS_FOUND`; it doesn't yet), otherwise by the server's "no torrents found" text. Any
+other failure (sign-in, the service down, a viewing slot, a cancelled or replaced start) keeps its
+own message, and a failure arriving for a start already cancelled shows no card. The card uses
+plain ASCII and the app's icon font (no emoji), and never names the service. Code:
+`domain/episode-not-found.ts` and `presentation/tv-episode-not-found-card.tsx`
+([code map](stream-start-code.md)); tests in `tests/episode-not-found.test.ts`.
 
 ## When a start is replaced
 
