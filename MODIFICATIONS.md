@@ -145,6 +145,7 @@ with its date and the files it touched. This index is generated from those files
 
 ### webos-platform
 
+- 2026-12 · [Texts end with three periods instead of the ellipsis glyph (#122)](modifications/webos-platform/2026-12-three-period-ellipsis.md)
 - 2026-12 · [The TV refreshes what it missed after the server connection comes back (#122)](modifications/webos-platform/2026-12-resync-after-reconnect.md)
 - 2026-12 · [The TV gets lighter: CPU and memory measurement (#122, refactor step T-13)](modifications/webos-platform/2026-12-tv-performance.md)
 - 2026-11 · [TEST ENVIRONMENT tag in the GA Test app (#32)](modifications/webos-platform/2026-11-ga-test-environment-tag.md)

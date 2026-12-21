@@ -67,7 +67,7 @@ export function fileChooserRetry(problem: FileChooserProblem, refetching: boolea
  * (fileChooserRetryPress).
  */
 export function fileChooserRetryButton(retry: Exclude<FileChooserRetry, "hidden">): { label: string; busy: boolean } {
-    return retry === "retrying" ? { label: "Retrying…", busy: true } : { label: "Retry", busy: false }
+    return retry === "retrying" ? { label: "Retrying...", busy: true } : { label: "Retry", busy: false }
 }
 
 /** A press on the Retry button: asks again only when it isn't already asking. */

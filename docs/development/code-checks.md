@@ -1,5 +1,5 @@
-# Code checks: types and import cycles
-<!-- summary: The typecheck and the import-cycle check CI runs on every pull request, and how to fix what they report -->
+# Code checks: types, import cycles and texts
+<!-- summary: The typecheck, the import-cycle check and the ellipsis-glyph test CI runs on every pull request, and how to fix what they report -->
 
 Besides the unit tests, CI (the *Tests and webOS .ipk* job in
 [`.github/workflows/webos.yml`](../../.github/workflows/webos.yml)) runs two checks on every pull
@@ -60,3 +60,14 @@ feature's `domain/` importing `@/shared/utils/server-errors` (relative paths can
 feature, see the [folder rules](../architecture/folder-rules.md)). Platform files (`.web.ts`) are
 not picked; the tests load the plain modules. It needs Node 22.15 or later (`registerHooks`), which
 CI's Node 22 has.
+
+## No ellipsis glyph in the app's texts
+
+On the webOS TV the one-character ellipsis "…" (U+2026) is drawn vertically centred with the
+app's font, so "Searching for a release…" shows the dots in the middle of the line. Every text the
+app shows uses three periods instead ("Searching for a release..."). `tests/no-ellipsis-glyph.test.ts`
+keeps it that way: it parses every `.ts` and `.tsx` file under `app/` and `src/` (the generated
+API files left out) with the TypeScript compiler and fails on a string literal, template text or
+JSX text that holds the glyph, written as-is or as `…`. Comments, docs, regular expressions
+and test names may still use it. Step texts the server sends with the glyph get three periods
+when the stream-start screens show them.

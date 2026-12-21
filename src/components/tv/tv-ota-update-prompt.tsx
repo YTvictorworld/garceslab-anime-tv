@@ -107,7 +107,7 @@ export function TVOtaUpdatePrompt() {
                     <View style={{ flexDirection: "row", alignItems: "center", gap: tvSize(14) }}>
                         <ActivityIndicator size="small" color="white" />
                         <Text className="font-semibold text-white" style={{ fontSize: tvSize(20) }}>
-                            {stage === "downloading" ? "Downloading update…" : "Restarting…"}
+                            {stage === "downloading" ? "Downloading update..." : "Restarting..."}
                         </Text>
                     </View>
                 ) : (

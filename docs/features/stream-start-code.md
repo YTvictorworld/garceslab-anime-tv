@@ -16,7 +16,7 @@ No React, React Native, Expo or API imports; `node --test` loads these files dir
 | File | What it decides |
 |---|---|
 | `stream-start.ts` | which start is current (each start has an id), whether a start may begin, the last start failure the player reads for its server fallback, and what to do with a late answer from an earlier start (#120) |
-| `stream-start-steps.ts` | the plain step names ("Searching for a release…", "Downloading… 45%", "Preparing…"), never the service's name |
+| `stream-start-steps.ts` | the plain step names ("Searching for a release...", "Downloading... 45%", "Preparing..."), never the service's name |
 | `file-chooser-state.ts` | what the file chooser says when a release has no files to list ("not ready yet" with *Play anyway* and *Auto-select*, an error with *Retry* only when the server says it can work) |
 | `auto-select-ranking.ts` | the server's stream auto-select redone on the TV (the same searches, filters and scores), and the release to start instead when the one it would take has audio the TV can't play |
 | `release-audio.ts` | audio a release's name says the TV can't play (FLAC) |

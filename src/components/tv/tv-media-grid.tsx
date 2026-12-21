@@ -114,7 +114,7 @@ export function TVMediaGrid({
             ListFooterComponent={loadingMore ? (
                 <View style={{ paddingVertical: tvSize(30), alignItems: "center" }}>
                     <Text className="font-medium text-white/40" style={{ fontSize: tvSize(18) }}>
-                        Loading more…
+                        Loading more...
                     </Text>
                 </View>
             ) : undefined}

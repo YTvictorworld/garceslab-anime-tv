@@ -4,7 +4,8 @@ import { withoutProviderNames } from "@/shared/utils/server-errors"
  * The step names the stream-start screens show (the TV start card, the player's loading
  * screen): plain, generic words instead of the server's technical texts ("Analyzing selected
  * torrent...", "Awaiting stream: 45%"), and never the debrid service's name. A text that isn't a
- * known step (the language wait, say) is shown as the server wrote it, without a service name.
+ * known step (the language wait, say) is shown as the server wrote it, without a service name,
+ * and with three periods for its ellipsis glyph (webOS draws "…" mid-line with the app's font).
  *
  * Kept free of React Native so it can be unit tested (tests/stream-start-steps.test.ts).
  */
@@ -12,11 +13,11 @@ import { withoutProviderNames } from "@/shared/utils/server-errors"
 export type StreamStartStep = "searching" | "adding" | "downloading" | "preparing" | "starting"
 
 export const STREAM_START_STEP_LABELS: Record<StreamStartStep, string> = {
-    searching: "Searching for a release…",
-    adding: "Adding the release…",
-    downloading: "Downloading…",
-    preparing: "Preparing…",
-    starting: "Starting playback…",
+    searching: "Searching for a release...",
+    adding: "Adding the release...",
+    downloading: "Downloading...",
+    preparing: "Preparing...",
+    starting: "Starting playback...",
 }
 
 /** The step a server or TV text describes, or null for a text that isn't a known step. */
@@ -48,10 +49,10 @@ function percentIn(message: string): number | null {
 export function streamStartStepLabel(message: string | null | undefined, status?: string | null): string {
     const text = (message ?? "").trim()
     const step = streamStartStep(text, status)
-    if (!step) return text ? withoutProviderNames(text) : STREAM_START_STEP_LABELS.preparing
+    if (!step) return text ? withoutProviderNames(text).replace(/\u2026/g, "...") : STREAM_START_STEP_LABELS.preparing
     if (step === "downloading") {
         const percent = percentIn(text)
-        return percent === null ? STREAM_START_STEP_LABELS.downloading : `Downloading… ${percent}%`
+        return percent === null ? STREAM_START_STEP_LABELS.downloading : `Downloading... ${percent}%`
     }
     return STREAM_START_STEP_LABELS[step]
 }

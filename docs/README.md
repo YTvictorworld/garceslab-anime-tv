@@ -70,7 +70,7 @@ Working on the code: the checks CI runs and testing on a real TV.
 
 | Page | What it covers |
 |---|---|
-| [Code checks: types and import cycles](development/code-checks.md) | The typecheck and the import-cycle check CI runs on every pull request, and how to fix what they report |
+| [Code checks: types, import cycles and texts](development/code-checks.md) | The typecheck, the import-cycle check and the ellipsis-glyph test CI runs on every pull request, and how to fix what they report |
 | [Testing on a real TV](development/testing-on-tv.md) | The real-TV test for UI behaviour changes: the `needs-tv-test` / `tv-tested` labels, asking for a test, the GA Test app CI builds for it, what to check on the TV, measuring CPU and memory with `tools/tv-perf.sh` |
 
 <!-- END GENERATED INDEX: development -->

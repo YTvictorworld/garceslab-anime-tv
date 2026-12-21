@@ -125,7 +125,7 @@ export function startupDurations(timing: StartupTiming) {
     }
 }
 
-const show = (ms: number | null) => ms === null ? "…" : seconds(ms)
+const show = (ms: number | null) => ms === null ? "..." : seconds(ms)
 
 /** The lines for Playback stats: the total, what it is made of, then every step from the origin. */
 export function formatStartupTiming(timing: StartupTiming): string[] {
@@ -138,10 +138,10 @@ export function formatStartupTiming(timing: StartupTiming): string[] {
         `→ <video> ${show(d.toVideo)}`,
         `<video> load → first frame ${show(d.videoLoad)}`,
     ].filter(Boolean)
-    const lines = [`startup: ${from} → first frame ${show(d.firstFrame)} (${parts.join(", ")}); CDN requests before it: ${timing.requestsBeforeFirstFrame ?? "…"}`]
+    const lines = [`startup: ${from} → first frame ${show(d.firstFrame)} (${parts.join(", ")}); CDN requests before it: ${timing.requestsBeforeFirstFrame ?? "..."}`]
     const step = ([mark, label]: typeof STARTUP_STEPS[number]) => {
         const at = timing.marks[mark]
-        return `${label} ${at === undefined ? "…" : `+${seconds(at - origin)}`}`
+        return `${label} ${at === undefined ? "..." : `+${seconds(at - origin)}`}`
     }
     const video = STARTUP_STEPS.filter(([mark]) => !AFTER_FIRST_FRAME.has(mark) && (mark !== "player" || timing.linkAt !== null))
     const after = STARTUP_STEPS.filter(([mark]) => AFTER_FIRST_FRAME.has(mark))
@@ -163,8 +163,8 @@ export function formatFirstSubtitles(timing: StartupTiming): string | null {
     if (!first) return null
     if (first.skipped) return `first subtitles: no wait (${first.skipped})`
     const origin = startupOrigin(timing)
-    const ready = first.readyAt === undefined ? "…" : `${first.readyAt - origin} ms`
-    const waited = first.release ? `${first.release.waitedMs} ms` : "…"
+    const ready = first.readyAt === undefined ? "..." : `${first.readyAt - origin} ms`
+    const waited = first.release ? `${first.release.waitedMs} ms` : "..."
     const parts = [`first subtitles ready ${ready} (waited ${waited} / cap ${first.capMs} ms)`]
     if (first.track !== undefined) {
         const from = first.fromSec ?? 0

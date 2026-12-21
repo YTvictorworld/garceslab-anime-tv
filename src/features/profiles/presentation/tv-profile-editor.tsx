@@ -85,7 +85,7 @@ export function TVEditProfile({ serverUrl, profile, otherNames, avatars, avatars
                 error={nameError ?? error}
             >
                 <TVButton
-                    label={busy ? "Saving…" : "Save"}
+                    label={busy ? "Saving..." : "Save"}
                     variant="primary"
                     disabled={!name.trim()}
                     icon={busy ? <ActivityIndicator size="small" color="white" /> : <Ionicons name="checkmark" size={tvSize(22)} color="white" />}
@@ -114,7 +114,7 @@ export function TVEditProfile({ serverUrl, profile, otherNames, avatars, avatars
 
     if (step === "avatar") {
         return (
-            <Screen title="Choose an avatar" subtitle={busy ? "Saving…" : `For ${profile.name}. Press OK on the one you like.`}>
+            <Screen title="Choose an avatar" subtitle={busy ? "Saving..." : `For ${profile.name}. Press OK on the one you like.`}>
                 <TVAvatarGrid
                     serverUrl={serverUrl}
                     avatars={avatars}
@@ -137,7 +137,7 @@ export function TVEditProfile({ serverUrl, profile, otherNames, avatars, avatars
     const question = deleteProfileQuestion(profile.name)
     const icon = (name: React.ComponentProps<typeof Ionicons>["name"]) => <Ionicons name={name} size={tvSize(22)} color="white" />
     return (
-        <Screen title="Edit profile" subtitle={busy ? "Saving…" : null}>
+        <Screen title="Edit profile" subtitle={busy ? "Saving..." : null}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: tvSize(30), marginBottom: tvSize(34) }}>
                 <AvatarImage uri={avatarImageUrl(serverUrl, profile.avatarUrl)} size={tvSize(140)} />
                 <View style={{ gap: tvSize(6) }}>

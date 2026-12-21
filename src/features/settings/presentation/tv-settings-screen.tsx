@@ -369,7 +369,7 @@ function DiagnosticsSection({ onClearLogs }: { onClearLogs: () => void }) {
             />
             <Divider />
             <SettingsRow
-                label={sending ? "Sending Logs…" : "Send Saved Logs"}
+                label={sending ? "Sending Logs..." : "Send Saved Logs"}
                 detail={receiverUrl ? `All ${entryCount} saved entries to the receiver` : "Set a log receiver first"}
                 icon="cloud-upload-outline"
                 disabled={!receiverUrl || sending}
@@ -379,7 +379,7 @@ function DiagnosticsSection({ onClearLogs }: { onClearLogs: () => void }) {
             />
             <Divider />
             <SettingsRow
-                label={testing ? "Testing Connection…" : "Test Connection"}
+                label={testing ? "Testing Connection..." : "Test Connection"}
                 detail={connectionDetail}
                 icon="pulse-outline"
                 disabled={!serverUrl || testing}
@@ -443,7 +443,7 @@ function UpdatesSection() {
                 />
                 <Divider />
                 <SettingsRow
-                    label={query.isFetching ? "Checking…" : "Check again"}
+                    label={query.isFetching ? "Checking..." : "Check again"}
                     detail="Ask the server for the update status"
                     icon="refresh-outline"
                     disabled={query.isFetching}
@@ -497,7 +497,7 @@ function UpdatesSection() {
             case "install":
                 return (
                     <SettingsRow
-                        label={installing ? "Installing…" : "Install update"}
+                        label={installing ? "Installing..." : "Install update"}
                         detail={installing
                             ? status.installPhase === "waiting-tv"
                                 ? "Waiting for the updater to reach this TV"
@@ -514,7 +514,7 @@ function UpdatesSection() {
             case "skip":
                 return (
                     <SettingsRow
-                        label={actions.skipping ? "Skipping…" : "Skip this build"}
+                        label={actions.skipping ? "Skipping..." : "Skip this build"}
                         detail="Not offered again until a newer build arrives"
                         icon="close-circle-outline"
                         disabled={actions.skipping}
@@ -758,7 +758,7 @@ export function TVSettingsScreen() {
                     <SectionCard title="App">
                         <SettingsRow
                             ref={cacheRef}
-                            label={clearing ? "Clearing Image Cache…" : "Clear Image Cache"}
+                            label={clearing ? "Clearing Image Cache..." : "Clear Image Cache"}
                             detail="Purge cached posters, banners, and avatars"
                             icon="images-outline"
                             preferred={!profileSession}
@@ -771,7 +771,7 @@ export function TVSettingsScreen() {
                         {Platform.OS !== "web" && <>
                             <Divider />
                             <SettingsRow
-                                label={checkingOta ? "Checking for Update…" : "Check OTA Update"}
+                                label={checkingOta ? "Checking for Update..." : "Check OTA Update"}
                                 detail={`${version.otaVersion} · ${version.detail}`}
                                 icon="code-download-outline"
                                 disabled={checkingOta}

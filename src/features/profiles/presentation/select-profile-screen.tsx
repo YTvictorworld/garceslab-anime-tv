@@ -265,7 +265,7 @@ export function SelectProfileScreen() {
     const onCreate = React.useCallback(async (input: CreateProfileInput) => {
         setCreateBusy(true)
         setCreateError(null)
-        setCreateProgress("Creating the profile…")
+        setCreateProgress("Creating the profile...")
         try {
             const profile = await createProfile(serverUrl, {
                 name: input.name,
@@ -273,14 +273,14 @@ export function SelectProfileScreen() {
                 ...(input.pin ? { pin: input.pin } : {}),
             })
             if (!profile) throw new Error("The server didn't create the profile")
-            setCreateProgress("Opening the profile…")
+            setCreateProgress("Opening the profile...")
             const session = await selectProfile(serverUrl, profile.id, input.pin ?? undefined)
             if (!session?.profileToken) throw new Error("The server didn't open the profile")
             // Imports need the new profile's session (they write its list); they are optional,
             // so a failure is reported and the profile opens anyway.
             setProfileSession({ profileToken: session.profileToken, expiresAt: session.expiresAt, profile: session.profile ?? profile })
             if (input.importServerAccount) {
-                setCreateProgress("Importing this server's AniList list…")
+                setCreateProgress("Importing this server's AniList list...")
                 try {
                     const result = await importServerAccountList(serverUrl, profile.id)
                     if (result) toast.success(`Imported ${result.imported + result.updated} entries from this server's AniList list`)
@@ -293,7 +293,7 @@ export function SelectProfileScreen() {
                 }
             }
             if (input.anilistUsername) {
-                setCreateProgress(`Importing ${input.anilistUsername}'s AniList list…`)
+                setCreateProgress(`Importing ${input.anilistUsername}'s AniList list...`)
                 try {
                     const result = await importAnilistList(serverUrl, profile.id, input.anilistUsername)
                     if (result) toast.success(`Imported ${result.imported + result.updated} entries from AniList`)

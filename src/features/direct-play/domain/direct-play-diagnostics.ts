@@ -184,7 +184,7 @@ export function summarizeDiagnostics(d: DirectPlayDiagnostics): string[] {
     lines.push(`buffered: ${d.buffered || "none"}; readyState ${d.readyState}, networkState ${d.networkState}`)
     if (d.lastSeek) {
         const s = d.lastSeek
-        lines.push(`last seek: ${s.from.toFixed(0)} → ${s.to.toFixed(0)} s, seeked after ${s.seekedMs ?? "…"} ms, playing after ${s.playingMs ?? "…"} ms (${d.seeks} seeks)`)
+        lines.push(`last seek: ${s.from.toFixed(0)} → ${s.to.toFixed(0)} s, seeked after ${s.seekedMs ?? "..."} ms, playing after ${s.playingMs ?? "..."} ms (${d.seeks} seeks)`)
     }
     const r = d.reads
     if (r.count) lines.push(`range reads: ${r.count} (${r.failed} failed), avg ${(r.totalMs / r.count).toFixed(0)} ms, max ${r.maxMs} ms`)

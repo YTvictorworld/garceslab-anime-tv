@@ -60,7 +60,7 @@ test("Retry is disabled with a spinner while the file list is asked for again (r
 test("Retry stays focusable while it asks again: busy, presses ignored, never disabled (webOS focus)", async () => {
     const { fileChooserRetryButton, fileChooserRetryPress } = await import("../src/features/stream-start/domain/file-chooser-state.ts")
     assert.deepEqual(fileChooserRetryButton("ready"), { label: "Retry", busy: false })
-    assert.deepEqual(fileChooserRetryButton("retrying"), { label: "Retrying…", busy: true })
+    assert.deepEqual(fileChooserRetryButton("retrying"), { label: "Retrying...", busy: true })
     let presses = 0
     const onRetry = () => { presses++ }
     fileChooserRetryPress("retrying", onRetry)

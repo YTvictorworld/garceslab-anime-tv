@@ -62,7 +62,7 @@ export const DIRECT_RETRY_BACKOFF_MS: readonly number[] = [2000, 4000, 8000]
 export const DIRECT_RETRY_RESET_AFTER_SEC = 60
 
 export function directRetryNotice(attempt: number, of: number = DIRECT_PLAY_RETRIES) {
-    return `Retrying direct play (${attempt}/${of})…`
+    return `Retrying direct play (${attempt}/${of})...`
 }
 
 /**

@@ -47,7 +47,7 @@ export function PlayerStatsOverlay({
         return (
             <View pointerEvents="none" style={[styles.stats, { top, right }]}>
                 <Text style={[styles.statsTitle, { fontSize: size, lineHeight }]}>PLAYBACK STATS</Text>
-                <Text style={[styles.statsText, { fontSize: size, lineHeight }]}>Reading player…</Text>
+                <Text style={[styles.statsText, { fontSize: size, lineHeight }]}>Reading player...</Text>
             </View>
         )
     }

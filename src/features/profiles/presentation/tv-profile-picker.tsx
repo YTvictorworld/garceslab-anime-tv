@@ -576,7 +576,7 @@ export function TVCreateProfile({ serverUrl, avatars, avatarsLoading, firstRun, 
                     />
                 ) : null}
                 <TVButton
-                    label={busy ? "Creating…" : "Create profile"}
+                    label={busy ? "Creating..." : "Create profile"}
                     variant="primary"
                     preferred
                     icon={busy ? <ActivityIndicator size="small" color="white" /> : <Ionicons name="checkmark" size={tvSize(22)} color="white" />}

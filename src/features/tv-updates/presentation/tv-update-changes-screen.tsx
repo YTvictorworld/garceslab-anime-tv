@@ -129,7 +129,7 @@ export function TVUpdateChangesScreen() {
                         <View style={{ flexDirection: "row", alignItems: "center", marginTop: tvSize(20) }}>
                             <ActivityIndicator size="small" color="#e6b0fd" />
                             <Text className="text-white/75" style={{ fontSize: tvSize(19), marginLeft: tvSize(12) }}>
-                                Installing… Garceslab Anime will close and open again by itself.
+                                Installing... Garceslab Anime will close and open again by itself.
                             </Text>
                         </View>
                     ) : request.phase === "failed" ? (
@@ -142,7 +142,7 @@ export function TVUpdateChangesScreen() {
                         {pending ? (
                             <View style={{ marginRight: tvSize(14) }}>
                                 <TVButton
-                                    label={busy ? "Installing…" : "Install"}
+                                    label={busy ? "Installing..." : "Install"}
                                     variant="primary"
                                     disabled={busy}
                                     hasTVPreferredFocus

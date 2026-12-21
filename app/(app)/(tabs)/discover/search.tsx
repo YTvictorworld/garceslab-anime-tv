@@ -179,7 +179,7 @@ function MobileSearchScreen() {
                         <LibrarySearchBar
                             value={titleInput}
                             onChangeText={handleTitleChange}
-                            placeholder={params.type === "anime" ? "Search anime\u2026" : "Search manga\u2026"}
+                            placeholder={params.type === "anime" ? "Search anime..." : "Search manga..."}
                         />
                     </View>
                 </View>

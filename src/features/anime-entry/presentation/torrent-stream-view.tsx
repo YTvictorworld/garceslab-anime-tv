@@ -98,7 +98,7 @@ function TVTorrentStreamView({
                 key={ep.episodeNumber}
                 image={ep.episodeMetadata?.image || entry.media?.bannerImage}
                 duration={ep.episodeMetadata?.length}
-                badge={isLoading ? "Preparing…" : isKept ? "Resume" : (isNext ? "Up next" : undefined)}
+                badge={isLoading ? "Preparing..." : isKept ? "Resume" : (isNext ? "Up next" : undefined)}
                 title={spoiler.hideTitle ? `Episode ${ep.episodeNumber}` : ep.episodeTitle || `Episode ${ep.episodeNumber}`}
                 subtitle={spoiler.hideTitle ? undefined : ep.displayTitle}
                 completed={isWatched}

@@ -1234,7 +1234,7 @@ function PlayerScreenInner() {
         }
         // Its start gets a larger id than any begun so far: only that start's failure counts below.
         setNextStream({ ...request, label, entryView: base.entryView ?? "torrentstream", startedAt: Date.now(), startsAfter: streamStarts.lastIssued() })
-        setLoadingMessage(message ?? `Starting ${label}…`)
+        setLoadingMessage(message ?? `Starting ${label}...`)
         // The loading screen shows while there is no source; the stream's "ready" event sets the next one.
         setSource(null)
     }, [controls.clearHideTimer, flushContinuity, player, setLoadingMessage, setSource, source])

@@ -259,7 +259,7 @@ export function bannerContent(offer: TVUpdatePending | null, request: InstallReq
         case "sending":
         case "installing":
             return {
-                title: "Installing the update…",
+                title: "Installing the update...",
                 detail: "Garceslab Anime will close and open again by itself in about a minute.",
                 busy: true,
                 actions: ["hide"],
