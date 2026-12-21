@@ -3,7 +3,7 @@ import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { Continuity_EpisodeProgress, Continuity_EpisodeProgressByMedia } from "@/api/generated/types"
 import { useServerAuthToken, useServerUrl } from "@/atoms/server.atoms"
 import { refreshEpisodePositionsAfterPlayer } from "@/api/hooks/continuity-refresh"
-import { playerOpenAtom } from "@/lib/player/session-state"
+import { playerOpenAtom, torrentStreamPendingInfoAtom } from "@/lib/player/session-state"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
 import * as React from "react"
@@ -19,6 +19,20 @@ export const EPISODE_PROGRESS_QUERY_KEYS = [ONE_KEY, BATCH_KEY] as const
 // The server's types and the player's own must stay the same shape (npm run typecheck).
 const toEpisodes = (rows: Continuity_EpisodeProgress[] | null | undefined): EpisodeProgress[] => rows ?? []
 
+/** The one-anime request (the query below, and the prefetch when a stream start begins). */
+function episodeProgressFetcher(serverUrl: string | null | undefined, authToken: string | null | undefined, mediaId: number | null | undefined) {
+    return ({ signal }: { signal: AbortSignal }) => readEpisodeRoute(serverUrl, async () => toEpisodes(await buildSeaQuery<Continuity_EpisodeProgress[]>({
+        serverUrl,
+        endpoint: API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.endpoint.replace("{mediaId}", String(mediaId)),
+        method: API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.methods[0],
+        authToken,
+        muteError: true,
+        signal,
+    })))
+}
+
+const episodeProgressRetry = (count: number, error: unknown) => !isRouteMissingError(error) && count < 2
+
 /**
  * The saved position of each episode of one anime (the anime page and the
  * player). Data: the list, or null when the server has no such route.
@@ -28,17 +42,32 @@ export function useEpisodeProgressQuery(mediaId: number | null | undefined) {
     const authToken = useServerAuthToken()
     return useQuery<EpisodeProgress[] | null>({
         queryKey: [ONE_KEY, mediaId],
-        queryFn: ({ signal }) => readEpisodeRoute(serverUrl, async () => toEpisodes(await buildSeaQuery<Continuity_EpisodeProgress[]>({
-            serverUrl,
-            endpoint: API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.endpoint.replace("{mediaId}", String(mediaId)),
-            method: API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.methods[0],
-            authToken,
-            muteError: true,
-            signal,
-        }))),
+        queryFn: episodeProgressFetcher(serverUrl, authToken, mediaId),
         enabled: !!serverUrl && !!mediaId && mediaId > 0,
-        retry: (count, error) => !isRouteMissingError(error) && count < 2,
+        retry: episodeProgressRetry,
     })
+}
+
+/**
+ * Mounted once with the server events: when a stream start begins for an anime
+ * whose positions aren't known yet (not opened from its page or Continue
+ * watching), they are asked for then, so they are there when the player (and
+ * direct play, which starts at the resume point) decides where to start.
+ */
+export function usePrefetchEpisodePositionsForStart(): void {
+    const queryClient = useQueryClient()
+    const serverUrl = useServerUrl()
+    const authToken = useServerAuthToken()
+    const mediaId = useAtomValue(torrentStreamPendingInfoAtom)?.mediaId
+    React.useEffect(() => {
+        if (!serverUrl || !mediaId || mediaId <= 0) return
+        if (queryClient.getQueryData([ONE_KEY, mediaId]) !== undefined) return
+        void queryClient.prefetchQuery<EpisodeProgress[] | null>({
+            queryKey: [ONE_KEY, mediaId],
+            queryFn: episodeProgressFetcher(serverUrl, authToken, mediaId),
+            retry: episodeProgressRetry,
+        })
+    }, [authToken, mediaId, queryClient, serverUrl])
 }
 
 /**
@@ -77,7 +106,7 @@ export function useEpisodeProgressBatchQuery(mediaIds: readonly number[]) {
             return merged
         },
         enabled: !!serverUrl && batches.length > 0,
-        retry: (count, error) => !isRouteMissingError(error) && count < 2,
+        retry: episodeProgressRetry,
     })
 }
 

@@ -149,3 +149,24 @@ test("an older server without the route is recognised, other errors are not", ()
     assert.equal(isRouteMissingError(new Error("Network request failed")), false)
     assert.equal(isRouteMissingError(null), false)
 })
+
+test("the resume waits up to 1.5 s for the episode's own positions on their way, then uses the watch history (review of #122)", async () => {
+    const { EPISODE_POSITIONS_WAIT_MS, episodePositionsWaitMs } = await import("../src/features/player/domain/resume-position.ts")
+    assert.equal(EPISODE_POSITIONS_WAIT_MS, 1500)
+    assert.equal(episodePositionsWaitMs(false, 0), 0)
+    assert.equal(episodePositionsWaitMs(true, 0), 1500)
+    assert.equal(episodePositionsWaitMs(true, 400), 1100)
+    assert.equal(episodePositionsWaitMs(true, 1500), 0)
+    assert.equal(episodePositionsWaitMs(true, 9000), 0)
+    // Profile 3: the player is ready before the positions arrive. Deciding at once (from the
+    // watch history, which points at episode 5) would start episode 6 at 0; waiting, the
+    // positions arrive 400 ms later and episode 6 resumes at 673 s.
+    const decide = (loading: boolean, episodes: typeof profile3Episodes | undefined, waitedMs: number) =>
+        episodePositionsWaitMs(loading, waitedMs) > 0
+            ? "wait"
+            : getWatchHistoryResumePosition(profile3History, ep(6), WEB_TV_RESUME_RULE, episodes)
+    assert.equal(decide(true, undefined, 0), "wait")
+    assert.equal(decide(false, profile3Episodes, 400), 673)
+    // They never arrive (a slow server): after 1.5 s, the watch history decides, as an older server.
+    assert.equal(decide(true, undefined, 1500), null)
+})

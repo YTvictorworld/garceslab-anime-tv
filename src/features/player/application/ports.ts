@@ -50,7 +50,7 @@ export type PlayerPorts = {
      * The saved position of each episode of one anime. Data: the list, or
      * null when the server is older and has no per-episode positions.
      */
-    useEpisodeProgress(mediaId: number | null | undefined): { data?: EpisodeProgress[] | null | undefined }
+    useEpisodeProgress(mediaId: number | null | undefined): { data?: EpisodeProgress[] | null | undefined; isLoading?: boolean }
     /** The same for several anime (Continue watching), by anime id; null on an older server. */
     useEpisodeProgressByMedia(mediaIds: readonly number[]): { data?: EpisodeProgressByMedia | null | undefined }
     /** Saves where the episode is (the watch history). */

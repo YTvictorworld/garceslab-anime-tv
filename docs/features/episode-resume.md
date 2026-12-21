@@ -33,8 +33,16 @@ episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 re
   were asked for on every save). A save that answers after the player closed reads them at
   once. They are also read again when the server says a server-side player saved one, and after
   the connection comes back.
+- **When the player decides where to resume** and the episode's own positions are still on their
+  way (asked for the first time), it waits for them up to **1.5 s** after playback is ready, then
+  decides from the watch history alone (as with an older server). And when a stream start begins
+  for a show whose positions aren't known yet (not opened from its page or Continue watching),
+  they are asked for then, so they are there when the player and direct play (which starts at
+  the resume point) open. Before, a player opened first decided from the watch history and kept
+  it: in profile 3's case episode 6 started at 0.
 - Code: `src/api/hooks/continuity-refresh.ts` (what a save refreshes),
-  `readEpisodeRoute` in `episode-progress-request.ts` (the older server, remembered);
+  `readEpisodeRoute` in `episode-progress-request.ts` (the older server, remembered),
+  `episodePositionsWaitMs` in `resume-position.ts` and `usePrefetchEpisodePositionsForStart`;
   test `tests/episode-progress-requests.test.ts` (requests per save).
 
 ## The rules

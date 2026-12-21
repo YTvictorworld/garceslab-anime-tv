@@ -179,3 +179,22 @@ export function getSavedEpisodeMinutesLeft(
     if (!saved || !saved.positionSec || !(saved.duration > 0)) return 0
     return Math.round((saved.duration - saved.positionSec) / 60)
 }
+
+/**
+ * How long the player waits for an episode's own positions that are still on
+ * their way before it decides where to resume (from the watch history alone,
+ * as with an older server). Without it, a player opened before they arrived
+ * decided from the watch history and kept that: in profile 3's case episode 6
+ * started at 0 instead of 11:13.
+ */
+export const EPISODE_POSITIONS_WAIT_MS = 1500
+
+/**
+ * Milliseconds the resume decision still waits for the episode's own
+ * positions: 0 to decide now (they arrived, aren't being asked for, or the
+ * wait is over).
+ */
+export function episodePositionsWaitMs(loading: boolean, waitedMs: number, maxMs = EPISODE_POSITIONS_WAIT_MS): number {
+    if (!loading) return 0
+    return Math.max(0, maxMs - Math.max(0, waitedMs))
+}

@@ -5,7 +5,7 @@ import { useGetContinuityWatchHistory, useUpdateContinuityWatchHistoryItem } fro
 import { usePlaybackCancelManualTracking, usePlaybackStartManualTracking } from "@/api/hooks/playback_manager.hooks"
 import { AppState } from "react-native"
 import type { PlayerPorts } from "../application/ports"
-import { useEpisodeProgressBatchQuery, useEpisodeProgressQuery, useRefreshEpisodePositionsAfterPlayer } from "./episode-progress-api"
+import { useEpisodeProgressBatchQuery, useEpisodeProgressQuery, usePrefetchEpisodePositionsForStart, useRefreshEpisodePositionsAfterPlayer } from "./episode-progress-api"
 import { flushCompletionSaves, getCompletionSaveQueue, saveEpisodeCompletion, useCompletionSaveService } from "./completion-save"
 import { type SessionPreferences, setSessionPreferences, usePlayerEventListener } from "./session"
 
@@ -23,6 +23,7 @@ export function createPlayerApi(preferences: SessionPreferences): Omit<PlayerPor
         useServerEvents: () => {
             usePlayerEventListener()
             useRefreshEpisodePositionsAfterPlayer()
+            usePrefetchEpisodePositionsForStart()
         },
         subscribeServerMessages: subscribeWsMessage,
         useWatchHistory: useGetContinuityWatchHistory,

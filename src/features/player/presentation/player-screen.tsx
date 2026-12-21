@@ -66,10 +66,10 @@ import { usePlayerPreferences } from "../application/player-preferences"
 import { useAppTimeZone } from "@/lib/use-app-time-zone"
 import { logger } from "@/lib/utils/logger"
 import { episodeTagFor, describeEpisodeSkip, nextEpisodeLine, useEpisodeTags, type EpisodeTagKind } from "@/features/episode-tags"
-import { DEFAULT_RESUME_RULE, getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "../domain/resume-position"
+import { DEFAULT_RESUME_RULE, episodePositionsWaitMs, getWatchHistoryResumePosition, WEB_TV_RESUME_RULE } from "../domain/resume-position"
 import type { MobilePlaybackSource } from "@/lib/player/types"
 import { useContinuitySync } from "../application/use-continuity-sync"
-import { useEpisodePositions } from "../application/use-episode-positions"
+import { useEpisodePositionsState } from "../application/use-episode-positions"
 import { useMpvPlayer } from "./hooks/use-mpv-player"
 import { cn } from "@/lib/utils"
 import { toast } from "@/lib/utils/toast"
@@ -305,8 +305,11 @@ function PlayerScreenInner() {
     }, [player.viewRef, prefs.showStats, source?.id, state.isPiPActive])
 
     const { data: watchHistory } = useWatchHistory()
-    const episodePositions = useEpisodePositions(source?.mediaId)
+    const { positions: episodePositions, loading: episodePositionsLoading } = useEpisodePositionsState(source?.mediaId)
     const resumeAppliedForRef = React.useRef<string | null>(null)
+    /** When the resume began waiting for the episode's own positions (per source). */
+    const resumeWaitRef = React.useRef<{ id: string; since: number } | null>(null)
+    const [resumeWaitTick, bumpResumeWait] = React.useReducer((tick: number) => tick + 1, 0)
 
     React.useEffect(() => {
         if (!source) return
@@ -318,6 +321,14 @@ function PlayerScreenInner() {
             : null
 
         if (resumeTarget === null) {
+            // The episode's own positions still on their way: wait for them briefly, then decide
+            // from the watch history alone (an older server's answer).
+            if (resumeWaitRef.current?.id !== source.id) resumeWaitRef.current = { id: source.id, since: Date.now() }
+            const wait = episodePositionsWaitMs(episodePositionsLoading, Date.now() - resumeWaitRef.current.since)
+            if (wait > 0) {
+                const timer = setTimeout(bumpResumeWait, wait)
+                return () => clearTimeout(timer)
+            }
             resumeTarget = getWatchHistoryResumePosition(watchHistory, source, Platform.OS === "web" ? WEB_TV_RESUME_RULE : DEFAULT_RESUME_RULE, episodePositions)
         }
 
@@ -333,7 +344,7 @@ function PlayerScreenInner() {
 
         resumeAppliedForRef.current = source.id
         playerSeekTo(resumeTarget)
-    }, [playerSeekTo, source, state.currentTime, state.paused, state.status, watchHistory, episodePositions])
+    }, [playerSeekTo, source, state.currentTime, state.paused, state.status, watchHistory, episodePositions, episodePositionsLoading, resumeWaitTick])
 
     const chapters = React.useMemo<PlayerChapter[]>(() => {
         return state.chapters.length > 0
