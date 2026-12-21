@@ -33,6 +33,11 @@ draws the "…" character mid-line). A server text that says more than a step (t
 "Downloading the Spanish release... 40%", or "Waiting for the release's files...") is shown as it
 is, with three periods for its "…" and any service name replaced by "the debrid service".
 
+| Before | After |
+|---|---|
+| <img src="../images/tv-stream-start-steps-before.webp" alt="Before: the card shows the server's text, Analyzing selected torrent with a mid-line ellipsis" width="400"/> | <img src="../images/tv-stream-start-steps.webp" alt="After: the card says Adding the release... with three periods" width="400"/> |
+| <img src="../images/tv-stream-start-downloading-before.webp" alt="Before: Awaiting stream: 45%" width="400"/> | <img src="../images/tv-stream-start-downloading.webp" alt="After: Downloading... 45%" width="400"/> |
+
 ## When the episode isn't found
 
 When no release of the episode exists (the server's auto-select found nothing: its stream state
@@ -58,6 +63,12 @@ one's message (the card's watcher read the error of its first render, still the 
 plain ASCII and the app's icon font (no emoji), and never names the service. Code:
 `domain/episode-not-found.ts` and `presentation/tv-episode-not-found-card.tsx`
 ([code map](stream-start-code.md)); tests in `tests/episode-not-found.test.ts`.
+
+<img src="../images/tv-episode-not-found.webp" alt="The card: a sad face, Sorry, we couldn't find this episode, with OK and Try again" width="800"/>
+
+Before, the card showed the server's raw text instead ("no torrents found"):
+
+<img src="../images/tv-episode-not-found-before.webp" alt="Before: the episode card says no torrents found" width="400"/>
 
 ## When a start is replaced
 
@@ -113,6 +124,10 @@ the server's words (server issue #151):
 
 This is the TV's file chooser. On the TV the file list's error is not shown as a toast as well;
 the phone's picker sheet doesn't show these messages, so it keeps the error toast.
+
+| Before | After |
+|---|---|
+| <img src="../images/tv-file-chooser-not-ready-before.webp" alt="Before: No files found inside this release, and a Server Error toast" width="400"/> | <img src="../images/tv-file-chooser-not-ready.webp" alt="After: the server's text with Play anyway, Auto-select and Retry" width="400"/> |
 
 ## What still reads torrent streaming data
 

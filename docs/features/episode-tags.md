@@ -107,6 +107,10 @@ button, but when the Up next card shows, the card wins. With *Auto skip OP / ED*
 shown and the opening and ending are skipped as before. The times come from the chapters first,
 then AniSkip (above).
 
+| Before | After |
+|---|---|
+| <img src="../images/tv-skip-intro-before.webp" alt="Before: nothing over the video during the opening" width="400"/> | <img src="../images/tv-skip-intro.webp" alt="After: the Skip intro button in the bottom-right corner" width="400"/> |
+
 While it shows, the other keys keep their job: **Left / Right** seek (and bring up the controls
 on the seek bar), **Up / Down** show the controls, and the colour, media and number keys work as
 usual. When the controls are open the floating button hides and the skip pill is in the

@@ -24,6 +24,10 @@
   A to Z by title (both used to come out Z to A). Until the watch history has loaded, the row
   keeps the server's order instead of sorting by title first and then again.
 
+  | Before (newest air date first) | After (last watched first) |
+  |---|---|
+  | <img src="../images/tv-continue-watching-order-before.webp" alt="Before: Continue watching starts with Dandadan and the 2004 show watched last is off-screen" width="400"/> | <img src="../images/tv-continue-watching-order.webp" alt="After: BLEACH, watched last, is the first card and the first hero slide" width="400"/> |
+
 ## Anime page
 
 <img src="../images/tv-anime-page.webp" alt="An anime page with the Releasing badge" width="800"/>
