@@ -2,9 +2,13 @@ import { buildSeaQuery } from "@/api/client/requests"
 import { API_ENDPOINTS } from "@/api/generated/endpoints"
 import type { Continuity_EpisodeProgress, Continuity_EpisodeProgressByMedia } from "@/api/generated/types"
 import { useServerAuthToken, useServerUrl } from "@/atoms/server.atoms"
+import { refreshEpisodePositionsAfterPlayer } from "@/api/hooks/continuity-refresh"
+import { playerOpenAtom } from "@/lib/player/session-state"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useAtomValue } from "jotai"
+import * as React from "react"
 import type { EpisodeProgress, EpisodeProgressByMedia } from "../domain/resume-position"
-import { episodeProgressBatches, isRouteMissingError } from "./episode-progress-request"
+import { episodeProgressBatches, isRouteMissingError, readEpisodeRoute } from "./episode-progress-request"
 
 const ONE_KEY = API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.key
 const BATCH_KEY = API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.key
@@ -16,21 +20,6 @@ export const EPISODE_PROGRESS_QUERY_KEYS = [ONE_KEY, BATCH_KEY] as const
 const toEpisodes = (rows: Continuity_EpisodeProgress[] | null | undefined): EpisodeProgress[] => rows ?? []
 
 /**
- * Reads a request's answer, or null when the server is older and doesn't have
- * the route: the player then uses the watch history, as before. Errors are
- * not shown (the card or page just falls back to the watch history).
- */
-async function readOrNull<T>(request: () => Promise<T | undefined>): Promise<T | null> {
-    try {
-        return (await request()) ?? null
-    }
-    catch (error) {
-        if (isRouteMissingError(error)) return null
-        throw error
-    }
-}
-
-/**
  * The saved position of each episode of one anime (the anime page and the
  * player). Data: the list, or null when the server has no such route.
  */
@@ -39,7 +28,7 @@ export function useEpisodeProgressQuery(mediaId: number | null | undefined) {
     const authToken = useServerAuthToken()
     return useQuery<EpisodeProgress[] | null>({
         queryKey: [ONE_KEY, mediaId],
-        queryFn: ({ signal }) => readOrNull(async () => toEpisodes(await buildSeaQuery<Continuity_EpisodeProgress[]>({
+        queryFn: ({ signal }) => readEpisodeRoute(serverUrl, async () => toEpisodes(await buildSeaQuery<Continuity_EpisodeProgress[]>({
             serverUrl,
             endpoint: API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.endpoint.replace("{mediaId}", String(mediaId)),
             method: API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.methods[0],
@@ -69,7 +58,7 @@ export function useEpisodeProgressBatchQuery(mediaIds: readonly number[]) {
         queryFn: async ({ signal }) => {
             const merged: EpisodeProgressByMedia = {}
             for (const batch of batches) {
-                const answer = await readOrNull(() => buildSeaQuery<Continuity_EpisodeProgressByMedia>({
+                const answer = await readEpisodeRoute(serverUrl, () => buildSeaQuery<Continuity_EpisodeProgressByMedia>({
                     serverUrl,
                     endpoint: API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.endpoint,
                     method: API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.methods[0],
@@ -90,4 +79,19 @@ export function useEpisodeProgressBatchQuery(mediaIds: readonly number[]) {
         enabled: !!serverUrl && batches.length > 0,
         retry: (count, error) => !isRouteMissingError(error) && count < 2,
     })
+}
+
+/**
+ * Mounted once with the server events: when the player closes, the per-episode
+ * positions its saves marked stale are read again for the screens shown
+ * (continuity-refresh.ts), once instead of on every save.
+ */
+export function useRefreshEpisodePositionsAfterPlayer(): void {
+    const queryClient = useQueryClient()
+    const playerOpen = useAtomValue(playerOpenAtom)
+    const wasOpenRef = React.useRef(playerOpen)
+    React.useEffect(() => {
+        if (wasOpenRef.current && !playerOpen) void refreshEpisodePositionsAfterPlayer(queryClient)
+        wasOpenRef.current = playerOpen
+    }, [playerOpen, queryClient])
 }

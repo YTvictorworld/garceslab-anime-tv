@@ -1,7 +1,7 @@
 # Each episode resumes from its own position, also after opening another episode of the show (#122)
 
 Date: 2026-12
-Files: `src/features/player/domain/resume-position.ts`, `src/features/player/application/ports.ts`, `src/features/player/application/use-episode-positions.ts`, `src/features/player/infrastructure/episode-progress-api.ts`, `src/features/player/infrastructure/episode-progress-request.ts`, `src/features/player/infrastructure/player-api.ts`, `src/features/player/contracts/index.ts`, `src/features/player/contracts/hooks.ts`, `src/features/player/presentation/player-screen.tsx`, `src/lib/player/web-playback-plan.web.ts`, `src/components/tv/tv-library-screen.tsx`, `src/components/tv/tv-anime-entry-screen.tsx`, `src/api/hooks/continuity.hooks.ts`, `src/api/components/websocket-event-router.ts`, `src/api/components/use-resync-on-reconnect.ts`, `src/api/generated`, `tests/episode-resume-positions.test.ts`
+Files: `src/features/player/domain/resume-position.ts`, `src/features/player/application/ports.ts`, `src/features/player/application/use-episode-positions.ts`, `src/features/player/infrastructure/episode-progress-api.ts`, `src/features/player/infrastructure/episode-progress-request.ts`, `src/features/player/infrastructure/player-api.ts`, `src/features/player/contracts/index.ts`, `src/features/player/contracts/hooks.ts`, `src/features/player/presentation/player-screen.tsx`, `src/lib/player/web-playback-plan.web.ts`, `src/components/tv/tv-library-screen.tsx`, `src/components/tv/tv-anime-entry-screen.tsx`, `src/api/hooks/continuity.hooks.ts`, `src/api/components/websocket-event-router.ts`, `src/api/components/use-resync-on-reconnect.ts`, `src/api/generated`, `tests/episode-resume-positions.test.ts`, `src/api/hooks/continuity-refresh.ts`, `tests/episode-progress-requests.test.ts`
 
 ## 2026-12 (per-episode resume position, item 3b of #122)
 
@@ -17,7 +17,8 @@ Files: `src/features/player/domain/resume-position.ts`, `src/features/player/app
   bar) are unchanged.
 - **Requests** (`episode-progress-api.ts`): one request for the whole Continue watching row (up
   to 100 shows per request), which also fills each show's answer for the player; one per anime
-  page. They are read again with the watch history (a saved position, the server's progress
-  events, a reconnection).
+  page. While the player is open a saved position only marks them out of date; they are read
+  once when the player closes (and on the server's progress events and a reconnection). An
+  older server's missing route is remembered until the app restarts.
 - **API types** for the two routes (`src/api/generated`).
 - Tests in `tests/episode-resume-positions.test.ts`; doc in `docs/features/episode-resume.md`.

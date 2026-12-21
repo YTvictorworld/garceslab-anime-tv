@@ -1,0 +1,62 @@
+import assert from "node:assert/strict"
+import test from "node:test"
+import { QueryClient, QueryObserver } from "@tanstack/query-core"
+import { API_ENDPOINTS } from "../src/api/generated/endpoints.ts"
+import { refreshAfterPositionSave, refreshEpisodePositionsAfterPlayer } from "../src/api/hooks/continuity-refresh.ts"
+import { forgetServersWithoutEpisodeRoute, readEpisodeRoute } from "../src/features/player/infrastructure/episode-progress-request.ts"
+
+const HISTORY = API_ENDPOINTS.CONTINUITY.GetContinuityWatchHistory.key
+const EPISODE = API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.key
+const BATCH = API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.key
+
+// The webOS home (watch history + the Continue watching batch), the anime page and
+// the player (one anime's positions) all stay mounted while an episode plays.
+async function mountedScreens() {
+    // The app's defaults (app/_layout.tsx): staleTime 0.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } })
+    const requests = { history: 0, episode: 0, batch: 0 }
+    const observe = (queryKey: unknown[], count: keyof typeof requests) => {
+        const observer = new QueryObserver(client, { queryKey, queryFn: async () => { requests[count]++; return {} } })
+        return observer.subscribe(() => {})
+    }
+    const unsubscribe = [observe([HISTORY], "history"), observe([EPISODE, 21], "episode"), observe([BATCH, "21,30"], "batch")]
+    await new Promise(resolve => setTimeout(resolve, 10))
+    assert.deepEqual(requests, { history: 1, episode: 1, batch: 1 })
+    return { client, requests, stop: () => unsubscribe.forEach(fn => fn()) }
+}
+
+test("a position save while the player is open asks only for the watch history again (review of #122)", async () => {
+    const { client, requests, stop } = await mountedScreens()
+    for (let save = 0; save < 4; save++) await refreshAfterPositionSave(client, true)
+    // Before: 3 requests per save (history, the anime's positions and the batch).
+    assert.deepEqual(requests, { history: 5, episode: 1, batch: 1 })
+    // When the player closes, the positions are read once for the screens shown.
+    await refreshEpisodePositionsAfterPlayer(client)
+    assert.deepEqual(requests, { history: 5, episode: 2, batch: 2 })
+    stop()
+    client.clear()
+})
+
+test("the last save, answered after the player closed, reads the positions again at once", async () => {
+    const { client, requests, stop } = await mountedScreens()
+    await refreshAfterPositionSave(client, false)
+    assert.deepEqual(requests, { history: 2, episode: 2, batch: 2 })
+    stop()
+    client.clear()
+})
+
+test("an older server's missing route is asked once per run, not on every save", async () => {
+    forgetServersWithoutEpisodeRoute()
+    let calls = 0
+    const notFound = async () => { calls++; throw { status: 404, error: "Unknown error occurred" } }
+    assert.equal(await readEpisodeRoute("http://old", notFound), null)
+    assert.equal(await readEpisodeRoute("http://old", notFound), null)
+    assert.equal(await readEpisodeRoute("http://old", notFound), null)
+    assert.equal(calls, 1)
+    // Another server is still asked; a real error is still thrown.
+    assert.deepEqual(await readEpisodeRoute("http://new", async () => { calls++; return [] }), [])
+    assert.equal(calls, 2)
+    await assert.rejects(readEpisodeRoute("http://new", async () => { throw { status: 500, error: "boom" } }))
+    assert.deepEqual(await readEpisodeRoute("http://new", async () => [1]), [1])
+    forgetServersWithoutEpisodeRoute()
+})

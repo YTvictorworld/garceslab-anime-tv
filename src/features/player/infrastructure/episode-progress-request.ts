@@ -27,3 +27,32 @@ export function isRouteMissingError(error: unknown): boolean {
     if (status === 404 || status === 405) return true
     return typeof message === "string" && /route not found|not found/i.test(message) && !/_NOT_FOUND/.test(message)
 }
+
+/** The servers (by URL) that answered without the per-episode routes, for this run of the app. */
+const serversWithoutRoute = new Set<string>()
+
+/**
+ * Asks one of the per-episode routes, or answers null for an older server
+ * without them: the first such answer is remembered for this run of the app,
+ * so it isn't asked again on every save, page or player (two extra 404s every
+ * 15 s before). Other errors are thrown as they are.
+ */
+export async function readEpisodeRoute<T>(serverUrl: string | null | undefined, request: () => Promise<T | undefined>): Promise<T | null> {
+    const server = serverUrl ?? ""
+    if (serversWithoutRoute.has(server)) return null
+    try {
+        return (await request()) ?? null
+    }
+    catch (error) {
+        if (isRouteMissingError(error)) {
+            serversWithoutRoute.add(server)
+            return null
+        }
+        throw error
+    }
+}
+
+/** Forgets which servers lack the routes (tests). */
+export function forgetServersWithoutEpisodeRoute(): void {
+    serversWithoutRoute.clear()
+}

@@ -24,9 +24,18 @@ episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 re
 - **The anime page** and **the player** ask for the show's episodes
   (`/api/v1/continuity/episodes/{mediaId}`).
 - An older server's 404 is not an error for the viewer: no message, no retries, and the watch
-  history is used. Other errors are not shown either; the watch history is used meanwhile.
-- The positions are read again when the player saves a position (every 15 s, pause, leaving),
-  when the server says a server-side player saved one, and after the connection comes back.
+  history is used. The TV remembers it for the server until the app is restarted, so it doesn't
+  ask again on every page, player or save. Other errors are not shown either; the watch history
+  is used meanwhile.
+- While the player is open, a saved position (every 15 s, pause) reads only the watch history
+  again; the per-episode positions are marked out of date and read **once when the player
+  closes** (the webOS home and the anime page stay mounted under the player, so before they
+  were asked for on every save). A save that answers after the player closed reads them at
+  once. They are also read again when the server says a server-side player saved one, and after
+  the connection comes back.
+- Code: `src/api/hooks/continuity-refresh.ts` (what a save refreshes),
+  `readEpisodeRoute` in `episode-progress-request.ts` (the older server, remembered);
+  test `tests/episode-progress-requests.test.ts` (requests per save).
 
 ## The rules
 
