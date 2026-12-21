@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useAtomValue } from "jotai"
 import * as React from "react"
 import type { EpisodeProgress, EpisodeProgressByMedia } from "../domain/resume-position"
-import { episodeProgressBatches, isRouteMissingError, readEpisodeRoute } from "./episode-progress-request"
+import { EPISODE_POSITIONS_STALE_MS, episodeProgressBatches, isRouteMissingError, readEpisodeRoute } from "./episode-progress-request"
 
 const ONE_KEY = API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgress.key
 const BATCH_KEY = API_ENDPOINTS.CONTINUITY.GetContinuityEpisodeProgressBatch.key
@@ -43,6 +43,7 @@ export function useEpisodeProgressQuery(mediaId: number | null | undefined) {
     return useQuery<EpisodeProgress[] | null>({
         queryKey: [ONE_KEY, mediaId],
         queryFn: episodeProgressFetcher(serverUrl, authToken, mediaId),
+        staleTime: EPISODE_POSITIONS_STALE_MS,
         enabled: !!serverUrl && !!mediaId && mediaId > 0,
         retry: episodeProgressRetry,
     })
@@ -65,6 +66,7 @@ export function usePrefetchEpisodePositionsForStart(): void {
         void queryClient.prefetchQuery<EpisodeProgress[] | null>({
             queryKey: [ONE_KEY, mediaId],
             queryFn: episodeProgressFetcher(serverUrl, authToken, mediaId),
+            staleTime: EPISODE_POSITIONS_STALE_MS,
             retry: episodeProgressRetry,
         })
     }, [authToken, mediaId, queryClient, serverUrl])

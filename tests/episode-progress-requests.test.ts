@@ -81,3 +81,26 @@ test("only an HTTP 404 or 405 is remembered as a missing route; a 'not found' me
     assert.equal(calls, 4)
     forgetServersWithoutEpisodeRoute()
 })
+
+test("a stream start's prefetch and the player opening seconds later make one request, not two (review of #122)", async () => {
+    const { EPISODE_POSITIONS_STALE_MS } = await import("../src/features/player/infrastructure/episode-progress-request.ts")
+    assert.equal(EPISODE_POSITIONS_STALE_MS, 30_000)
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 0 } } })
+    let requests = 0
+    const options = { queryKey: [EPISODE, 21], queryFn: async () => { requests++; return [] }, staleTime: EPISODE_POSITIONS_STALE_MS }
+    await client.prefetchQuery(options)
+    // The player's query mounts a few seconds later.
+    const observer = new QueryObserver(client, options)
+    const stop = observer.subscribe(() => {})
+    await new Promise(resolve => setTimeout(resolve, 10))
+    assert.equal(requests, 1)
+    // A save with the player closed still reads them again at once.
+    await refreshAfterPositionSave(client, false)
+    assert.equal(requests, 2)
+    stop()
+    client.clear()
+    // Both the query and the prefetch use it.
+    const { readFileSync } = await import("node:fs")
+    const api = readFileSync(new URL("../src/features/player/infrastructure/episode-progress-api.ts", import.meta.url), "utf8")
+    assert.equal(api.match(/staleTime: EPISODE_POSITIONS_STALE_MS/g)?.length, 2)
+})

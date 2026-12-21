@@ -39,7 +39,9 @@ episode 6 card still shows about 48 % and *Resume* starts at 11:13; episode 5 re
   decides from the watch history alone (as with an older server). And when a stream start begins
   for a show whose positions aren't known yet (not opened from its page or Continue watching),
   they are asked for then, so they are there when the player and direct play (which starts at
-  the resume point) open. Before, a player opened first decided from the watch history and kept
+  the resume point) open. One anime's positions count as fresh for 30 s, so the player opening
+  right after uses that answer instead of asking again (a save, the server's events and a
+  reconnection still mark them out of date at once). Before, a player opened first decided from the watch history and kept
   it: in profile 3's case episode 6 started at 0.
 - Code: `src/api/hooks/continuity-refresh.ts` (what a save refreshes),
   `readEpisodeRoute` in `episode-progress-request.ts` (the older server, remembered),

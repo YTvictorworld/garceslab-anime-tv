@@ -1,6 +1,14 @@
 // Pure (no imports) so node --test can load it: how the per-episode positions
 // are asked for, and how an older server without the route is recognised.
 
+/**
+ * How long one anime's positions count as fresh: the stream start's prefetch
+ * and the player that opens seconds later share one request. A saved position,
+ * the server's progress events and a reconnection still mark them out of date
+ * at once.
+ */
+export const EPISODE_POSITIONS_STALE_MS = 30_000
+
 /** How many anime one batch request may ask for (the server refuses more). */
 export const EPISODE_PROGRESS_BATCH_LIMIT = 100
 
