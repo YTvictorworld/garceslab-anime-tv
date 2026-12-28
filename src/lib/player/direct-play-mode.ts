@@ -1,5 +1,5 @@
 import { Platform } from "react-native"
-import { directPlayFlags } from "@/features/direct-play"
+import { type DebridStartPlayback, directPlayFlags, relayPlaybackType } from "@/features/direct-play"
 
 /**
  * Direct play of debrid streams (phase 2): a debrid stream asks the server
@@ -40,17 +40,24 @@ export {
     takeDirectRetry,
 } from "./direct-play-starts"
 
-let relayNext = false
+let relayNext: "nativeplayer" | "browser" | null = null
 
-/** The next debrid start goes through the server's direct stream (the normal path). */
-export function requestRelayForNextStart() {
-    relayNext = true
+/**
+ * The next debrid start goes through the server: its relay (the normal path), or, with
+ * `serverConverts` (a server with the playback decision, #100), the server's decision, which
+ * converts what the TV can't play and may still relay the original.
+ */
+export function requestRelayForNextStart(serverConverts = false) {
+    relayNext = relayPlaybackType(serverConverts)
 }
 
-/** Whether this debrid start plays the link directly; consumes a pending "via server". */
-export function takeDirectPlayForDebridStart(): boolean {
-    if (!DIRECT_PLAY) return false
+/**
+ * How this debrid start plays: the link on the TV (direct play), or through the server as asked
+ * by a pending "via server" (consumed).
+ */
+export function takeDebridStartPlayback(): DebridStartPlayback {
     const relay = relayNext
-    relayNext = false
-    return !relay
+    relayNext = null
+    if (relay) return relay
+    return DIRECT_PLAY ? "externalPlayerLink" : "nativeplayer"
 }

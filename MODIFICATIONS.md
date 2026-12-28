@@ -16,10 +16,10 @@ Two native modules are under the MPL-2.0 ([LICENSES.md](LICENSES.md)).
 
 | File | Dates | Changed by |
 | --- | --- | --- |
-| `modules/expo-mpv-player/src/MpvPlayer.types.ts` | 2026-11-24, 2026-11-27, 2026-12-01, 2026-12-28 | direct play, phase 1.5 (merge `ada3a05`, no PR); #35; #59; translated subtitles |
+| `modules/expo-mpv-player/src/MpvPlayer.types.ts` | 2026-11-24, 2026-11-27, 2026-12-01, 2026-12-28 | direct play, phase 1.5 (merge `ada3a05`, no PR); #35; #59; translated subtitles and converted streams |
 | `modules/expo-mpv-player/src/index.ts` | 2026-11-24, 2026-12-01 | direct play, phase 1.5; #59 |
 | `modules/expo-mpv-player/src/web/libass.ts` | 2026-11-24 | direct play, phase 1.5 |
-| `modules/expo-mpv-player/src/web/web-video-player.ts` | 2026-11-24, 2026-11-27, 2026-12-01, 2026-12-28 | direct play, phase 1.5; #35; #59; translated subtitles |
+| `modules/expo-mpv-player/src/web/web-video-player.ts` | 2026-11-24, 2026-11-27, 2026-12-01, 2026-12-28 | direct play, phase 1.5; #35; #59; translated subtitles and converted streams |
 | `modules/expo-mpv-player/src/web/start-hold.ts` (new) | 2026-12-01 | #59 |
 | `modules/expo-mpv-player/src/web/streamed-lines.ts` (new) | 2026-12-28 | translated subtitles |
 
@@ -31,7 +31,8 @@ Two native modules are under the MPL-2.0 ([LICENSES.md](LICENSES.md)).
   lines are ready (new `start-hold.ts`).
 - **Translated subtitles (2026-12-28):** a streamed subtitle line may carry an `id` that a later
   line replaces (new `streamed-lines.ts`), and subtitle tracks report their stream number
-  (`streamNumber`), for the server's translated Spanish track.
+  (`streamNumber`), for the server's translated Spanish track; streamed subtitles may add tracks
+  while playing (`subscribeTracks`), for the server's OCR tracks.
 
 These files stay under the MPL-2.0, and their source is available in this repository. Their
 notices are intact: no copyright or license line was removed or changed. `src/index.ts` keeps
@@ -122,6 +123,7 @@ with its date and the files it touched. This index is generated from those files
 - 2026-12 · [The stream start's rules move into their own feature folder (nothing changes for you) (#122)](modifications/player/2026-12-stream-start-rules-folder.md)
 - 2026-12 · [The Up next countdown goes down and plays the next episode (#122)](modifications/player/2026-12-up-next-countdown-runs.md)
 - 2026-12 · [The TV no longer talks to the server's peer-to-peer torrent streaming (#112)](modifications/player/2026-12-no-torrent-streaming.md)
+- 2026-12 · [Releases the TV can't play are converted by the server](modifications/player/2026-12-server-converts-what-the-tv-cant-play.md)
 - 2026-11 · [Direct play starts faster (#55)](modifications/player/2026-11-direct-play-faster-start.md)
 - 2026-11 · [Up next card for airing shows, and chapter names (#42)](modifications/player/2026-11-up-next-card-and-chapter-names.md)
 - 2026-11 · [Card starts never get stuck; direct play retried three times before the server](modifications/player/2026-11-card-starts-never-stuck-and-direct-play-retries.md)

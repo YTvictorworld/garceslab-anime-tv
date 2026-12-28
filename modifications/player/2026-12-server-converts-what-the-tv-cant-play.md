@@ -1,0 +1,19 @@
+# Releases the TV can't play are converted by the server
+
+Date: 2026-12
+Files: `src/features/direct-play/infrastructure/direct-play-session.ts`, `src/features/direct-play/application/ports.ts`, `src/features/direct-play/domain/direct-play-policy.ts`, `src/features/player/infrastructure/session.ts`, `src/features/player/presentation/player-screen.tsx`, `src/features/stream-start/presentation/player-next-stream.tsx`, `src/features/stream-start/presentation/hooks/use-torrent-stream-controller.ts`, `src/features/stream-start/infrastructure/stream-start-api.ts`, `src/features/stream-start/domain/stream-types.ts`, `src/lib/player/direct-play-mode.ts`, `src/lib/player/direct-stream.ts`, `src/lib/player/web-playback-plan.web.ts`, `src/composition/providers/direct-play-provider.tsx`, `modules/expo-mpv-player/src/MpvPlayer.types.ts`, `modules/expo-mpv-player/src/web/web-video-player.ts`, `tests/server-conversion.test.ts`, `tests/stream-start-port-types.test.ts`
+
+## 2026-12 (player: the TV's part of the server's conversion, server #100 PR 3)
+
+- **The start** (`use-torrent-stream-controller.ts`, `stream-start-api.ts`, `stream-types.ts`):
+  every debrid start sends the TV's capability profile (`{"preset": "lg-webos", "model"}`); a
+  start through the server asks for the server's decision (`playbackType: "browser"`) when the
+  server has it (`direct-play-mode.ts`, `direct-stream.ts`, `player-next-stream.tsx`).
+- **Converting by exception** (`direct-play-session.ts`, `direct-play-policy.ts`,
+  `player-screen.tsx`): a release whose header shows Hi10p video, only DTS/TrueHD/FLAC 5.1 audio
+  or no seek index goes to the server at once (a `format` failure, once per episode), with a
+  message saying why.
+- **HLS and OCR** (`session.ts`, `web-playback-plan.web.ts`, `web-video-player.ts`,
+  `MpvPlayer.types.ts`, MPL-2.0): a converted stream's playlist plays as HLS and its session is
+  kept alive; ready OCR tracks of image subtitles are added as text tracks while playing.
+- Tests in `tests/server-conversion.test.ts`; doc in `docs/features/server-conversion.md`.

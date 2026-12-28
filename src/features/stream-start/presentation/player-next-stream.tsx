@@ -2,6 +2,7 @@ import { useStreamStartPorts } from "../application/ports-context"
 import type { StreamEntry } from "../domain/stream-types.ts"
 import { activeStreamSessionAtom, directStreamLoadingMessageAtom, torrentStreamIsPreparingAtom, torrentStreamPendingInfoAtom } from "@/lib/player"
 import { directRetrySelection, lastDebridStartFor, requestRelayForNextStart } from "@/lib/player/direct-play-mode"
+import { serverConvertsForTV } from "@/lib/player/server-conversion"
 import type { PlayerNextEpisodeAction } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
 import { useAtomValue, useSetAtom } from "jotai"
@@ -111,7 +112,9 @@ function Starter({ entry, request, onNeedsEntry, onFailed, cancelRef }: PlayerNe
         }
         if (request.kind === "retry-relay") {
             const record = lastDebridStartFor(request.mediaId, request.episodeNumber)
-            requestRelayForNextStart()
+            // A server with the playback decision (#100) chooses: relays the original, or converts
+            // what this TV can't play; an older one relays it, as before.
+            requestRelayForNextStart(serverConvertsForTV())
             // The same release the direct link played, when the server named it.
             const resolved = record?.resolved
             if (record?.kind === "manual" && record.manual) torrentStream.startManualStream({ episode: record.episode, ...record.manual }, "debrid")

@@ -12,6 +12,11 @@ export type DirectPlayFailureKind =
     | "header"
     /** Subtitles stopped loading part way (the video keeps playing). */
     | "subtitles"
+    /**
+     * Garceslab Anime (#100): the header shows a release the TV can't play as it is (Hi10p,
+     * DTS/TrueHD/FLAC 5.1 audio only, no seek index) and the server can convert it.
+     */
+    | "format"
 
 export type DirectPlayFlags = {
     /** Debrid streams play the link on the TV (default on webOS). */
@@ -121,7 +126,7 @@ export function isRetryableDirectFailure(kind: DirectPlayFailureKind, cause: Dir
     /** Codec problems found in the header (video codecs the TV can't play). */
     videoProblems: number
 }): boolean {
-    if (kind === "subtitles") return false
+    if (kind === "subtitles" || kind === "format") return false
     // A CDN that forbids reading the file does so for a fresh link too.
     if (kind === "header") return cause !== "rate-limit" && cause !== "blocked"
     switch (cause) {
@@ -168,9 +173,17 @@ export function directPlayFailureAction(kind: DirectPlayFailureKind, opts: {
     canRetryDirect?: boolean
     /** The CDN asked to wait this long (429 Retry-After or the paced reader's backoff). */
     cdnBackoffMs?: number
+    /** A "format" failure's notice (what the TV can't play). */
+    notice?: string
 }): DirectPlayFailureAction {
     if (opts.loud) return { type: "dialog" }
     if (kind === "subtitles") return { type: "notice", notice: SUBTITLES_NOTICE }
+    // A release the TV can't play as it is goes to the server's conversion at once (no direct
+    // retry: a fresh link has the same codecs), once per episode.
+    if (kind === "format") {
+        if (opts.canRetry && !opts.relayTried) return { type: "retry-relay", notice: opts.notice ?? RELAY_NOTICE }
+        return { type: "error", message: VIDEO_FAILED_MESSAGE }
+    }
     const retryable = opts.retryable ?? true
     // A rate-limited header: the video plays on, without the file's subtitles for now.
     if (kind === "header" && opts.cause === "rate-limit") return { type: "notice", notice: SUBTITLES_NOTICE }

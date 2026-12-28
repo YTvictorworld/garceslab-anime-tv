@@ -23,6 +23,7 @@ import { openExternalPlayerURL } from "@/lib/player/external-players"
 import { episodeNotFoundFailure, failureEventApplies, recordStartFailure, streamStarts } from "@/features/stream-start"
 import { streamStartStepLabel } from "@/features/stream-start"
 import { parseTranslationStatus } from "@/features/subtitle-translation"
+import { isHlsWatch } from "@/features/direct-play"
 import { GENERIC_START_ERROR_MESSAGE, serverErrorRetryable, startErrorText } from "@/shared/utils/server-errors"
 import {
     type ActiveStreamSession,
@@ -371,7 +372,8 @@ export function usePlayerEventListener() {
                 extra?: Partial<MobilePlaybackSource>,
             ) => {
                 const pending = pendingInfoRef.current
-                const streamMode = extra?.serverStreamType ?? pending?.streamMode
+                // A converted stream (#100) belongs to the debrid start that asked for it.
+                const streamMode = extra?.streamKind === "hls" ? pending?.streamMode : extra?.serverStreamType ?? pending?.streamMode
                 const streamPrefix = streamMode === "debrid" ? "debridstream" : "torrentstream"
 
                 const hydrated = resolvePlaybackMetadataFromCache(
@@ -391,7 +393,8 @@ export function usePlayerEventListener() {
                 const source: MobilePlaybackSource = {
                     ...extra,
                     id: `${streamPrefix}-${payload.mediaId}-${payload.episodeNumber}-${Date.now()}`,
-                    streamKind: "http",
+                    // Garceslab Anime (#100): a stream the server converts plays as HLS.
+                    streamKind: extra?.streamKind ?? "http",
                     url: resolvedUrl,
                     mediaId: pending?.mediaId ?? payload.mediaId,
                     episodeNumber: pending?.episodeNumber ?? payload.episodeNumber,
@@ -493,6 +496,8 @@ export function usePlayerEventListener() {
                         log.info("Direct stream ready", { mediaId, episodeNumber, streamType: info.streamType, mimeType: info.mimeType })
                         const url = info.streamUrl.replace("{{SERVER_URL}}", getServerBaseUrl(serverUrl))
                         openStreamInPlayer(url, { mediaId, episodeNumber, mediaTitle: info.media?.title?.userPreferred }, {
+                            // A stream the server converts (#100): its HLS playlist; the id is its playback session.
+                            streamKind: isHlsWatch(info) ? "hls" : "http",
                             directStreamPlaybackId: info.id,
                             serverStreamType: info.streamType,
                             mkvMetadata: info.mkvMetadata,

@@ -6,6 +6,7 @@ import { rememberDebridStart } from "@/lib/player/direct-play-mode"
 import { profileErrorMessage } from "@/lib/profile/profile-errors"
 import { streamPlaybackType } from "@/lib/player/direct-stream"
 import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kept-direct-stream"
+import { debridClientProfile } from "@/lib/player/server-conversion"
 import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "../../domain/stream-start.ts"
 import { STREAM_START_STEP_LABELS } from "../../domain/stream-start-steps.ts"
 import { episodeNotFoundCard, episodeNotFoundFailure, isEpisodeSearchEmpty } from "../../domain/episode-not-found.ts"
@@ -621,6 +622,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                 fileId: "",
                 playbackType: streamPlaybackType("debrid"),
                 clientId: server.clientId(),
+                clientProfile: debridClientProfile(),
             },
             {
                 onSuccess: () => {
@@ -726,6 +728,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
                 batchEpisodeFiles: params.batchEpisodeFiles,
                 playbackType: streamPlaybackType("debrid"),
                 clientId: server.clientId(),
+                clientProfile: debridClientProfile(),
             },
             {
                 onSuccess: () => {

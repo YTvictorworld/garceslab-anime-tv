@@ -32,6 +32,8 @@ export type DirectPlayPlayerPreferences = {
 export type DirectPlayDependencies = {
     /** The player's preferences right now (read once per session, when its plan is made). */
     getPlayerPreferences(): DirectPlayPlayerPreferences
+    /** Garceslab Anime (#100): whether the server can decide how the TV plays a release and convert it (asked once per server). */
+    serverConvertsForTV(): Promise<boolean>
 }
 
 /**

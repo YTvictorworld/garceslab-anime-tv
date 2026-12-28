@@ -1346,6 +1346,8 @@ function PlayerScreenInner() {
             directRetries: directRetriesSoFar(directRetriesRef.current.get(episodeKey), directFailure.positionSec),
             canRetryDirect: directRetrySelection(record) !== null,
             cdnBackoffMs: backoffUntil ? Math.max(0, backoffUntil - Date.now()) : 0,
+            // A release the server converts (#100): the notice says what this TV can't play.
+            notice: directFailure.kind === "format" ? directFailure.text : undefined,
         })
         log.info("Direct play failure handled", {
             kind: directFailure.kind,

@@ -14,6 +14,7 @@ import type {
     MpvMediaEvent,
     MpvSourceAudioTrack,
     MpvStreamedSubtitleLine,
+    MpvStreamedSubtitleTrack,
     MpvVideoSource,
     OnPlaybackStateChangePayload,
     OnProgressEventPayload,
@@ -1138,7 +1139,25 @@ export class WebVideoPlayer {
     private subscribeStreamedSubtitles(source: MpvVideoSource) {
         const streamed = source.streamedSubtitles
         if (!streamed) return
-        for (const track of streamed.tracks) {
+        this.addStreamedTracks(streamed.tracks)
+        const offLines = streamed.subscribe(lines => this.addStreamedLines(lines))
+        // Garceslab Anime: tracks that appear while playing are listed too.
+        const offTracks = streamed.subscribeTracks?.((tracks) => {
+            if (this.source !== source) return
+            if (this.addStreamedTracks(tracks) > 0) this.callbacks.onTracksReady()
+        })
+        this.unsubscribeStreamedSubtitles = () => {
+            offLines()
+            offTracks?.()
+        }
+        if (streamed.tracks.length > 0) this.callbacks.onTracksReady()
+    }
+
+    /** Lists the streamed tracks not listed yet (by number), after the others; returns how many. */
+    private addStreamedTracks(tracks: MpvStreamedSubtitleTrack[]): number {
+        let added = 0
+        for (const track of tracks) {
+            if (this.subtitles.some(entry => entry.streamed?.number === track.number)) continue
             const header = track.header ?? ""
             this.subtitles.push({
                 title: track.title,
@@ -1149,9 +1168,9 @@ export class WebVideoPlayer {
                 ass: ASS_CODECS.has(track.codec ?? "") ? { header, chunks: [] } : undefined,
                 streamed: { number: track.number, topStyles: parseAssStyles(header), seen: new Set(), readOrder: 0, byId: new Map() },
             })
+            added++
         }
-        this.unsubscribeStreamedSubtitles = streamed.subscribe(lines => this.addStreamedLines(lines))
-        if (streamed.tracks.length > 0) this.callbacks.onTracksReady()
+        return added
     }
 
     private addStreamedLines(lines: MpvStreamedSubtitleLine[]) {

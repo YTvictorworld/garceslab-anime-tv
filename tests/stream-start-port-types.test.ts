@@ -68,7 +68,10 @@ test("the stream start's own types and the server's fit each other both ways", (
     fits<HibikeTorrent_BatchEpisodeFiles>({} as BatchEpisodeFiles)
     fits<SearchTorrent_Variables>({} as TorrentSearchVariables)
     fits<Partial<DebridGetTorrentFilePreviews_Variables>>({} as DebridFilePreviewsVariables)
-    fits<DebridStartStream_Variables>({} as DebridStartVariables)
+    // The start goes beyond the generated type (#100): the "browser" playback type and the TV's
+    // capability profile, which the generated types don't have yet; the rest fits both ways.
+    fits<DebridStartStream_Variables>({} as Omit<DebridStartVariables, "playbackType" | "clientProfile"> & Pick<DebridStartStream_Variables, "playbackType">)
+    fits<DebridStartVariables>({} as DebridStartStream_Variables)
     fits<DebridCancelStream_Variables>({} as DebridCancelVariables)
     assert.ok(true)
 })

@@ -22,7 +22,8 @@ import { describeTVAudioTrack } from "@/lib/webos/tv-audio"
 import type { MpvChapter, MpvExternalSubtitle, MpvMediaEvent, MpvSourceAudioTrack } from "@/platform/player"
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
-import { useDirectPlayPorts } from "@/features/direct-play"
+import { type OcrTrackSet, useDirectPlayPorts, withOcrTracks } from "@/features/direct-play"
+import { useConversionSessionKeepalive, useOcrTracks } from "./server-conversion"
 import { type TranslatedTrackSession, useTranslatedTrack, withTranslatedTrack } from "@/features/subtitle-translation"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
@@ -331,6 +332,11 @@ function withTranslation<P extends Pick<WebPlaybackPlan, "streamedSubtitles" | "
     }
 }
 
+/** A plan with the OCR tracks after its streamed tracks (#100), added as the server reads them. */
+function withOcr<P extends Pick<WebPlaybackPlan, "streamedSubtitles">>(plan: P, ocrTracks: OcrTrackSet | null): P {
+    return ocrTracks ? { ...plan, streamedSubtitles: withOcrTracks(plan.streamedSubtitles, ocrTracks) } : plan
+}
+
 /**
  * The webOS player plays what the TV decodes, so library files are checked
  * first: the server lists their subtitle tracks (which browsers can't read
@@ -353,7 +359,13 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
     ))
     // Garceslab Anime: the server's Spanish translation of the file, as one more subtitle track.
     const translated = useTranslatedTrack(source?.directPlay ? source.subtitleTranslation : null, source?.id)
-    const directPlayPlan = React.useMemo(() => directPlay ? withTranslation(directPlay.plan, translated) : null, [directPlay, translated])
+    // Garceslab Anime (#100): text the server reads from image subtitles, and a converted stream's session.
+    const ocrTracks = useOcrTracks(source)
+    useConversionSessionKeepalive(source)
+    const directPlayPlan = React.useMemo(
+        () => directPlay ? withOcr(withTranslation(directPlay.plan, translated), ocrTracks) : null,
+        [directPlay, ocrTracks, translated],
+    )
     const serverUrl = useServerUrl()
     const library = isLibraryFile(source)
     const streamIsHls = source?.streamKind === "hls"
@@ -438,7 +450,11 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
                 chapters: directStreamChapters(source.mkvMetadata),
                 audioTracks: codecs.audioTracks,
                 onAudioTrackFallback: announceAudioFallback,
-                streamedSubtitles: directStream.session.streamedSubtitles,
+                // A stream the server converts (#100) is its HLS playlist, which webOS plays itself.
+                isHls: streamIsHls,
+                streamedSubtitles: ocrTracks
+                    ? withOcrTracks(directStream.session.streamedSubtitles, ocrTracks)
+                    : directStream.session.streamedSubtitles,
                 onMediaEvent: directStream.session.onMediaEvent,
                 subtitleFonts,
                 onPlaybackError,
@@ -470,5 +486,5 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         }
         if (!current) return undefined
         return { ...current.plan, onPlaybackError }
-    }, [current, directPlayPlan, directPlayPorts, directStream, library, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
+    }, [current, directPlayPlan, directPlayPorts, directStream, library, ocrTracks, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
 }

@@ -156,6 +156,12 @@ export type MpvStreamedSubtitles = {
     tracks: MpvStreamedSubtitleTrack[]
     /** Lines seen before subscribing are delivered first. Returns the unsubscribe function. */
     subscribe: (listener: (lines: MpvStreamedSubtitleLine[]) => void) => () => void
+    /**
+     * Web player: tracks that appear while playing (Garceslab Anime: text read from image
+     * subtitles by the server). Called with the whole list each time; tracks whose number the
+     * player doesn't list yet are added. Returns the unsubscribe function.
+     */
+    subscribeTracks?: (listener: (tracks: MpvStreamedSubtitleTrack[]) => void) => () => void
 }
 
 export type MpvMediaEvent = {

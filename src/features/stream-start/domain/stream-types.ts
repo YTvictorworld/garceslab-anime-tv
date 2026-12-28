@@ -176,8 +176,12 @@ export type BatchEpisodeFiles = {
     files?: { index: number; path: string; name: string; episodeNumber?: number }[]
 }
 
-/** How the server hands the stream to the player (DebridClient_StreamPlaybackType). */
-export type StreamPlaybackType = "none" | "noneAndAwait" | "default" | "nativeplayer" | "externalPlayerLink"
+/**
+ * How the server hands the stream to the player (DebridClient_StreamPlaybackType). "browser"
+ * (Garceslab Anime #100): the server decides how the device plays the file from its capability
+ * profile, and converts what it can't play.
+ */
+export type StreamPlaybackType = "none" | "noneAndAwait" | "default" | "nativeplayer" | "externalPlayerLink" | "browser"
 
 /** Starts a debrid stream (DebridStartStream_Variables). */
 export type DebridStartVariables = {
@@ -191,6 +195,8 @@ export type DebridStartVariables = {
     playbackType: StreamPlaybackType
     clientId: string
     batchEpisodeFiles?: BatchEpisodeFiles
+    /** Garceslab Anime (#100): the TV's capability profile ({preset: "lg-webos", model}); older servers ignore it. */
+    clientProfile?: { preset: string; model?: string }
 }
 
 /** Stops the debrid stream (DebridCancelStream_Variables). */

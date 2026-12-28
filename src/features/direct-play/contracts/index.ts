@@ -28,6 +28,23 @@ export {
     type StartupMark,
     startupSettled,
 } from "../domain/direct-play-startup.ts"
+export {
+    OCR_EVENT,
+    OcrTrackSet,
+    parseSrtLines,
+    withOcrTracks,
+} from "../domain/ocr-tracks.ts"
+export {
+    CONVERSION_KEEPALIVE_MS,
+    conversionNotice,
+    type DebridStartPlayback,
+    isHlsWatch,
+    relayPlaybackType,
+    serverConversionReasons,
+    tvClientProfile,
+    type TVClientProfile,
+    tvPlaysAudio,
+} from "../domain/server-conversion.ts"
 export { createDirectPlayReaders } from "../domain/direct-play-readers.ts"
 export type { DirectPlaySource } from "../domain/direct-play-source.ts"
 export {
