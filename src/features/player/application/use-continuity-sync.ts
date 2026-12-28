@@ -152,14 +152,24 @@ export function useContinuitySync(
             episodeNumber: activeSource.episodeNumber,
             totalEpisodes: activeSource.media?.episodes || 0,
         }
-        if (!latestRef.current.isConnected || activeSource.mediaId <= 0 || activeSource.episodeNumber <= 0) {
-            // Offline: the offline mutation queue takes it, as before, unless the list the
-            // episode opened with already has it (a rewatch must not move the progress back).
-            if (!explicit && listHasEpisode(activeSource.entryListData?.progress, activeSource.episodeNumber)) {
+        const known = activeSource.mediaId > 0 && activeSource.episodeNumber > 0
+        if (!latestRef.current.isConnected && known && !explicit) {
+            // Offline, the automatic save waits in the save queue (sent when the server is back):
+            // it reads the list then, so a rewatch never moves the progress back.
+            if (listHasEpisode(activeSource.entryListData?.progress, activeSource.episodeNumber)) {
                 log.info(`Episode ${activeSource.episodeNumber} is already in the list progress, nothing to save`)
                 setCompletionState("saved")
                 return
             }
+            const key = saveEpisodeCompletion({ ...variables, auto: true })
+            if (key) {
+                completionKeyRef.current = key
+                setCompletionState("pending")
+                return
+            }
+        }
+        if (!latestRef.current.isConnected || !known) {
+            // Offline: the offline mutation queue takes it, as before.
             latestRef.current.updateAnimeProgress(variables)
             setCompletionState("saved")
             return

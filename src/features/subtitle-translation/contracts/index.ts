@@ -16,3 +16,4 @@ export {
     type TranslationTrackInfo,
 } from "../domain/translation-track.ts"
 export { TranslatedTrackSession, withTranslatedTrack } from "../domain/translated-track-session.ts"
+export { TranslatedTrackSlot } from "../domain/translated-track-slot.ts"

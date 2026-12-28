@@ -1,18 +1,40 @@
 import { buildSeaQuery } from "@/api/client/requests"
+import { API_ENDPOINTS } from "@/api/generated/endpoints"
+import { getServerAuthHeaders } from "@/api/client/server-auth"
 import { getStoredServerUrl } from "@/atoms/server.atoms"
+import { isGlobalConnected, subscribeToConnectionState } from "@/lib/connection-state"
 import { logger } from "@/lib/utils/logger"
 import { getDeviceInfo } from "@/lib/webos/device-info"
 import { subscribeWsMessage } from "@/api/components/websocket-hub"
 import { toast } from "@/lib/utils/toast"
 import React from "react"
 import { Platform } from "react-native"
-import { CONVERSION_KEEPALIVE_MS, OCR_EVENT, OcrTrackSet, tvClientProfile, type TVClientProfile } from "@/features/direct-play"
+import {
+    CONVERSION_KEEPALIVE_MS,
+    type ConversionAudioTrack,
+    conversionAudioTracks,
+    type ConversionSessionAnswer,
+    isSessionEnded,
+    OCR_EVENT,
+    type OcrEvent,
+    OcrTrackSet,
+    playUrlAfterAudioChange,
+    probeStillValid,
+    statusServerConversion,
+    tvClientProfile,
+    type TVClientProfile,
+} from "@/features/direct-play"
+import { serverErrorText } from "@/shared/utils/server-errors"
 import type { MobilePlaybackSource } from "./types"
+import { currentTVPlatform } from "@/lib/webos/tizen-platform"
+import { takeRelayAudioTrack } from "./direct-play-mode"
+import { streamPlaybackType } from "./direct-stream"
 
 /**
  * Garceslab Anime (#100, PR 3): the TV's requests for the server's video
  * conversion. Whether the server can decide how the TV plays a release
- * (server PR #376: `GET /api/v1/playback/network` answers only there), the
+ * (server PR #376: the status's `capabilities.serverConversion`; older status
+ * answers: `GET /api/v1/playback/network` answers only there), the
  * TV's capability profile for a debrid start, and the playback session of a
  * converted stream (kept alive while it plays, ended when the player leaves).
  */
@@ -22,15 +44,33 @@ const log = logger("server-conversion")
 const TIMEOUT_MS = 8_000
 
 /** Per server URL: whether it decides how the TV plays a release (a request in flight shares its answer). */
-const probes = new Map<string, Promise<boolean>>()
+const probes = new Map<string, { answer: Promise<boolean>; at: number; settled?: boolean }>()
 const answers = new Map<string, boolean>()
 
-/** Asks the server once whether it has the playback decision (and the conversion behind it). */
-export function probeServerConversion(serverUrl: string | null | undefined = getStoredServerUrl()): Promise<boolean> {
+// The server may have been updated (or rolled back) while the TV couldn't reach it.
+let wasConnected = isGlobalConnected()
+subscribeToConnectionState(() => {
+    const connected = isGlobalConnected()
+    if (connected && !wasConnected) probes.clear()
+    wasConnected = connected
+})
+
+/** Asks the server whether it has the playback decision (and the conversion behind it); the answer is kept a while. */
+export function probeServerConversion(serverUrl: string | null | undefined = getStoredServerUrl(), now = Date.now()): Promise<boolean> {
     if (!serverUrl || Platform.OS !== "web") return Promise.resolve(false)
-    const running = probes.get(serverUrl)
-    if (running) return running
-    const probe = buildSeaQuery<{ network?: string }>({
+    const known = probes.get(serverUrl)
+    if (known) {
+        if (probeStillValid(known.settled, now - known.at)) return known.answer
+    }
+    // The status says it (server #376: capabilities.serverConversion); an older status doesn't,
+    // and the playback route answering is the sign then.
+    const probe = buildSeaQuery<unknown>({
+        serverUrl,
+        endpoint: API_ENDPOINTS.STATUS.GetStatus.endpoint,
+        method: "GET",
+        muteError: true,
+        timeoutMs: TIMEOUT_MS,
+    }).then(status => statusServerConversion(status), () => null).then(said => said ?? buildSeaQuery<{ network?: string }>({
         serverUrl,
         endpoint: "/api/v1/playback/network",
         method: "GET",
@@ -39,14 +79,15 @@ export function probeServerConversion(serverUrl: string | null | undefined = get
     }).then(
         answer => typeof answer?.network === "string",
         () => false,
-    ).then((converts) => {
+    )).then((converts) => {
+        // The last answer stays usable while a new check runs.
         answers.set(serverUrl, converts)
+        const entry = probes.get(serverUrl)
+        if (entry?.answer === probe) entry.settled = converts
         log.info("The server's playback decision", { available: converts })
-        // A failed check (server down) is asked again next time.
-        if (!converts) probes.delete(serverUrl)
         return converts
     })
-    probes.set(serverUrl, probe)
+    probes.set(serverUrl, { answer: probe, at: now })
     return probe
 }
 
@@ -61,17 +102,39 @@ if (Platform.OS === "web") void getDeviceInfo().then((info) => {
     model = info.model
 })
 
-/** The profile a debrid start sends from the TV (webOS only; other platforms send none). */
+/** The profile a debrid start sends from the TV: LG webOS only (Samsung Tizen and other platforms send none). */
 export function debridClientProfile(): TVClientProfile | undefined {
-    return Platform.OS === "web" ? tvClientProfile(model) : undefined
+    return Platform.OS === "web" && currentTVPlatform() === "webos" ? tvClientProfile(model) : undefined
+}
+
+/**
+ * How a debrid start plays (consumes a pending "via server"), with the TV's profile and, for
+ * the server's decision, the audio track in the profile's language.
+ */
+export function debridStartPlayback(): { playbackType: ReturnType<typeof streamPlaybackType>; clientProfile?: TVClientProfile; audioTrack?: number } {
+    const playbackType = streamPlaybackType("debrid")
+    const audioTrack = playbackType === "browser" ? takeRelayAudioTrack() : undefined
+    return { playbackType, clientProfile: debridClientProfile(), ...(audioTrack !== undefined ? { audioTrack } : {}) }
 }
 
 /** A converted stream's playback session: checked in while it plays (or it ends after 60 s without requests). */
-export function keepConversionSessionAlive(serverUrl: string, sessionId: string): Promise<{ notice?: string; reasons?: string[] } | undefined> {
-    return buildSeaQuery<{ notice?: string; reasons?: string[] }>({
+export function keepConversionSessionAlive(serverUrl: string, sessionId: string): Promise<ConversionSessionAnswer | undefined> {
+    return buildSeaQuery<ConversionSessionAnswer>({
         serverUrl,
         endpoint: `/api/v1/playback/sessions/${encodeURIComponent(sessionId)}`,
         method: "GET",
+        muteError: true,
+        timeoutMs: TIMEOUT_MS,
+    })
+}
+
+/** Another audio track for a converted stream: the server decides again (the answer has the new link). */
+export function changeConversionAudio(serverUrl: string, sessionId: string, audioTrack: number): Promise<ConversionSessionAnswer | undefined> {
+    return buildSeaQuery<ConversionSessionAnswer>({
+        serverUrl,
+        endpoint: `/api/v1/playback/sessions/${encodeURIComponent(sessionId)}`,
+        method: "PATCH",
+        data: { audioTrack },
         muteError: true,
         timeoutMs: TIMEOUT_MS,
     })
@@ -88,41 +151,117 @@ export function endConversionSession(serverUrl: string, sessionId: string) {
     }).catch(error => log.warning("Could not end the conversion session", error))
 }
 
-/** The OCR tracks (text read from image subtitles) of the TV's playback: its session's, or its direct play's. */
+/** The OCR tracks (text read from image subtitles) of the TV's playback, without their text: its session's, or its direct play's. */
 export function fetchOcrTracks(serverUrl: string, sessionId: string | null) {
     return buildSeaQuery<unknown>({
         serverUrl,
         endpoint: "/api/v1/playback/ocr",
         method: "GET",
-        params: sessionId ? { session: sessionId, content: 1 } : { content: 1 },
+        params: sessionId ? { session: sessionId } : undefined,
         muteError: true,
         timeoutMs: TIMEOUT_MS,
     })
 }
 
+/** A ready OCR track's text (SRT; the route answers the file, not JSON). */
+export async function fetchOcrTrackText(serverUrl: string, sessionId: string | null, id: string): Promise<string> {
+    const url = new URL(`${serverUrl}/api/v1/playback/ocr/${encodeURIComponent(id)}`)
+    if (sessionId) url.searchParams.set("session", sessionId)
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS)
+    try {
+        const response = await fetch(url.toString(), { headers: getServerAuthHeaders(), signal: controller.signal })
+        if (!response.ok) throw Object.assign(new Error(`OCR track: HTTP ${response.status}`), { status: response.status })
+        return await response.text()
+    } finally {
+        clearTimeout(timer)
+    }
+}
+
+/** What the player's plan takes from a converted stream's session. */
+export type ConversionSessionPlan = {
+    /** The playlist to load instead of the source's (after another audio track was chosen), and where. */
+    url?: string
+    startPosition?: number
+    /** The file's audio tracks; choosing one asks the server again (`PATCH`). */
+    serverAudio?: { tracks: ConversionAudioTrack[]; select: (track: number, positionSec: number) => void }
+}
+
 /**
- * A converted stream's playback session (#100), kept alive while the player shows it: the
- * server ends a session after 60 s without requests, and the TV's own HLS player may stop
- * fetching while paused. Its notice (a lower quality the server stepped down to, say) is shown
- * once. When the player leaves, the server ends the session on the player's end event, or 60 s
- * later.
+ * A converted stream's playback session (#100) while the player shows it: checked in every
+ * 30 s (the server ends a session after 60 s without requests, and the TV's own HLS player may
+ * stop fetching while paused), its notice shown once, its audio tracks offered in the player
+ * (choosing one asks the server to decide again and loads the new playlist where it was), and
+ * ended when the player leaves. A session the server says is over stops the checks and says so.
  */
-export function useConversionSessionKeepalive(source: MobilePlaybackSource | null) {
+export function useConversionSession(source: MobilePlaybackSource | null): ConversionSessionPlan | null {
     const sessionId = source?.streamKind === "hls" ? source.directStreamPlaybackId : undefined
     const serverUrl = source ? serverUrlOf(source.url) : null
+    const [answer, setAnswer] = React.useState<{ sessionId: string; value: ConversionSessionAnswer } | null>(null)
+    const [override, setOverride] = React.useState<{ sessionId: string; url: string; startPosition: number } | null>(null)
+    const currentUrl = React.useRef<string | null>(null)
+    currentUrl.current = override && override.sessionId === sessionId ? override.url : source?.url ?? null
+
     React.useEffect(() => {
         if (!sessionId || !serverUrl) return
         let noticeShown = false
-        const check = () => keepConversionSessionAlive(serverUrl, sessionId).then((session) => {
-            if (!noticeShown && session?.notice) {
+        let ended = false
+        let timer: ReturnType<typeof setInterval> | null = null
+        const check = () => keepConversionSessionAlive(serverUrl, sessionId).then((value) => {
+            if (ended || !value) return
+            setAnswer(current => sameAudio(current?.value, value) && current?.sessionId === sessionId ? current : { sessionId, value })
+            if (!noticeShown && value.notice) {
                 noticeShown = true
-                toast.info(session.notice, { visibilityTime: 6000 })
+                toast.info(value.notice, { visibilityTime: 6000 })
             }
-        }, error => log.warning("The conversion session didn't answer", error))
+        }, (error: unknown) => {
+            if (ended || !isSessionEnded(error)) {
+                log.warning("The conversion session didn't answer", error)
+                return
+            }
+            ended = true
+            if (timer !== null) clearInterval(timer)
+            log.warning("The server ended the conversion session")
+            toast.error(serverErrorText(error, "This playback ended. Press play again."), { visibilityTime: 6000 })
+        })
         void check()
-        const timer = setInterval(() => void check(), CONVERSION_KEEPALIVE_MS)
-        return () => clearInterval(timer)
+        timer = setInterval(() => void check(), CONVERSION_KEEPALIVE_MS)
+        return () => {
+            if (timer !== null) clearInterval(timer)
+            // The player left: the server stops converting now rather than 60 s later.
+            if (!ended) endConversionSession(serverUrl, sessionId)
+        }
     }, [serverUrl, sessionId])
+
+    const select = React.useCallback((track: number, positionSec: number) => {
+        if (!sessionId || !serverUrl) return
+        void changeConversionAudio(serverUrl, sessionId, track).then((value) => {
+            if (!value) return
+            setAnswer({ sessionId, value })
+            const url = playUrlAfterAudioChange(serverUrl, currentUrl.current ?? "", value.playUrl, track)
+            log.info("Another audio track for the converted stream", { track })
+            setOverride({ sessionId, url, startPosition: Math.max(0, positionSec) })
+        }, (error: unknown) => {
+            log.warning("Could not change the converted stream's audio track", error)
+            toast.error(serverErrorText(error, "Couldn't switch the audio track."), { visibilityTime: 5000 })
+        })
+    }, [serverUrl, sessionId])
+
+    return React.useMemo(() => {
+        if (!sessionId) return null
+        const value = answer?.sessionId === sessionId ? answer.value : null
+        const moved = override?.sessionId === sessionId ? override : null
+        const tracks = conversionAudioTracks(value)
+        return {
+            url: moved?.url,
+            startPosition: moved?.startPosition,
+            serverAudio: tracks.length > 0 ? { tracks, select } : undefined,
+        }
+    }, [answer, override, select, sessionId])
+}
+
+function sameAudio(a: ConversionSessionAnswer | undefined, b: ConversionSessionAnswer): boolean {
+    return !!a && a.audio?.track === b.audio?.track && (a.audioTracks?.length ?? 0) === (b.audioTracks?.length ?? 0)
 }
 
 /**
@@ -138,11 +277,15 @@ export function useOcrTracks(source: MobilePlaybackSource | null): OcrTrackSet |
         const current = latest.current
         if (!current) return null
         const sessionId = current.streamKind === "hls" ? current.directStreamPlaybackId ?? null : null
-        if (!(current.directPlay || sessionId) || !serverConvertsForTV()) return null
+        if (!(current.directPlay || sessionId)) return null
         const serverUrl = serverUrlOf(current.url) ?? getStoredServerUrl()
         if (!serverUrl) return null
+        // Made for every playback that can have OCR tracks, so the plan never changes for it; the
+        // first request waits for the server check (an older server gets none).
         return new OcrTrackSet({
+            enabled: () => probeServerConversion(serverUrl),
             fetchTracks: () => fetchOcrTracks(serverUrl, sessionId),
+            fetchTrackText: id => fetchOcrTrackText(serverUrl, sessionId, id),
             setTimer: (fn, ms) => setTimeout(fn, ms),
             clearTimer: handle => clearTimeout(handle as ReturnType<typeof setTimeout>),
             log: (message, detail) => log.warning(message, detail),
@@ -152,7 +295,7 @@ export function useOcrTracks(source: MobilePlaybackSource | null): OcrTrackSet |
         if (!set) return
         set.start()
         const unsubscribe = subscribeWsMessage((message) => {
-            if (message.type === OCR_EVENT) set.onEvent()
+            if (message.type === OCR_EVENT) set.onEvent(message.payload as OcrEvent)
         })
         return () => {
             unsubscribe()

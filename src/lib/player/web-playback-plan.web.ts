@@ -23,8 +23,8 @@ import type { MpvChapter, MpvExternalSubtitle, MpvMediaEvent, MpvSourceAudioTrac
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
 import { type OcrTrackSet, useDirectPlayPorts, withOcrTracks } from "@/features/direct-play"
-import { useConversionSessionKeepalive, useOcrTracks } from "./server-conversion"
-import { type TranslatedTrackSession, useTranslatedTrack, withTranslatedTrack } from "@/features/subtitle-translation"
+import { useConversionSession, useOcrTracks } from "./server-conversion"
+import { type TranslatedTrackSlot, useTranslatedTrack, withTranslatedTrack } from "@/features/subtitle-translation"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
 import { proxiedUrl } from "../../features/player/contracts/index.ts"
@@ -305,7 +305,8 @@ function useDirectStreamSession(source: MobilePlaybackSource | null) {
         keptDirectStreams.attach({ playbackId, mediaId: source.mediaId, episodeNumber: source.episodeNumber, source, session })
         setCurrent({ id, session })
         return () => {
-            if (session.ended()) endKeptStream("terminate", playbackId)
+            // A converted stream's session ends when the player leaves (#100): nothing to come back to.
+            if (session.ended() || source.streamKind === "hls") endKeptStream("terminate", playbackId)
             else if (keptDirectStreams.leave(playbackId, session.position())) session.release()
         }
     }, [id])
@@ -318,7 +319,7 @@ function useDirectStreamSession(source: MobilePlaybackSource | null) {
  * the file's own streamed tracks; seeks and pauses tell the server where the
  * player is, so it translates there first.
  */
-function withTranslation<P extends Pick<WebPlaybackPlan, "streamedSubtitles" | "onMediaEvent">>(plan: P, translated: TranslatedTrackSession | null): P & Pick<WebPlaybackPlan, "translatedSubtitles"> {
+function withTranslation<P extends Pick<WebPlaybackPlan, "streamedSubtitles" | "onMediaEvent">>(plan: P, translated: TranslatedTrackSlot | null): P & Pick<WebPlaybackPlan, "translatedSubtitles"> {
     if (!translated) return plan
     const onMediaEvent = plan.onMediaEvent
     return {
@@ -358,10 +359,14 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         source?.directPlay ? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE, episodePositions) : null,
     ))
     // Garceslab Anime: the server's Spanish translation of the file, as one more subtitle track.
-    const translated = useTranslatedTrack(source?.directPlay ? source.subtitleTranslation : null, source?.id)
+    // Direct play gets the job with the link; a relayed or converted stream from the server's announcement.
+    const translated = useTranslatedTrack(
+        source?.directPlay ? source.subtitleTranslation : null,
+        source && (source.directPlay || source.directStreamPlaybackId) ? { key: source.id, mediaId: source.mediaId, episode: source.episodeNumber } : null,
+    )
     // Garceslab Anime (#100): text the server reads from image subtitles, and a converted stream's session.
     const ocrTracks = useOcrTracks(source)
-    useConversionSessionKeepalive(source)
+    const conversion = useConversionSession(source)
     const directPlayPlan = React.useMemo(
         () => directPlay ? withOcr(withTranslation(directPlay.plan, translated), ocrTracks) : null,
         [directPlay, ocrTracks, translated],
@@ -450,12 +455,16 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
                 chapters: directStreamChapters(source.mkvMetadata),
                 audioTracks: codecs.audioTracks,
                 onAudioTrackFallback: announceAudioFallback,
-                // A stream the server converts (#100) is its HLS playlist, which webOS plays itself.
+                // A stream the server converts (#100) is its HLS playlist, which webOS plays itself;
+                // another audio track asks the server again and loads its new playlist where it was.
                 isHls: streamIsHls,
-                streamedSubtitles: ocrTracks
-                    ? withOcrTracks(directStream.session.streamedSubtitles, ocrTracks)
-                    : directStream.session.streamedSubtitles,
-                onMediaEvent: directStream.session.onMediaEvent,
+                ...(conversion?.url ? { url: conversion.url, startPosition: conversion.startPosition } : {}),
+                serverAudio: conversion?.serverAudio,
+                // The server's translation (announced for this stream) and OCR tracks after the file's own.
+                ...withOcr(withTranslation({
+                    streamedSubtitles: directStream.session.streamedSubtitles,
+                    onMediaEvent: directStream.session.onMediaEvent,
+                }, translated), ocrTracks),
                 subtitleFonts,
                 onPlaybackError,
             }
@@ -486,5 +495,5 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         }
         if (!current) return undefined
         return { ...current.plan, onPlaybackError }
-    }, [current, directPlayPlan, directPlayPorts, directStream, library, ocrTracks, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
+    }, [current, directPlayPlan, directPlayPorts, directStream, library, conversion, ocrTracks, onPlaybackError, translated, serverUrl, source, streamIsHls, subtitleFonts])
 }

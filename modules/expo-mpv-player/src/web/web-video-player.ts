@@ -135,6 +135,8 @@ const STATUS_INTERVAL_MS = 5000
 const PROGRESS_INTERVAL_MS = 1000
 
 const ASS_CODECS = new Set(["S_TEXT/ASS", "S_TEXT/SSA"])
+/** The shortest time between two full re-reads of a track by libass (replaced streamed lines). */
+const LIBASS_RELOAD_MS = 2000
 
 /** How often the shown text lines are checked while playing; `timeupdate` only comes about four times a second. */
 const CUE_INTERVAL_MS = 100
@@ -243,6 +245,10 @@ export class WebVideoPlayer {
     /** The entry libass has loaded, and how many of its packets it was given. */
     private libassEntry: SubtitleEntry | null = null
     private libassChunkCount = 0
+    /** Garceslab Anime: the last full re-read of a track (replaced lines), and one that waits. */
+    private libassReloadAt = 0
+    private libassReloadTimer: ReturnType<typeof setTimeout> | null = null
+    private libassHold: SubtitleEntry | null = null
     private libassQueue: Promise<void> = Promise.resolve()
     /**
      * libass is wanted but waits for the first frame: starting its worker and
@@ -974,6 +980,29 @@ export class WebVideoPlayer {
         return this.libass !== null && this.libassEntry === entry
     }
 
+    /**
+     * Garceslab Anime: libass keeps every packet it was given, so a replaced line means reading
+     * the whole track again. At most once every LIBASS_RELOAD_MS: a reload asked for sooner waits
+     * (the track's new packets wait with it, so the old and the new line never show together).
+     */
+    private reloadLibassTrack() {
+        const wait = this.libassReloadAt + LIBASS_RELOAD_MS - Date.now()
+        if (wait <= 0) {
+            this.libassReloadAt = Date.now()
+            this.libassEntry = null
+            return
+        }
+        this.libassHold = this.libassEntry
+        if (this.libassReloadTimer !== null) return
+        this.libassReloadTimer = setTimeout(() => {
+            this.libassReloadTimer = null
+            this.libassHold = null
+            this.libassReloadAt = Date.now()
+            this.libassEntry = null
+            this.syncLibass()
+        }, wait)
+    }
+
     /** Gives libass the selected track (and its new packets), or clears it. */
     private syncLibass() {
         const entry = this.subtitles[this.selectedSubtitle - 1]
@@ -1002,6 +1031,7 @@ export class WebVideoPlayer {
             this.runLibass(renderer => renderer.setTrack(script))
         }
         const chunks = entry.ass?.chunks
+        if (this.libassHold === entry) return
         if (chunks && chunks.length > this.libassChunkCount) {
             const pending = chunks.slice(this.libassChunkCount)
             this.libassChunkCount = chunks.length
@@ -1069,6 +1099,9 @@ export class WebVideoPlayer {
     }
 
     private destroyLibass() {
+        if (this.libassReloadTimer !== null) clearTimeout(this.libassReloadTimer)
+        this.libassReloadTimer = null
+        this.libassHold = null
         this.unsubscribeFontData?.()
         this.unsubscribeFontData = null
         this.libass?.destroy()
@@ -1191,7 +1224,7 @@ export class WebVideoPlayer {
                 const at = dropReplacedLine(entry.cues, entry.ass?.chunks, replaced)
                 // libass already has it and keeps every event it was given: it reads the whole
                 // track again (syncLibass sets it from the header and every chunk).
-                if (at >= 0 && this.libassEntry === entry && at < this.libassChunkCount) this.libassEntry = null
+                if (at >= 0 && this.libassEntry === entry && at < this.libassChunkCount) this.reloadLibassTrack()
             }
 
             let cue: SubtitleCue | null = null

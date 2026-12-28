@@ -144,6 +144,10 @@ export function useMpvPlayer() {
     const translatedPickDone = React.useRef(false)
     const translatedPickCheckedAt = React.useRef(0)
     const translatedSubtitles = playbackPlan?.translatedSubtitles ?? null
+    // Garceslab Anime (#100): a converted stream's audio tracks are the server's (the file's tracks).
+    const serverAudio = playbackPlan?.serverAudio ?? null
+    const serverAudioRef = React.useRef(serverAudio)
+    serverAudioRef.current = serverAudio
     const translatedNumber = translatedSubtitles ? TRANSLATED_TRACK_NUMBER : null
     // Bumped when the synced audio or subtitle preferences change during playback.
     const [trackPrefsKey, setTrackPrefsKey] = React.useState(trackPreferenceKey)
@@ -457,7 +461,7 @@ export function useMpvPlayer() {
                 streamNumber: t.streamNumber,
                 selected: t.selected,
             }))
-            const mappedAudio = audioTracks.map(t => ({
+            const mappedAudio = serverAudioRef.current ? serverAudioRef.current.tracks : audioTracks.map(t => ({
                 id: t.id,
                 type: "audio" as const,
                 title: t.title,
@@ -570,7 +574,8 @@ export function useMpvPlayer() {
         // The preferred language wins over the file's default track; not a track the TV
         // plays no sound for. Decided again as the audio tracks become known (direct play
         // lists the subtitles first), when the preferences arrive and once playback is ready.
-        const preferredAudio = audioAutoSelect.decide(state.audioTracks, prefs, playerReady)
+        // A converted stream started on the profile's language (asked with the start): not again here.
+        const preferredAudio = serverAudioRef.current ? null : audioAutoSelect.decide(state.audioTracks, prefs, playerReady)
         if (preferredAudio !== null) {
             const track = state.audioTracks.find(t => t.id === preferredAudio)
             log.info(`Auto-selecting preferred audio track: ${preferredAudio}`, { language: track?.language, title: track?.title, preference: prefs.preferredAudioLanguages })
@@ -607,6 +612,16 @@ export function useMpvPlayer() {
         }))
     }, [audioAutoSelect, onNativeTracksReady, playerReady, runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, trackPrefsKey, translatedNumber])
 
+    // Garceslab Anime (#100): the server's answer (another track chosen) updates the audio menu.
+    React.useEffect(() => {
+        if (!serverAudio) return
+        setState(s => sameItems(s.audioTracks, serverAudio.tracks) ? s : {
+            ...s,
+            audioTracks: serverAudio.tracks,
+            activeAudioTrackId: serverAudio.tracks.find(t => t.selected)?.id ?? null,
+        })
+    }, [serverAudio])
+
     // Garceslab Anime: switch once to the translated Spanish track when the profile wants it and
     // it has translated lines near the position; never after the viewer picked a track.
     React.useEffect(() => {
@@ -615,7 +630,13 @@ export function useMpvPlayer() {
         if (now - translatedPickCheckedAt.current < 1000) return
         translatedPickCheckedAt.current = now
         const userChose = subtitleAutoSelect.hasUserChosen()
-        if (userChose || !translatedSubtitles.autoTranslate) {
+        if (userChose) {
+            translatedPickDone.current = true
+            return
+        }
+        // The track may be added later (a job the server starts after the stream started).
+        if (!translatedSubtitles.session) return
+        if (!translatedSubtitles.autoTranslate) {
             translatedPickDone.current = true
             return
         }
@@ -687,7 +708,10 @@ export function useMpvPlayer() {
     const setAudioTrack = React.useCallback((trackId: number) => {
         // The viewer's choice stays for the rest of the episode.
         audioAutoSelect.userChose()
-        runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(trackId))
+        const server = serverAudioRef.current
+        // A converted stream: the server decides again for that track and the new playlist loads where it was.
+        if (server) server.select(trackId, positionRef.current)
+        else runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(trackId))
         setState(s => ({
             ...s,
             activeAudioTrackId: trackId,

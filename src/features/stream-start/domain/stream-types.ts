@@ -197,6 +197,8 @@ export type DebridStartVariables = {
     batchEpisodeFiles?: BatchEpisodeFiles
     /** Garceslab Anime (#100): the TV's capability profile ({preset: "lg-webos", model}); older servers ignore it. */
     clientProfile?: { preset: string; model?: string }
+    /** Garceslab Anime (#100): a "browser" start's audio track (Matroska number; absent: the file's default). */
+    audioTrack?: number
 }
 
 /** Stops the debrid stream (DebridCancelStream_Variables). */

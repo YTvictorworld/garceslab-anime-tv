@@ -9,7 +9,7 @@ import type {
     Onlinestream_Subtitle,
     Onlinestream_VideoSource,
 } from "@/api/generated/types"
-import type { TranslatedTrackSession, TranslationStatus } from "@/features/subtitle-translation"
+import type { TranslatedTrackSlot, TranslationStatus } from "@/features/subtitle-translation"
 import type { ServerLocalIdentity } from "@/lib/offline/server-local-store"
 import type { MpvChapter, MpvExternalSubtitle, MpvFontData, MpvMediaEvent, MpvMediaInfoSummary, MpvSourceAudioTrack, MpvStartHold, MpvStreamedSubtitles } from "@/platform/player"
 
@@ -167,7 +167,12 @@ export type WebPlaybackPlan = {
      * Garceslab Anime: the translated Spanish track among `streamedSubtitles` (its lines, its
      * label with the percentage, whether the player may switch to it by itself).
      */
-    translatedSubtitles?: TranslatedTrackSession
+    translatedSubtitles?: TranslatedTrackSlot
+    /**
+     * Garceslab Anime (#100): a converted stream's audio tracks (the file's, by track number);
+     * choosing one asks the server to decide again instead of switching in the player.
+     */
+    serverAudio?: { tracks: PlayerTrack[]; select: (track: number, positionSec: number) => void }
     /**
      * Called when the player reports an error. `true`: handled, a new plan
      * is on its way. A string: the message to show instead. `null`: nothing

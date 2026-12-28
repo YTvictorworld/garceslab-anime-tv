@@ -2,10 +2,12 @@
  * Garceslab Anime (#100, plan §5.4): text the server reads from a file's
  * image subtitles (PGS) by OCR, shown as text tracks on the TV
  * ("English (OCR, automatic)"). The server lists a playback's OCR tracks
- * (`GET /api/v1/playback/ocr`, with `content=1` their SRT so far); a track
- * is added to the player once it is ready, after the file's own tracks. The
- * list is asked for when the playback starts, when the server says an OCR
- * track changed (`playback-ocr`), and every minute while one is being read.
+ * (`GET /api/v1/playback/ocr`, without their text); a track is added to the
+ * player once it is ready, after the file's own tracks, with its text asked
+ * for once (`GET /api/v1/playback/ocr/{id}`). The list is asked for when the
+ * playback starts, when the server says an OCR track of this file changed
+ * (`playback-ocr`; events of other files are left alone once this file's is
+ * known), and every minute while one is being read.
  * Plain TypeScript, unit tested in tests/server-conversion.test.ts.
  */
 
@@ -78,9 +80,16 @@ export function ocrPlayerTrack(track: OcrTrack): OcrPlayerTrack {
     }
 }
 
+/** The playback-ocr event: {fileKey, track, id, state}. */
+export type OcrEvent = { fileKey?: unknown; id?: unknown }
+
 export type OcrTrackSetDeps = {
-    /** GET /api/v1/playback/ocr?content=1 (for the playback session, or the direct play). */
+    /** GET /api/v1/playback/ocr (for the playback session, or the direct play), without the text. */
     fetchTracks: () => Promise<unknown>
+    /** GET /api/v1/playback/ocr/{id}: a ready track's SRT. */
+    fetchTrackText: (id: string) => Promise<string>
+    /** Whether the server has OCR tracks at all (asked before the first request; default: yes). */
+    enabled?: () => Promise<boolean>
     setTimer: (fn: () => void, ms: number) => unknown
     clearTimer: (handle: unknown) => void
     log?: (message: string, detail?: unknown) => void
@@ -93,12 +102,20 @@ export type OcrTrackSetDeps = {
 export class OcrTrackSet {
     private readonly deps: OcrTrackSetDeps
     private readonly added = new Map<number, { track: OcrPlayerTrack; lines: OcrLine[] }>()
+    /** Ready tracks whose text was empty. */
+    private readonly empty = new Set<string>()
     private readonly trackListeners = new Set<(tracks: OcrPlayerTrack[]) => void>()
     private readonly lineListeners = new Set<(lines: OcrLine[]) => void>()
     private timer: unknown = null
     private running = false
     private fetching = false
     private again = false
+    private waiting = false
+    private off = false
+    /** This file's key, learnt from an event about one of its tracks; other files' events are ignored. */
+    private fileKey: string | null = null
+    /** The last event that may be this file's (its key is learnt when the list has its track). */
+    private candidate: { fileKey: string; id: string } | null = null
 
     constructor(deps: OcrTrackSetDeps) {
         this.deps = deps
@@ -112,7 +129,21 @@ export class OcrTrackSet {
     start() {
         if (this.running) return
         this.running = true
-        this.refresh()
+        const enabled = this.deps.enabled
+        if (!enabled) {
+            this.refresh()
+            return
+        }
+        // An older server has no OCR routes: nothing is asked, events are left alone.
+        this.waiting = true
+        void enabled().then((yes) => {
+            this.waiting = false
+            this.off = !yes
+            if (yes) this.refresh()
+        }, () => {
+            this.waiting = false
+            this.off = true
+        })
     }
 
     stop() {
@@ -121,8 +152,11 @@ export class OcrTrackSet {
         this.timer = null
     }
 
-    /** The server says an OCR track changed. */
-    onEvent() {
+    /** The server says an OCR track changed (on this file, or another one). */
+    onEvent(event?: OcrEvent | null) {
+        const fileKey = typeof event?.fileKey === "string" ? event.fileKey : null
+        if (this.fileKey && fileKey && fileKey !== this.fileKey) return
+        if (!this.fileKey && fileKey && typeof event?.id === "string") this.candidate = { fileKey, id: event.id }
         this.refresh()
     }
 
@@ -146,7 +180,7 @@ export class OcrTrackSet {
 
     /** Asks for the list; one request at a time, one more after it if asked meanwhile. */
     refresh() {
-        if (!this.running) return
+        if (!this.running || this.waiting || this.off) return
         if (this.fetching) {
             this.again = true
             return
@@ -175,16 +209,32 @@ export class OcrTrackSet {
             })
     }
 
-    private apply(tracks: OcrTrack[]) {
+    private async apply(tracks: OcrTrack[]) {
         if (!this.running) return
+        const candidate = this.candidate
+        if (!this.fileKey && candidate && tracks.some(track => track.id === candidate.id)) this.fileKey = candidate.fileKey
+        this.candidate = null
         const fresh: { track: OcrPlayerTrack; lines: OcrLine[] }[] = []
         for (const track of tracks) {
-            if (track.state !== "ready" || !track.content) continue
+            if (track.state !== "ready") continue
             const player = ocrPlayerTrack(track)
-            if (this.added.has(player.number)) continue
-            const lines = parseSrtLines(track.content, player.number)
-            // An empty "ready" track is never added (the server reads it again).
-            if (lines.length === 0) continue
+            if (this.added.has(player.number) || this.empty.has(track.id)) continue
+            let text = track.content
+            if (!text) {
+                try {
+                    text = await this.deps.fetchTrackText(track.id)
+                } catch (error) {
+                    this.deps.log?.("Could not read an OCR subtitle track", error)
+                    continue
+                }
+                if (!this.running) return
+            }
+            const lines = parseSrtLines(text ?? "", player.number)
+            // An empty "ready" track is never added (the server reads it again), nor read again.
+            if (lines.length === 0) {
+                this.empty.add(track.id)
+                continue
+            }
             const entry = { track: player, lines }
             this.added.set(player.number, entry)
             fresh.push(entry)

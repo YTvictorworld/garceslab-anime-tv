@@ -34,9 +34,17 @@ subtitle track.
 
 - The server says which translation belongs to the file in the debrid link's event
   (`external-player-open-url`, field `subtitleTranslation`: the job's state, id, progress and the
-  generated track: number 90001, title, `es-419`, codec and ASS header). Direct play (the TV
-  playing the debrid link) is the path that carries it. Streams played through the server
-  (the relay, or a converted stream) don't get the field yet.
+  generated track: number 90001, title, `es-419`, codec and ASS header), for direct play. A
+  stream played through the server (the relay, or a converted stream) gets the same state in
+  `native-player-subtitle-translation` (server #376: `{mediaId, episodeNumber,
+  subtitleTranslation}`, only to the TV that started it, up to a couple of minutes later),
+  matched by anime and episode.
+- **A job that starts later** (a release with only image subtitles, whose text the server reads
+  by OCR first; or a state that came too late for the link): the server sends the job's
+  `subtitle-translation` events to this TV; the TV checks the job is this episode's
+  (`GET /api/v1/subtranslate/jobs?mediaId=`) and asks for its track (`GET /jobs/:id`), and the
+  track is added to the subtitle list while the episode plays. Another episode's job is looked
+  up once and left alone.
 - The TV asks `GET /api/v1/subtranslate/jobs/:id/lines?since=<seq>` for the lines it doesn't have
   (all of them first), when the job's websocket events (`subtitle-translation`,
   `subtitle-translation-chunk`, sent only to the devices watching the job) say there are newer
@@ -49,7 +57,8 @@ subtitle track.
   while the job runs, so the server translates that part first.
 - The lines are keyed by their ReadOrder: a translated line replaces the dimmed original with
   the same ReadOrder (the web player's streamed lines take an `id`; a later line with the same
-  id replaces the earlier one, and libass reads the track again when it already had it).
+  id replaces the earlier one, and libass reads the track again when it already had it, at
+  most once every 2 s: a later re-read waits, with the track's new lines).
 - The percentage is shown only once a `lines` answer says `complete: true` (every line of the
   source is known) or the job is done.
 
@@ -75,7 +84,5 @@ Tests: `tests/subtitle-translation.test.ts`.
 - The job's status (`/status`, the event) doesn't say whether its total is final; the TV reads it
   from the `lines` answer's `complete`. A `totalFinal` field in the status would let the label
   switch to the percentage without waiting for a lines answer.
-- Streams played through the server (the relay after a direct-play failure, a converted stream)
-  get no `subtitleTranslation`; the TV shows the track only in direct play.
 - "Translate now" for a file without a job, the "Translating subtitles…" wait before play, and a
   status chip are later steps of F5.

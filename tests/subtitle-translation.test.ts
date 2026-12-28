@@ -15,7 +15,9 @@ import {
     TranslatedTrackSession,
     withTranslatedTrack,
 } from "../src/features/subtitle-translation/domain/translated-track-session.ts"
+import { TranslatedTrackSlot } from "../src/features/subtitle-translation/domain/translated-track-slot.ts"
 import {
+    announcementFor,
     hasTranslatedLinesNear,
     isPermanentRequestError,
     parseTranslationStatus,
@@ -370,4 +372,93 @@ test("regression: a replaced streamed line leaves its track, so the original and
     assert.equal(dropReplacedLine(cues, chunks, { key: "k", cue: original, chunk: chunkA }), -1)
     assert.equal(dropReplacedLine(cues, undefined, { key: "k", cue: null, chunk: chunkB }), -1)
     assert.deepEqual(cues, [other])
+})
+
+function slotDeps(h: ReturnType<typeof harness>, jobs: { id: string; mediaId: number; episode: number; kind?: string }[], statusOf: (id: string) => TranslationStatus | undefined) {
+    let jobsAsked = 0
+    const deps = {
+        ...h.deps,
+        fetchJobs: () => {
+            jobsAsked++
+            return Promise.resolve(jobs)
+        },
+        fetchStatus: (id: string) => Promise.resolve(statusOf(id)),
+    }
+    return { deps, jobsAsked: () => jobsAsked }
+}
+
+test("the track is there from the start when the link brought the job", () => {
+    const h = harness()
+    const { deps } = slotDeps(h, [], () => undefined)
+    const slot = new TranslatedTrackSlot(status(), { mediaId: 21, episode: 5 }, deps)
+    assert.deepEqual(slot.tracks.map(t => t.number), [TRANSLATED_TRACK_NUMBER])
+    assert.equal(slot.autoTranslate, true)
+    slot.dispose()
+})
+
+test("regression: a job the server starts after the stream (OCR of image subtitles) adds the track while playing", async () => {
+    const h = harness({ lines: () => Promise.resolve({ jobId: "a1b2c3d4e5f6", seq: 1, lines: [line(1, 5, "Hola")] }) })
+    const { deps } = slotDeps(h, [{ id: "a1b2c3d4e5f6", mediaId: 21, episode: 5, kind: "translate" }], () => status())
+    // The link said there was nothing to translate from yet.
+    const slot = new TranslatedTrackSlot({ state: "no-source" }, { mediaId: 21, episode: 5 }, deps)
+    assert.deepEqual(slot.tracks, [])
+    const added: number[][] = []
+    const lines: string[] = []
+    let labels = 0
+    slot.subscribeTracks(tracks => added.push(tracks.map(t => t.number)))
+    slot.subscribe(got => lines.push(...got.map(l => l.text)))
+    slot.subscribeLabel(() => labels++)
+    slot.start()
+    // The job's event (sent to this TV, without the track).
+    slot.onStatus({ state: "translating", jobId: "a1b2c3d4e5f6", progress: 3, seq: 1 })
+    await settle()
+    await settle()
+    assert.deepEqual(added, [[TRANSLATED_TRACK_NUMBER]])
+    assert.deepEqual(lines, ["Hola"])
+    assert.ok(labels >= 1)
+    assert.equal(slot.label, `${TITLE} · traduciendo...`)
+    slot.dispose()
+})
+
+test("another episode's job is never put on this playback, and is looked up once", async () => {
+    const h = harness()
+    const { deps, jobsAsked } = slotDeps(h, [{ id: "ffffffffffff", mediaId: 21, episode: 4 }], () => status({ jobId: "ffffffffffff" }))
+    const slot = new TranslatedTrackSlot(null, { mediaId: 21, episode: 5 }, deps)
+    slot.start()
+    slot.onStatus({ state: "translating", jobId: "ffffffffffff" })
+    await settle()
+    slot.onChunk({ jobId: "ffffffffffff", seq: 3 })
+    await settle()
+    assert.deepEqual(slot.tracks, [])
+    assert.equal(jobsAsked(), 1)
+    slot.dispose()
+})
+
+test("a relayed or converted stream gets its track from the server's announcement for this episode", () => {
+    const h = harness()
+    const { deps } = slotDeps(h, [], () => undefined)
+    const slot = new TranslatedTrackSlot(null, { mediaId: 21, episode: 5 }, deps)
+    const added: number[][] = []
+    slot.subscribeTracks(tracks => added.push(tracks.map(t => t.number)))
+    slot.onAnnouncement({ mediaId: 21, episodeNumber: 4, subtitleTranslation: status() })
+    assert.deepEqual(slot.tracks, [])
+    slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status() })
+    assert.deepEqual(added, [[TRANSLATED_TRACK_NUMBER]])
+    assert.equal(announcementFor({ mediaId: 21, episodeNumber: 5, subtitleTranslation: { state: "none" } }, 21, 5)?.state, "none")
+    assert.equal(announcementFor(null, 21, 5), null)
+    slot.dispose()
+})
+
+test("the merge lists a track that appears later through the tracks subscription", async () => {
+    const h = harness()
+    const { deps } = slotDeps(h, [], () => undefined)
+    const slot = new TranslatedTrackSlot(null, { mediaId: 21, episode: 5 }, deps)
+    const base = { tracks: [{ number: 3 }], subscribe: () => () => {} }
+    const merged = withTranslatedTrack(base, slot)
+    assert.deepEqual(merged.tracks.map(t => t.number), [3])
+    const lists: number[][] = []
+    merged.subscribeTracks!(tracks => lists.push(tracks.map(t => t.number)))
+    slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status() })
+    assert.deepEqual(lists, [[3, TRANSLATED_TRACK_NUMBER]])
+    slot.dispose()
 })

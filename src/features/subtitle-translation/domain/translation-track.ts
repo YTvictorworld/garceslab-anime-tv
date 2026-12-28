@@ -68,6 +68,21 @@ export type TranslationLines = {
 /** The subtitle-translation-chunk event (subtranslate.Chunk). */
 export type TranslationChunk = { jobId: string; seq: number }
 
+/**
+ * The server's announcement of a relayed or converted stream's translation (server #376), sent
+ * only to the TV that started it, up to a couple of minutes after the start.
+ */
+export const TRANSLATION_ANNOUNCEMENT_EVENT = "native-player-subtitle-translation"
+export type TranslationAnnouncement = { mediaId: number; episodeNumber: number; subtitleTranslation?: unknown }
+
+/** An announcement for this episode's playback, read; anything else: null. */
+export function announcementFor(payload: unknown, mediaId: number, episodeNumber: number): TranslationStatus | null {
+    if (typeof payload !== "object" || payload === null) return null
+    const announcement = payload as Partial<TranslationAnnouncement>
+    if (announcement.mediaId !== mediaId || announcement.episodeNumber !== episodeNumber) return null
+    return parseTranslationStatus(announcement.subtitleTranslation)
+}
+
 /** The websocket events of the translation, sent only to the devices watching the job. */
 export const TRANSLATION_STATUS_EVENT = "subtitle-translation"
 export const TRANSLATION_CHUNK_EVENT = "subtitle-translation-chunk"

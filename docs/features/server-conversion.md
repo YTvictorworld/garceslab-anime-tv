@@ -20,18 +20,28 @@ is no longer fails first: the server decides how to play it and converts what it
   starts. Its errors (all conversions busy, too hot, conversion off) are shown as the server
   words them; none names the debrid service.
 - **Image subtitles (PGS):** when the server has read their text (OCR), "English (OCR, automatic)"
-  appears in the subtitle list once it is ready, after the file's tracks, during a converted
-  stream.
+  appears in the subtitle list once it is ready, after the file's tracks (direct play and
+  converted streams).
+- **Audio:** a converted stream starts with the audio track in your profile's language; the audio
+  menu lists the file's tracks, and picking another one has the server convert that one and
+  continue where you were. A release whose track in your language the TV can't play (Japanese
+  DTS next to an English dub, say) is converted rather than played with the dub.
 - With an older server, everything works as before: the relay, and the error with "pick another
   release".
 
 ## How it works
 
-- Every debrid start sends `clientProfile: {"preset": "lg-webos", "model": "<TV model>"}`. The
-  server replaces it with its own LG webOS table, and uses it to rank releases; older servers
-  ignore it.
-- Whether the server has the playback decision is asked once per server, when the app connects
-  (and again at a direct play while unknown): `GET /api/v1/playback/network` answers only on servers with #376.
+- Every debrid start from LG webOS sends `clientProfile: {"preset": "lg-webos", "model": "<TV
+  model>"}` (a Samsung Tizen build sends none). The server replaces it with its own LG webOS
+  table, and uses it to rank releases; older servers ignore it.
+- Whether the server has the playback decision: the status's `capabilities.serverConversion`
+  (server #376); a status without it falls back to `GET /api/v1/playback/network` (answers only
+  on servers with #376). Asked when the app connects; a "no" is kept 10 minutes, a "yes" an hour,
+  and both are asked again when the server is reachable again.
+- **Audio in your language:** direct play finds the audio track in the profile's language. A
+  start through the server asks for it (`audioTrack`, the Matroska track number). When the TV
+  can't play that track (Japanese DTS next to an English AAC dub, say), the release goes to the
+  server too, instead of the player falling back to the dub.
 - Direct play reads the file's header as before. When it shows one of the reasons above and the
   server has the decision, the session reports a `format` failure; the player starts the same
   release and file again through the server (`direct-play-policy.ts`, once per episode).
@@ -41,13 +51,17 @@ is no longer fails first: the server decides how to play it and converts what it
   (`/api/v1/playback/hls/<session>/master.m3u8?token=…`), which webOS plays itself.
 - While a converted stream plays, the TV checks in with `GET /api/v1/playback/sessions/<id>` every
   30 s (the server ends a session after 60 s without requests; the TV's HLS player may stop
-  fetching while paused). The server ends the session on the player's end event, or 60 s after
-  the TV stops checking in. A converted stream's events go out as a debrid stream's.
-- libass reads the translated track again when a line it already had is replaced (a burst of
-  replacements is one re-read per answer); fine at the translation's pace, to watch on the TV.
-- OCR tracks: `GET /api/v1/playback/ocr?session=<id>&content=1` when the stream starts, when the
-  server's `playback-ocr` event says a track changed, and every minute while one is being read. A
-  ready track is added once, as a text track (numbered from 80000, apart from the file's tracks);
+  fetching while paused). Leaving the player ends it (`DELETE`), and it isn't kept for
+  "Continue". When the server says the session is over (`SESSION_ENDED`), the checks stop and
+  the message is shown. A converted stream's events go out as a debrid stream's.
+- **The audio menu of a converted stream** lists the file's tracks from the session; choosing one
+  sends `PATCH /api/v1/playback/sessions/<id> {audioTrack}` and loads the session's new playlist
+  at the same position.
+- OCR tracks: `GET /api/v1/playback/ocr` (`?session=<id>` for a converted stream; direct play
+  without it), without the text, when the stream starts, when the server's `playback-ocr` event
+  says a track of this file changed (other files' events are left alone once this file's key is
+  known), every minute while one is being read, and a minute after a failed request. A ready
+  track's text is asked for once (`GET /api/v1/playback/ocr/<id>`), and the track is added once, as a text track (numbered from 80000, apart from the file's tracks);
   the web player lists tracks added while playing (`subscribeTracks`).
 
 ## Code
@@ -70,8 +84,3 @@ Tests: `tests/server-conversion.test.ts`.
 ## Not yet (server follow-ups)
 
 - Server PR #376 isn't merged; this is built against its API as it stands.
-- OCR tracks during direct play: the server lists them for "the file its direct play plays" only
-  for browser starts (`PlayingFile` is recorded for `playbackType: "browser"`), so the TV asks
-  for them but gets none until the server records the TV's link starts too.
-- The server's translated Spanish track (`subtitleTranslation`) isn't sent with a converted
-  stream's "watch" event yet.

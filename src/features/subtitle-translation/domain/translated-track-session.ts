@@ -269,22 +269,43 @@ export class TranslatedTrackSession {
 export type StreamedSubtitlesLike = {
     tracks: PlayerSubtitleTrack[]
     subscribe: (listener: (lines: PlayerSubtitleLine[]) => void) => () => void
+    subscribeTracks?: (listener: (tracks: PlayerSubtitleTrack[]) => void) => () => void
+}
+
+/** What the merge needs of the translated track: a session, or a slot whose track may come later. */
+export type TranslatedTrackSource = {
+    readonly tracks?: PlayerSubtitleTrack[]
+    readonly track?: PlayerSubtitleTrack
+    subscribe: (listener: (lines: PlayerSubtitleLine[]) => void) => () => void
+    subscribeTracks?: (listener: (tracks: PlayerSubtitleTrack[]) => void) => () => void
+}
+
+function translatedTracks(source: TranslatedTrackSource): PlayerSubtitleTrack[] {
+    return source.tracks ?? (source.track ? [source.track] : [])
 }
 
 /**
  * The file's streamed subtitles with the translated track after them; its
- * lines come through the same subscription. Without file subtitles, the
- * translated track alone.
+ * lines come through the same subscription, and a track known only later is
+ * added while playing. Without file subtitles, the translated track alone.
  */
-export function withTranslatedTrack<T extends StreamedSubtitlesLike>(base: T | undefined, session: TranslatedTrackSession): StreamedSubtitlesLike {
+export function withTranslatedTrack<T extends StreamedSubtitlesLike>(base: T | undefined, translated: TranslatedTrackSource): StreamedSubtitlesLike {
     return {
-        tracks: [...base?.tracks ?? [], session.track],
+        tracks: [...base?.tracks ?? [], ...translatedTracks(translated)],
         subscribe: (listener) => {
             const offBase = base?.subscribe(listener)
-            const offTranslated = session.subscribe(listener)
+            const offTranslated = translated.subscribe(listener)
             return () => {
                 offBase?.()
                 offTranslated()
+            }
+        },
+        subscribeTracks: (listener) => {
+            const offBase = base?.subscribeTracks?.(tracks => listener([...tracks, ...translatedTracks(translated)]))
+            const offTranslated = translated.subscribeTracks?.(tracks => listener([...base?.tracks ?? [], ...tracks]))
+            return () => {
+                offBase?.()
+                offTranslated?.()
             }
         },
     }

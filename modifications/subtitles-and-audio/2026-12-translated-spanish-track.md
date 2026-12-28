@@ -17,4 +17,8 @@ Files: `modules/expo-mpv-player/src/MpvPlayer.types.ts`, `modules/expo-mpv-playe
 - **The automatic switch** (`use-mpv-player.ts`): the usual start-up choice leaves the translated
   track out; the player switches to it once when the profile has automatic translation on,
   prefers Spanish, hasn't picked a track itself, and the translation has lines near the position.
+- **Later jobs and relayed streams** (review fixes): a job the server starts after the stream
+  (after OCR of image subtitles, or a state too late for the link) adds the track while playing;
+  relayed and converted streams take the server's announcement (`native-player-subtitle-translation`);
+  libass re-reads a track with replaced lines at most every 2 s (`web-video-player.ts`).
 - Tests in `tests/subtitle-translation.test.ts`; doc in `docs/features/subtitle-translation.md`.

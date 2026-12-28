@@ -16,4 +16,10 @@ Files: `src/features/direct-play/infrastructure/direct-play-session.ts`, `src/fe
 - **HLS and OCR** (`session.ts`, `web-playback-plan.web.ts`, `web-video-player.ts`,
   `MpvPlayer.types.ts`, MPL-2.0): a converted stream's playlist plays as HLS and its session is
   kept alive; ready OCR tracks of image subtitles are added as text tracks while playing.
+- **Review fixes:** the audio track in the profile's language is asked for and converted when the
+  TV can't play it; the audio menu of a converted stream asks the server (`PATCH`); the session
+  ends when the player leaves and stops on `SESSION_ENDED`; the server check reads the status's
+  `capabilities.serverConversion` first, keeps a "no" 10 minutes and a "yes" an hour; OCR tracks
+  are listed without their text (each ready track read once) and other files' events are left
+  alone; the profile is sent from LG webOS only; libass re-reads a track at most every 2 s.
 - Tests in `tests/server-conversion.test.ts`; doc in `docs/features/server-conversion.md`.

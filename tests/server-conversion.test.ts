@@ -10,7 +10,12 @@ import {
     withOcrTracks,
 } from "../src/features/direct-play/domain/ocr-tracks.ts"
 import {
+    conversionAudioTracks,
     conversionNotice,
+    isSessionEnded,
+    playUrlAfterAudioChange,
+    probeStillValid,
+    statusServerConversion,
     isHlsWatch,
     relayPlaybackType,
     serverConversionReasons,
@@ -85,15 +90,21 @@ test("SRT text becomes the OCR track's lines", () => {
     assert.deepEqual(parseOcrTracks({ error: "x" }), [])
 })
 
-function ocrHarness(answers: unknown[]) {
+function ocrHarness(answers: unknown[], options: { texts?: Record<string, string>; enabled?: boolean } = {}) {
     const timers = new Map<number, { fn: () => void; ms: number }>()
     let next = 1
     let asked = 0
+    const textsAsked: string[] = []
     const set = new OcrTrackSet({
         fetchTracks: () => {
             asked++
             return Promise.resolve(answers.shift())
         },
+        fetchTrackText: (id) => {
+            textsAsked.push(id)
+            return Promise.resolve(options.texts?.[id] ?? "")
+        },
+        enabled: options.enabled === undefined ? undefined : () => Promise.resolve(options.enabled!),
         setTimer: (fn, ms) => {
             const id = next++
             timers.set(id, { fn, ms })
@@ -106,6 +117,7 @@ function ocrHarness(answers: unknown[]) {
     return {
         set,
         asked: () => asked,
+        textsAsked,
         timers,
         fire() {
             for (const [id, timer] of Array.from(timers.entries())) {
@@ -120,10 +132,10 @@ const SRT = "1\n00:00:01,000 --> 00:00:02,000\nHello\n"
 
 test("an OCR track is added once it is ready, with its lines; a working one is checked every minute", async () => {
     const h = ocrHarness([
-        [{ id: "ocr-3", track: 3, name: "English (OCR, automatic)", language: "eng", state: "working", content: "" }],
-        [{ id: "ocr-3", track: 3, name: "English (OCR, automatic)", language: "eng", state: "ready", content: SRT }],
-        [{ id: "ocr-3", track: 3, name: "English (OCR, automatic)", language: "eng", state: "ready", content: SRT }],
-    ])
+        [{ id: "ocr-3", track: 3, name: "English (OCR, automatic)", language: "eng", state: "working" }],
+        [{ id: "ocr-3", track: 3, name: "English (OCR, automatic)", language: "eng", state: "ready" }],
+        [{ id: "ocr-3", track: 3, name: "English (OCR, automatic)", language: "eng", state: "ready" }],
+    ], { texts: { "ocr-3": SRT } })
     const trackLists: number[][] = []
     const lines: number[] = []
     h.set.subscribeTracks(tracks => trackLists.push(tracks.map(t => t.number)))
@@ -144,22 +156,31 @@ test("an OCR track is added once it is ready, with its lines; a working one is c
     await settle()
     assert.equal(h.asked(), 3)
     assert.deepEqual(trackLists, [[OCR_TRACK_NUMBER_BASE + 3]])
+    // The list comes without the text; a ready track's text is asked for once.
+    assert.deepEqual(h.textsAsked, ["ocr-3"])
     h.set.stop()
 })
 
 test("an empty or failed OCR track is never added; stopping ends the checks", async () => {
-    const h = ocrHarness([[{ id: "ocr-4", track: 4, state: "ready", content: "" }, { id: "ocr-5", track: 5, state: "failed" }]])
+    const h = ocrHarness([
+        [{ id: "ocr-4", track: 4, state: "ready" }, { id: "ocr-5", track: 5, state: "failed" }],
+        [{ id: "ocr-4", track: 4, state: "ready" }],
+    ])
     h.set.start()
     await settle()
     assert.deepEqual(h.set.tracks, [])
+    // An empty ready track isn't read again.
+    h.set.onEvent()
+    await settle()
+    assert.deepEqual(h.textsAsked, ["ocr-4"])
     h.set.stop()
     h.set.onEvent()
     await settle()
-    assert.equal(h.asked(), 1)
+    assert.equal(h.asked(), 2)
 })
 
 test("OCR tracks come after the file's tracks; a later subscriber gets what is known", async () => {
-    const h = ocrHarness([[{ id: "ocr-3", track: 3, state: "ready", content: SRT }]])
+    const h = ocrHarness([[{ id: "ocr-3", track: 3, state: "ready" }]], { texts: { "ocr-3": SRT } })
     const base = {
         tracks: [{ number: 2, title: "English" }],
         subscribe: (listener: (lines: { trackNumber: number }[]) => void) => {
@@ -201,8 +222,9 @@ test("regression: a failed OCR list request is asked again a minute later", asyn
     const set = new OcrTrackSet({
         fetchTracks: () => {
             asked++
-            return asked === 1 ? Promise.reject(new Error("down")) : Promise.resolve([{ id: "ocr-3", track: 3, state: "ready", content: SRT }])
+            return asked === 1 ? Promise.reject(new Error("down")) : Promise.resolve([{ id: "ocr-3", track: 3, state: "ready" }])
         },
+        fetchTrackText: () => Promise.resolve(SRT),
         setTimer: (fn, ms) => timers.push({ fn, ms }),
         clearTimer: () => {},
     })
@@ -214,4 +236,80 @@ test("regression: a failed OCR list request is asked again a minute later", asyn
     assert.equal(asked, 2)
     assert.equal(set.tracks.length, 1)
     set.stop()
+})
+
+test("OCR events of other files are left alone once this file's key is known", async () => {
+    const h = ocrHarness([
+        [{ id: "ocr-3", track: 3, state: "working" }],
+        [{ id: "ocr-3", track: 3, state: "working" }],
+        [{ id: "ocr-3", track: 3, state: "ready" }],
+    ], { texts: { "ocr-3": SRT } })
+    h.set.start()
+    await settle()
+    // This file's event teaches its key.
+    h.set.onEvent({ fileKey: "file-a", id: "ocr-3" })
+    await settle()
+    assert.equal(h.asked(), 2)
+    h.set.onEvent({ fileKey: "file-b", id: "ocr-1" })
+    await settle()
+    assert.equal(h.asked(), 2)
+    h.set.onEvent({ fileKey: "file-a", id: "ocr-3" })
+    await settle()
+    assert.equal(h.asked(), 3)
+    assert.equal(h.set.tracks.length, 1)
+    h.set.stop()
+})
+
+test("with a server without OCR nothing is asked, not even on events", async () => {
+    const h = ocrHarness([[]], { enabled: false })
+    h.set.start()
+    await settle()
+    h.set.onEvent({ fileKey: "x", id: "ocr-1" })
+    await settle()
+    assert.equal(h.asked(), 0)
+})
+
+test("the audio track in the profile's language that the TV can't play is converted, not swapped for a dub", () => {
+    const base = { videoProblems: [], audio: [{ codec: "dts", channels: 6 }, { codec: "aac", channels: 2 }], hasCues: true }
+    assert.deepEqual(serverConversionReasons({ ...base, preferredAudio: { codec: "dts", channels: 6 } }), ["DTS 5.1 audio in your language"])
+    assert.deepEqual(serverConversionReasons({ ...base, preferredAudio: { codec: "aac", channels: 2 } }), [])
+    assert.deepEqual(serverConversionReasons({ ...base, preferredAudio: null }), [])
+})
+
+test("a converted stream's audio menu is the server's list of the file's tracks", () => {
+    const answer = { audio: { track: 2 }, audioTracks: [{ track: 2, language: "jpn", name: "Japanese", codec: "dts", channels: 6 }, { track: 3, language: "eng", codec: "aac", channels: 2, default: true }] }
+    assert.deepEqual(conversionAudioTracks(answer), [
+        { id: 2, type: "audio", title: "Japanese", language: "jpn", codec: "DTS 5.1", selected: true },
+        { id: 3, type: "audio", title: undefined, language: "eng", codec: "AAC", selected: false },
+    ])
+    assert.deepEqual(conversionAudioTracks(null), [])
+    // Without the server's choice, the file's default track.
+    assert.equal(conversionAudioTracks({ audioTracks: answer.audioTracks }).find(t => t.selected)?.id, 3)
+})
+
+test("another audio track loads the session's new playlist, or the same one again", () => {
+    const server = "http://192.0.2.10:43211"
+    const playing = `${server}/api/v1/playback/hls/s1/master.m3u8?token=a`
+    assert.equal(playUrlAfterAudioChange(server, playing, "/api/v1/playback/hls/s1/master.m3u8?token=b", 3), `${server}/api/v1/playback/hls/s1/master.m3u8?token=b`)
+    assert.equal(playUrlAfterAudioChange(server, playing, "/api/v1/playback/hls/s1/master.m3u8?token=a", 3), `${playing}#audio-3`)
+    assert.equal(playUrlAfterAudioChange(server, `${playing}#audio-3`, undefined, 2), `${playing}#audio-2`)
+})
+
+test("an ended playback session is recognised", () => {
+    assert.equal(isSessionEnded({ status: 404, errorCode: "SESSION_ENDED" }), true)
+    assert.equal(isSessionEnded({ status: 404 }), true)
+    assert.equal(isSessionEnded({ status: 503, errorCode: "TRANSCODE_BUSY" }), false)
+    assert.equal(isSessionEnded(new Error("network")), false)
+})
+
+test("the server check: the status's capability first; a no is kept 10 minutes, a yes an hour", () => {
+    assert.equal(statusServerConversion({ capabilities: { serverConversion: true } }), true)
+    assert.equal(statusServerConversion({ capabilities: { serverConversion: false } }), false)
+    assert.equal(statusServerConversion({ capabilities: {} }), null)
+    assert.equal(statusServerConversion({ version: "3" }), null)
+    assert.equal(probeStillValid(undefined, 10 * 3600_000), true)
+    assert.equal(probeStillValid(false, 9 * 60_000), true)
+    assert.equal(probeStillValid(false, 11 * 60_000), false)
+    assert.equal(probeStillValid(true, 59 * 60_000), true)
+    assert.equal(probeStillValid(true, 61 * 60_000), false)
 })

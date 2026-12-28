@@ -30,11 +30,19 @@ export {
 } from "../domain/direct-play-startup.ts"
 export {
     OCR_EVENT,
+    type OcrEvent,
     OcrTrackSet,
     parseSrtLines,
     withOcrTracks,
 } from "../domain/ocr-tracks.ts"
 export {
+    type ConversionAudioTrack,
+    conversionAudioTracks,
+    type ConversionSessionAnswer,
+    isSessionEnded,
+    playUrlAfterAudioChange,
+    probeStillValid,
+    statusServerConversion,
     CONVERSION_KEEPALIVE_MS,
     conversionNotice,
     type DebridStartPlayback,

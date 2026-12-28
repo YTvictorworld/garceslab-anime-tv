@@ -413,6 +413,20 @@ test("the user's own mark is sent without the list check, even over a queued aut
     assert.equal(queue.isPending(key), false)
 })
 
+test("regression: a save stored by an older version (no flag) counts as automatic: never sent blind", async () => {
+    const stored = JSON.stringify([{ ...episode(), createdAt: 1_000_000, attempts: 1 }])
+    assert.equal(parseCompletionQueue(stored)[0].auto, true)
+    const { queue, server } = setup({
+        stored,
+        alreadyWatched: async () => {
+            throw Object.assign(new Error("timeout"), { error: "timeout" })
+        },
+    })
+    await queue.flush("app start")
+    assert.equal(server.calls.length, 0)
+    assert.equal(queue.isPending(completionSaveKey(episode())), true)
+})
+
 test("the automatic flag survives a restart, so the next run checks the list too", async () => {
     const stored = JSON.stringify([{ ...episode(), auto: true, createdAt: 1_000_000, attempts: 1 }])
     assert.equal(parseCompletionQueue(stored)[0].auto, true)

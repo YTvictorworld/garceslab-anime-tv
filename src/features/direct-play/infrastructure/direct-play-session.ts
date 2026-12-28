@@ -27,7 +27,7 @@ import { describeStreamCodecs, directStreamChapters } from "@/lib/player/direct-
 import { describeRanges, directPlayDiagnostics, summarizeDiagnostics } from "../domain/direct-play-diagnostics"
 import { createStartupTiming, type FirstSubtitlesTiming, markStartup, type StartupMark, startupLogLine, startupSettled } from "../domain/direct-play-startup"
 import { attachmentsBytes, FIRST_SUBTITLES_CAP_MS, FIRST_WINDOW_SEC, planFirstSubtitles, readFirstSubtitles, windowCues } from "@/lib/player/direct-play-first-subtitles"
-import { DIRECT_PLAY_LOUD } from "@/lib/player/direct-play-mode"
+import { DIRECT_PLAY_LOUD, rememberStartAudioTrack } from "@/lib/player/direct-play-mode"
 import { createDirectPlayReaders } from "../domain/direct-play-readers"
 import { type DirectPlayFailureKind, mediaErrorCause, readFailureCause } from "../domain/direct-play-policy"
 import { isFontAttachment, isTextSubtitle, type MkvIndex, MkvError, readAttachedFiles, readMkvIndex, type RangeReader, toMkvMetadata } from "../domain/mkv/mkv-demux"
@@ -535,10 +535,22 @@ async function startSession(source: DirectPlaySource, startSec: number, isCurren
     // Garceslab Anime (#100): a release this TV can't play as it is (Hi10p, only DTS/TrueHD/FLAC 5.1
     // audio, no seek index) goes to the server's conversion at once instead of failing first, when
     // the server has it; an older server leaves it as before.
+    const audioTracks = (metadata.audioTracks ?? []).map(track => ({
+        number: track.number,
+        codec: mkvAudioCodec(track.codecID),
+        channels: track.audio?.Channels || undefined,
+        language: track.languageIETF || track.language || undefined,
+        title: track.name || undefined,
+    }))
+    // The track in the profile's language: a start through the server asks for it.
+    const preferredNumber = deps.preferredAudioTrack(audioTracks.map(track => ({ id: track.number, language: track.language, title: track.title })))
+    const preferredAudio = audioTracks.find(track => track.number === preferredNumber) ?? null
+    rememberStartAudioTrack(source.mediaId, source.episodeNumber, preferredAudio?.number ?? null)
     const conversionReasons = serverConversionReasons({
         videoProblems: codecs.videoProblems,
-        audio: (metadata.audioTracks ?? []).map(track => ({ codec: mkvAudioCodec(track.codecID), channels: track.audio?.Channels || undefined })),
+        audio: audioTracks,
         hasCues: index.hasCues,
+        preferredAudio,
     })
     if (conversionReasons.length > 0 && await serverConverts && !cancelled()) {
         const notice = conversionNotice(conversionReasons)

@@ -119,7 +119,9 @@ export function parseCompletionQueue(json: string | null | undefined): PendingCo
     try {
         const parsed: unknown = JSON.parse(json)
         if (!Array.isArray(parsed)) return []
-        return parsed.filter(isEntry).map(entry => ({ ...entry, key: completionSaveKey(entry) }))
+        // A save stored by an older version has no `auto` flag: it counts as automatic, so it is
+        // checked against the list (and never sent blind) like one.
+        return parsed.filter(isEntry).map(entry => ({ ...entry, auto: entry.auto ?? true, key: completionSaveKey(entry) }))
     }
     catch {
         return []

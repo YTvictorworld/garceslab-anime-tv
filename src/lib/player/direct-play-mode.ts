@@ -41,14 +41,35 @@ export {
 } from "./direct-play-starts"
 
 let relayNext: "nativeplayer" | "browser" | null = null
+let relayAudioTrack: number | undefined
+/** The audio track in the profile's language of the episode direct play read last ("mediaId:episode"). */
+let startAudioTrack: { key: string; track: number } | null = null
+
+/** Direct play read the file: the track a start through the server should ask for (null: the file's default). */
+export function rememberStartAudioTrack(mediaId: number, episodeNumber: number, track: number | null) {
+    startAudioTrack = track === null ? null : { key: `${mediaId}:${episodeNumber}`, track }
+}
+
+/** The audio track to ask the server for, for this episode (undefined: the file's default). */
+export function startAudioTrackFor(mediaId: number, episodeNumber: number): number | undefined {
+    return startAudioTrack?.key === `${mediaId}:${episodeNumber}` ? startAudioTrack.track : undefined
+}
 
 /**
  * The next debrid start goes through the server: its relay (the normal path), or, with
  * `serverConverts` (a server with the playback decision, #100), the server's decision, which
  * converts what the TV can't play and may still relay the original.
  */
-export function requestRelayForNextStart(serverConverts = false) {
+export function requestRelayForNextStart(serverConverts = false, audioTrack?: number) {
     relayNext = relayPlaybackType(serverConverts)
+    relayAudioTrack = serverConverts ? audioTrack : undefined
+}
+
+/** The audio track a start through the server's decision asks for (consumed with it). */
+export function takeRelayAudioTrack(): number | undefined {
+    const track = relayAudioTrack
+    relayAudioTrack = undefined
+    return track
 }
 
 /**

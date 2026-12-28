@@ -48,6 +48,11 @@ export type ConversionInputs = {
     audio: readonly { codec: string; channels?: number }[]
     /** The file has a seek index (Matroska Cues). */
     hasCues: boolean
+    /**
+     * The audio track in the profile's language (null: none matches). When the TV can't play it,
+     * the server converts it, instead of the player falling back to another language.
+     */
+    preferredAudio?: { codec: string; channels?: number } | null
 }
 
 /** "FLAC 5.1", "DTS": how an audio track is named in a reason. */
@@ -67,6 +72,8 @@ export function serverConversionReasons(inputs: ConversionInputs): string[] {
     if (inputs.audio.length > 0 && !inputs.audio.some(track => tvPlaysAudio(track.codec, track.channels))) {
         const kinds = Array.from(new Set(inputs.audio.map(audioName)))
         reasons.push(`${kinds.join(" or ")} audio`)
+    } else if (inputs.preferredAudio && !tvPlaysAudio(inputs.preferredAudio.codec, inputs.preferredAudio.channels)) {
+        reasons.push(`${audioName(inputs.preferredAudio)} audio in your language`)
     }
     if (!inputs.hasCues) reasons.push("no seek index")
     return reasons
@@ -77,6 +84,28 @@ export function conversionNotice(reasons: readonly string[]): string {
     return reasons.length > 0
         ? `This TV can't play this release as it is (${reasons.join(", ")}). The server converts it.`
         : "Playing through the server instead."
+}
+
+/**
+ * What the server's status says about the conversion (server #376: `capabilities.serverConversion`),
+ * or null when it doesn't say (an older server: the TV asks `GET /api/v1/playback/network` instead).
+ */
+export function statusServerConversion(status: unknown): boolean | null {
+    const capabilities = (status as { capabilities?: unknown } | null | undefined)?.capabilities
+    if (typeof capabilities !== "object" || capabilities === null) return null
+    const value = (capabilities as { serverConversion?: unknown }).serverConversion
+    return typeof value === "boolean" ? value : null
+}
+
+/** A "no" from the server check is believed this long (an older server would answer 404 to every start otherwise). */
+export const PROBE_NO_TTL_MS = 10 * 60_000
+/** A "yes" is checked again after this long (and whenever the server is reachable again). */
+export const PROBE_YES_TTL_MS = 60 * 60_000
+
+/** Whether the last server check (asked `ageMs` ago; `answer` undefined while in flight) still holds. */
+export function probeStillValid(answer: boolean | undefined, ageMs: number): boolean {
+    if (answer === undefined) return true
+    return ageMs < (answer ? PROBE_YES_TTL_MS : PROBE_NO_TTL_MS)
 }
 
 /** A playback session ends after 60 s without requests: the TV checks in every 30 s (the native HLS player may stop fetching while paused). */
@@ -97,4 +126,45 @@ export type DebridStartPlayback = "externalPlayerLink" | "nativeplayer" | "brows
  */
 export function relayPlaybackType(serverConverts: boolean): Exclude<DebridStartPlayback, "externalPlayerLink"> {
     return serverConverts ? "browser" : "nativeplayer"
+}
+
+/** A converted stream's playback session as the server answers it (webapi.PlaybackSession), as far as the TV needs it. */
+export type ConversionSessionAnswer = {
+    sessionId?: string
+    playUrl?: string
+    notice?: string
+    audio?: { track?: number }
+    audioTracks?: { track: number; language?: string; name?: string; codec?: string; channels?: number; default?: boolean }[]
+}
+
+/** An audio track of a converted stream, as the player's audio menu lists it (id: the file's track number). */
+export type ConversionAudioTrack = { id: number; type: "audio"; title?: string; language?: string; codec?: string; selected: boolean }
+
+/** The file's audio tracks of a session, the one the server plays now selected. */
+export function conversionAudioTracks(answer: ConversionSessionAnswer | null | undefined): ConversionAudioTrack[] {
+    const playing = answer?.audio?.track
+    return (answer?.audioTracks ?? []).map(track => ({
+        id: track.track,
+        type: "audio" as const,
+        title: track.name || undefined,
+        language: track.language || undefined,
+        codec: track.codec ? (track.channels && track.channels > 2 ? `${track.codec.toUpperCase()} ${track.channels === 6 ? "5.1" : `${track.channels} ch`}` : track.codec.toUpperCase()) : undefined,
+        selected: playing !== undefined ? track.track === playing : !!track.default,
+    }))
+}
+
+/**
+ * The URL to load after another audio track was asked for: the session's new
+ * playlist, made different from the one playing (a fragment the server never
+ * sees) when the server kept the same link, so the player loads it again.
+ */
+export function playUrlAfterAudioChange(serverUrl: string, current: string, playUrl: string | undefined, track: number): string {
+    const next = playUrl ? `${serverUrl}${playUrl}` : current.replace(/#.*$/, "")
+    return next === current.replace(/#.*$/, "") || next === current ? `${next.replace(/#.*$/, "")}#audio-${track}` : next
+}
+
+/** The server answered that the playback session is over (it ended, or the server restarted). */
+export function isSessionEnded(error: unknown): boolean {
+    const { status, errorCode } = (typeof error === "object" && error !== null ? error : {}) as { status?: unknown; errorCode?: unknown }
+    return errorCode === "SESSION_ENDED" || status === 404 || status === 410
 }
