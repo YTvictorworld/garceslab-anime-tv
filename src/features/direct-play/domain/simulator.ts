@@ -10,9 +10,29 @@
  * Plain TypeScript, unit tested in tests/server-conversion.test.ts.
  */
 
-/** The simulator says so in its user agent (a real webOS TV never does). */
+/** The simulator says so in its user agent, in some versions (a real webOS TV never does). */
 export function isWebOSSimulator(userAgent: string | null | undefined): boolean {
     return /webos[-_ ]?simulator/i.test(userAgent ?? "")
+}
+
+/**
+ * The simulator, from what the app can read: its device info (`PalmSystem.deviceInfo` or
+ * `webOSSystem.deviceInfo`, a JSON string) names a simulator model ("WEBOS26_SIMULATOR"), and
+ * some versions say it in the user agent. Recent simulators give the app a real TV's user agent,
+ * so the device info is the reliable signal.
+ */
+export function isWebOSSimulatorDevice(signals: { userAgent?: string | null; deviceInfo?: unknown }): boolean {
+    if (isWebOSSimulator(signals.userAgent)) return true
+    let info: unknown = signals.deviceInfo
+    if (typeof info === "string") {
+        try {
+            info = JSON.parse(info)
+        } catch {
+            return false
+        }
+    }
+    const model = (info as { modelName?: unknown } | null | undefined)?.modelName
+    return typeof model === "string" && /simulator/i.test(model)
 }
 
 /**

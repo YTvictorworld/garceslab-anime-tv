@@ -26,7 +26,11 @@ Files: `src/features/direct-play/infrastructure/direct-play-session.ts`, `src/fe
   `direct-stream-format.ts`): when the TV can't decode what the server sent, the same release is
   asked for once more, converted (`quality: "auto"`, `originalStalled`), before the error; with a
   converting server the error no longer says the server can't transcode streams.
-- **The webOS TV Simulator** (`server-conversion.ts`): recognised by its user agent; with a
+- **Converted stream requests** (`web-playback-plan.web.ts`): a converted stream plays through
+  hls.js with the client identity headers on every playlist and segment request (the session's
+  token is bound to the TV's client id, which the TV's own HLS player can't send).
+- **The webOS TV Simulator** (`server-conversion.ts`): recognised by its device info (a simulator
+  model, e.g. `WEBOS26_SIMULATOR`) or its user agent; with a
   converting server, debrid starts ask for the server's decision with a declared browser profile
   (no MKV, hls.js), so it plays the server's HLS. Never active on a TV.
 - Tests in `tests/server-conversion.test.ts`; doc in `docs/features/server-conversion.md`.

@@ -37,6 +37,7 @@ export {
 } from "../domain/ocr-tracks.ts"
 export {
     afterServerStreamFailed,
+    convertedStreamRequest,
     FORCED_CONVERSION,
     type ConversionAudioTrack,
     conversionAudioTracks,
@@ -55,7 +56,7 @@ export {
     type TVClientProfile,
     tvPlaysAudio,
 } from "../domain/server-conversion.ts"
-export { isWebOSSimulator, simulatorClientProfile, simulatorStartPlayback } from "../domain/simulator.ts"
+export { isWebOSSimulator, isWebOSSimulatorDevice, simulatorClientProfile, simulatorStartPlayback } from "../domain/simulator.ts"
 export { createDirectPlayReaders } from "../domain/direct-play-readers.ts"
 export type { DirectPlaySource } from "../domain/direct-play-source.ts"
 export {

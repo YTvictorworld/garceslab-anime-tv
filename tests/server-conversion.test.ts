@@ -12,6 +12,7 @@ import {
 import {
     afterServerStreamFailed,
     conversionAudioTracks,
+    convertedStreamRequest,
     FORCED_CONVERSION,
     conversionNotice,
     isSessionEnded,
@@ -359,4 +360,28 @@ test("the simulator declares a browser profile without MKV and with hls.js, so t
     assert.deepEqual(profile.video.map(v => v.codec), ["h264"])
     // No AC-3/E-AC-3/DTS: the server converts those to AAC.
     assert.deepEqual(profile.audio.map(a => a.codec).sort(), ["aac", "flac", "mp3", "opus"])
+})
+
+test("regression: the simulator is found by its device info even with a real TV's user agent", async () => {
+    const { isWebOSSimulatorDevice } = await import("../src/features/direct-play/domain/simulator.ts")
+    const tvAgent = "Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36 WebAppManager"
+    assert.equal(isWebOSSimulatorDevice({ userAgent: tvAgent, deviceInfo: JSON.stringify({ modelName: "WEBOS26_SIMULATOR", platformVersion: "26.0.0" }) }), true)
+    assert.equal(isWebOSSimulatorDevice({ userAgent: tvAgent, deviceInfo: { modelName: "webOS_simulator" } }), true)
+    // A real TV.
+    assert.equal(isWebOSSimulatorDevice({ userAgent: tvAgent, deviceInfo: JSON.stringify({ modelName: "OLED55C3PUA" }) }), false)
+    assert.equal(isWebOSSimulatorDevice({ userAgent: tvAgent, deviceInfo: "not json" }), false)
+    assert.equal(isWebOSSimulatorDevice({ userAgent: tvAgent }), false)
+    // The user agent still counts where a simulator says it there.
+    assert.equal(isWebOSSimulatorDevice({ userAgent: "Mozilla/5.0 webos-simulator/1.4 Chrome/120" }), true)
+})
+
+test("regression: a converted stream's playlists and segments go through hls.js with the client identity headers", () => {
+    // The server's playback token is bound to this TV's client id, read from these headers; the
+    // TV's own HLS player sends none (and a file:// app has no cookie), so the server refused the
+    // playlist (401, the token taken for its server token).
+    const headers = { "X-Seanime-Client-Id": "c1", "X-Seanime-Client-Id-Proof": "p1", "X-Seanime-Client-Platform": "mobile" }
+    const request = convertedStreamRequest(headers)
+    assert.equal(request.preferMse, true)
+    assert.deepEqual(request.headers, headers)
+    assert.notEqual(request.headers, headers)
 })

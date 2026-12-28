@@ -113,6 +113,16 @@ export function afterServerStreamFailed(opts: { serverConverts: boolean; forcedT
     return opts.serverConverts && !opts.forcedTried ? "force-conversion" : "error"
 }
 
+/**
+ * How a converted stream's HLS is requested. The server's playback token in the playlist's URL is
+ * bound to this TV's client id, which the server reads from the client identity headers; the
+ * TV's own HLS player can't send headers (and an app on file:// has no cookie), so the playlists
+ * and segments go through hls.js with the headers (the same as the server's library transcode).
+ */
+export function convertedStreamRequest(authHeaders: Record<string, string>): { preferMse: true; headers: Record<string, string> } {
+    return { preferMse: true, headers: { ...authHeaders } }
+}
+
 /** A "no" from the server check is believed this long (an older server would answer 404 to every start otherwise). */
 export const PROBE_NO_TTL_MS = 10 * 60_000
 /** A "yes" is checked again after this long (and whenever the server is reachable again). */

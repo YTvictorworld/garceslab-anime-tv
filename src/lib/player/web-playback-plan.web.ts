@@ -22,7 +22,7 @@ import { describeTVAudioTrack } from "@/lib/webos/tv-audio"
 import type { MpvChapter, MpvExternalSubtitle, MpvMediaEvent, MpvSourceAudioTrack } from "@/platform/player"
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
-import { type OcrTrackSet, useDirectPlayPorts, withOcrTracks } from "@/features/direct-play"
+import { convertedStreamRequest, type OcrTrackSet, useDirectPlayPorts, withOcrTracks } from "@/features/direct-play"
 import { requestForcedConversion, serverConvertsForTV, useConversionSession, useOcrTracks } from "./server-conversion"
 import { type TranslatedTrackSlot, useTranslatedTrack, withTranslatedTrack } from "@/features/subtitle-translation"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
@@ -461,9 +461,11 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
                 chapters: directStreamChapters(source.mkvMetadata),
                 audioTracks: codecs.audioTracks,
                 onAudioTrackFallback: announceAudioFallback,
-                // A stream the server converts (#100) is its HLS playlist, which webOS plays itself;
-                // another audio track asks the server again and loads its new playlist where it was.
+                // A stream the server converts (#100) is its HLS playlist. Its token is bound to this
+                // TV's client id, sent as headers: through hls.js (convertedStreamRequest). Another
+                // audio track asks the server again and loads its new playlist where it was.
                 isHls: streamIsHls,
+                ...(streamIsHls ? convertedStreamRequest(getServerAuthHeaders()) : {}),
                 ...(conversion?.url ? { url: conversion.url, startPosition: conversion.startPosition } : {}),
                 serverAudio: conversion?.serverAudio,
                 // The server's translation (announced for this stream) and OCR tracks after the file's own.

@@ -55,7 +55,11 @@ is no longer fails first: the server decides how to play it and converts what it
 - A start through the server asks for `playbackType: "browser"` (the server's decision) instead
   of `nativeplayer` (the relay) when the server has it. The server answers with its usual
   "open-and-await" and "watch" events: the relayed original, or the session's HLS playlist
-  (`/api/v1/playback/hls/<session>/master.m3u8?token=…`), which webOS plays itself.
+  (`/api/v1/playback/hls/<session>/master.m3u8?token=…`). That playlist's token is bound to the
+  TV's client id, which the server reads from the client identity headers; the TV's own HLS player
+  can't send headers (and an app on `file://` has no cookie), so the converted stream plays
+  through hls.js with the headers on every playlist and segment request (as the server's library
+  transcode does).
 - While a converted stream plays, the TV checks in with `GET /api/v1/playback/sessions/<id>` every
   30 s (the server ends a session after 60 s without requests; the TV's HLS player may stop
   fetching while paused). Leaving the player ends it (`DELETE`), and it isn't kept for
@@ -73,8 +77,10 @@ is no longer fails first: the server decides how to play it and converts what it
 
 ## In the webOS TV Simulator
 
-LG's webOS TV Simulator (Electron, Chromium 120; its user agent says `webos-simulator`) can't open
-an MKV in `<video>` and has no native HLS. With a server that converts, the app there:
+LG's webOS TV Simulator (Electron) can't open an MKV in `<video>` and has no native HLS. The app
+finds it by its device info (`webOSSystem.deviceInfo` / `PalmSystem.deviceInfo` name a simulator
+model, e.g. `WEBOS26_SIMULATOR`; recent simulators give the app a real TV's user agent), or by a
+`webos-simulator` user agent. With a server that converts, the app there:
 
 - never plays the debrid link itself: every debrid start asks for the server's decision
   (`playbackType: "browser"`);
@@ -82,10 +88,9 @@ an MKV in `<video>` and has no native HLS. With a server that converts, the app 
   MKV; H.264 up to High 8-bit; AAC, Opus, FLAC and MP3; HLS through hls.js), so the server
   repackages or converts the release to HLS (video copied when H.264, HEVC converted; AC-3,
   E-AC-3, DTS converted to AAC);
-- plays that HLS with hls.js, which the web player already uses whenever the browser has no
-  native HLS (`canPlayType("application/vnd.apple.mpegurl")` empty). A real webOS TV has native
-  HLS, so nothing changes there; hls.js was already part of the app (online streams), so the
-  TV's bundle doesn't grow.
+- plays that HLS with hls.js, like the TV does for a converted stream (its client identity
+  headers go with every request); hls.js was already part of the app (online streams and the
+  library transcode), so the TV's bundle doesn't grow.
 
 Subtitles (the server's side channel, libass), the translated track, seeking, pausing and the
 audio menu (`PATCH` and reload) work the same as on the TV. To try it: run the simulator against

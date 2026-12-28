@@ -12,7 +12,7 @@ import { Platform } from "react-native"
 import {
     CONVERSION_KEEPALIVE_MS,
     FORCED_CONVERSION,
-    isWebOSSimulator,
+    isWebOSSimulatorDevice,
     simulatorClientProfile,
     simulatorStartPlayback,
     type ConversionAudioTrack,
@@ -108,7 +108,12 @@ if (Platform.OS === "web") void getDeviceInfo().then((info) => {
 
 /** Running in LG's webOS TV Simulator on a computer (never on a TV). */
 export function inWebOSSimulator(): boolean {
-    return Platform.OS === "web" && typeof navigator !== "undefined" && isWebOSSimulator(navigator.userAgent)
+    if (Platform.OS !== "web" || typeof window === "undefined") return false
+    const system = window as unknown as { PalmSystem?: { deviceInfo?: unknown }; webOSSystem?: { deviceInfo?: unknown } }
+    return isWebOSSimulatorDevice({
+        userAgent: typeof navigator !== "undefined" ? navigator.userAgent : undefined,
+        deviceInfo: system.webOSSystem?.deviceInfo ?? system.PalmSystem?.deviceInfo,
+    })
 }
 
 /**
