@@ -19,6 +19,7 @@ import {
     type CompletionSaveRequest,
     type CompletionSaveScope,
     createCompletionSaveQueue,
+    listHasEpisode,
 } from "../domain/completion-save-queue"
 
 const log = logger("completion-save")
@@ -64,15 +65,25 @@ export function getCompletionSaveQueue(): CompletionSaveQueue {
             })
         },
         alreadyWatched: async (save) => {
-            const entry = await buildSeaQuery<Anime_Entry>({
-                serverUrl: save.serverUrl,
-                endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.endpoint.replace("{id}", String(save.mediaId)),
-                method: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.methods[0],
-                timeoutMs: SAVE_TIMEOUT_MS,
-                muteError: true,
-                profileToken: getProfileToken() ?? undefined,
-            })
-            return (entry?.listData?.progress ?? 0) >= save.episodeNumber
+            let entry: Anime_Entry | undefined
+            try {
+                entry = await buildSeaQuery<Anime_Entry>({
+                    serverUrl: save.serverUrl,
+                    endpoint: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.endpoint.replace("{id}", String(save.mediaId)),
+                    method: API_ENDPOINTS.ANIME_ENTRIES.GetAnimeEntry.methods[0],
+                    timeoutMs: SAVE_TIMEOUT_MS,
+                    muteError: true,
+                    profileToken: getProfileToken() ?? undefined,
+                })
+            }
+            catch (error) {
+                // An automatic save is never sent blind (it could move the progress back): the
+                // queue retries it with its backoff. A save the user asked for in an earlier run is
+                // sent anyway (the same progress again changes nothing).
+                if (save.auto) throw error
+                return false
+            }
+            return listHasEpisode(entry?.listData?.progress, save.episodeNumber)
         },
         now: () => Date.now(),
         setTimer: (fn, ms) => setTimeout(fn, ms),
