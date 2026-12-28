@@ -4,6 +4,10 @@
  * "tv"); this module decides which local preferences are synced and keeps the
  * device and the server in step. Device-bound preferences (video output,
  * external player, gestures, API keys, per-file delays, stats) stay local.
+ * A newer server (#393) keeps four of them once per profile for the TV and the
+ * web (section "shared": subtitle and audio languages, skip filler, time zone):
+ * they are read from there (falling back to "tv") and saved there; an older
+ * server, without that section, keeps all of them in "tv" as before.
  * Free of React Native so it can be unit tested; player-prefs-remote.ts wires it.
  */
 import { DEFAULT_SUBTITLE_LANGUAGES, isPreviousSubtitleDefault } from "./subtitle-defaults.ts"
@@ -54,6 +58,42 @@ export const SYNCED_PLAYER_PREF_TYPES = {
 } as const satisfies Record<keyof TVPlayerPrefs, "string" | "number" | "boolean">
 
 export type SyncedPlayerPrefKey = keyof typeof SYNCED_PLAYER_PREF_TYPES
+
+/** The preferences a newer server keeps once per profile for the TV and the web (section "shared"). */
+export const SHARED_PLAYER_PREF_KEYS = ["preferredSubtitleLanguages", "preferredAudioLanguages", "skipFillerEpisodes", "timeZone"] as const satisfies readonly SyncedPlayerPrefKey[]
+
+export type SharedPlayerPrefs = Pick<TVPlayerPrefs, (typeof SHARED_PLAYER_PREF_KEYS)[number]>
+
+/** What GET player-prefs answers, as far as the TV reads it: "shared" only on a newer server. */
+export type ServerPlayerPrefs = { tv?: TVPlayerPrefs | null; shared?: SharedPlayerPrefs | null }
+
+/** Whether the server keeps the shared section (it answers it, even empty). */
+export function serverHasSharedPrefs(server: ServerPlayerPrefs | null | undefined): boolean {
+    return !!server && Object.prototype.hasOwnProperty.call(server, "shared")
+}
+
+/** The profile's saved values: the shared ones (valid values) over the TV's own section. */
+export function effectiveServerPrefs(server: ServerPlayerPrefs | null | undefined): TVPlayerPrefs | null {
+    if (!server) return null
+    const out: Record<string, unknown> = { ...server.tv ?? {} }
+    const shared = server.shared as Record<string, unknown> | null | undefined
+    for (const key of SHARED_PLAYER_PREF_KEYS) {
+        if (shared && validValue(key, shared[key])) out[key] = shared[key]
+    }
+    return out as TVPlayerPrefs
+}
+
+/** A patch split into its shared part and the TV's own part. */
+export function splitSharedPatch(patch: TVPlayerPrefs): { shared: SharedPlayerPrefs | null; tv: TVPlayerPrefs } {
+    const shared: Record<string, unknown> = {}
+    const tv: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(patch)) {
+        if (value === undefined) continue
+        if ((SHARED_PLAYER_PREF_KEYS as readonly string[]).includes(key)) shared[key] = value
+        else tv[key] = value
+    }
+    return { shared: Object.keys(shared).length > 0 ? shared as SharedPlayerPrefs : null, tv: tv as TVPlayerPrefs }
+}
 
 export const SYNCED_PLAYER_PREF_KEYS = Object.keys(SYNCED_PLAYER_PREF_TYPES) as SyncedPlayerPrefKey[]
 
@@ -123,8 +163,10 @@ function hasAny(prefs: TVPlayerPrefs | null | undefined) {
 }
 
 export type PlayerPrefsSyncDeps = {
-    fetchPrefs: () => Promise<{ tv?: TVPlayerPrefs } | null | undefined>
+    fetchPrefs: () => Promise<ServerPlayerPrefs | null | undefined>
     savePrefs: (tv: TVPlayerPrefs) => Promise<unknown>
+    /** PATCH {"shared": ...}: only used when the server answered the shared section. */
+    saveShared?: (shared: SharedPlayerPrefs) => Promise<unknown>
     getLocal: () => Record<string, unknown>
     setLocal: (next: Record<string, unknown>) => void
     /** setTimeout-like; returns a cancel function. */
@@ -152,19 +194,27 @@ export function createPlayerPrefsSync(deps: PlayerPrefsSyncDeps) {
     const delay = deps.saveDelayMs ?? 1500
     let synced: TVPlayerPrefs | null = null
     let stopped = false
+    let sharedSupported = false
     let cancelPending: (() => void) | null = null
 
     /** Sends the patch (split, see splitPlayerPrefsPatch); settles with its first request. */
     function save(patch: TVPlayerPrefs): Promise<unknown> {
-        const [first, ...rest] = splitPlayerPrefsPatch(patch)
-        if (!first) return Promise.resolve()
+        // A newer server: the four shared preferences go in "shared" (for the TV and the web).
+        const { shared, tv } = sharedSupported && deps.saveShared ? splitSharedPatch(patch) : { shared: null, tv: patch }
+        const sharedSent = shared && deps.saveShared ? deps.saveShared(shared) : null
+        const [first, ...rest] = splitPlayerPrefsPatch(tv)
+        if (!first) return sharedSent ?? Promise.resolve()
         const sent = deps.savePrefs(first)
         for (const part of rest) void deps.savePrefs(part).catch(() => undefined)
+        if (sharedSent) {
+            void sent.catch(() => undefined)
+            return sharedSent
+        }
         return sent
     }
 
     async function load() {
-        let server: { tv?: TVPlayerPrefs } | null | undefined
+        let server: ServerPlayerPrefs | null | undefined
         try {
             server = await deps.fetchPrefs()
         }
@@ -173,19 +223,21 @@ export function createPlayerPrefsSync(deps: PlayerPrefsSyncDeps) {
             return false
         }
         if (stopped) return false
+        sharedSupported = serverHasSharedPrefs(server) && !!deps.saveShared
+        const saved = effectiveServerPrefs(server)
         const local = deps.getLocal()
         const migration = deps.subtitleDefault
         const markChecked = () => migration?.markChecked()
-        if (hasAny(server?.tv)) {
-            const merged: Record<string, unknown> = mergeServerPlayerPrefs(local, server!.tv)
+        if (hasAny(saved)) {
+            const merged: Record<string, unknown> = mergeServerPlayerPrefs(local, saved)
             // Saved before Spanish became the default and never changed: move it, once.
-            const migrate = !!migration && !migration.isChecked() && isPreviousSubtitleDefault(server!.tv!.preferredSubtitleLanguages)
+            const migrate = !!migration && !migration.isChecked() && isPreviousSubtitleDefault(saved!.preferredSubtitleLanguages)
             if (migrate) merged.preferredSubtitleLanguages = DEFAULT_SUBTITLE_LANGUAGES
             synced = pickSyncedPlayerPrefs(merged)
             deps.setLocal(merged)
             if (migrate) {
                 // Checked only once the server has it, so a failed save is tried again next time.
-                void deps.savePrefs({ preferredSubtitleLanguages: DEFAULT_SUBTITLE_LANGUAGES }).then(markChecked, () => undefined)
+                void save({ preferredSubtitleLanguages: DEFAULT_SUBTITLE_LANGUAGES }).then(markChecked, () => undefined)
             } else {
                 markChecked()
             }

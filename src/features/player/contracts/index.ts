@@ -37,7 +37,7 @@ export {
     watchedEyeToggle,
 } from "../domain/mark-watched.ts"
 export { proxiedUrl } from "../domain/online-proxy.ts"
-export { createPlayerPrefsSync, type TVPlayerPrefs } from "../domain/player-prefs-sync.ts"
+export { createPlayerPrefsSync, type ServerPlayerPrefs, type SharedPlayerPrefs, type TVPlayerPrefs } from "../domain/player-prefs-sync.ts"
 export {
     DEFAULT_RESUME_RULE,
     type EpisodePositions,
