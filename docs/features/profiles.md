@@ -60,8 +60,8 @@ which goes back to "Who's watching?". Settings also has **Switch profile**.
   own `tv` copy when one is missing) and saves their changes with `PATCH {"shared": {...}}`; the
   rest stays in `tv`. A subtitle language changed in the web player shows on the TV the next time
   the profile is entered (and the other way round). An older server, without `shared`, keeps all
-  of them in `tv` as before. The server leaves `shared` out while a profile has no shared value;
-  the TV then writes the four in `tv`, and the server copies a `tv` write into the shared values.
+  of them in `tv` as before. The server always answers `shared` (an empty object while the
+  profile has no shared value yet), so with such a server the four always go to `shared`.
   Entering a profile replaces the TV's values; changes are saved about 1.5 s after the last
   one, only to the profile in use. Device settings (video output, external player, per-file
   delays, stats) stay on the TV. A profile seen for the first time takes this TV's current
