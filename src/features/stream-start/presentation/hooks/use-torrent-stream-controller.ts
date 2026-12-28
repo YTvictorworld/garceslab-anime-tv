@@ -8,6 +8,7 @@ import { endKeptStream, findKeptStream, probeKeptStream } from "@/lib/player/kep
 import { debridStartPlayback } from "@/lib/player/server-conversion"
 import { cancelMayClear, recordStartFailure, startAnswerAction, startBlockReason, streamStarts } from "../../domain/stream-start.ts"
 import { STREAM_START_STEP_LABELS } from "../../domain/stream-start-steps.ts"
+import { streamStartGate } from "@/shared/utils/start-gate"
 import { episodeNotFoundCard, episodeNotFoundFailure, isEpisodeSearchEmpty } from "../../domain/episode-not-found.ts"
 import { useStreamStartPorts } from "../../application/ports-context"
 import { serverErrorRetryable, startErrorText } from "@/shared/utils/server-errors"
@@ -611,40 +612,46 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             const again = retryStartRef.current?.auto(episode, mode)
             if (again) failStartedStream(again)
         }, startId)
-        streamStarts.markRequestSent(startId)
-        startDebridStream(
-            {
-                mediaId,
-                episodeNumber: episode.episodeNumber,
-                aniDBEpisode,
-                autoSelect: true,
-                fileId: "",
-                ...debridStartPlayback(),
-                clientId: server.clientId(),
-            },
-            {
-                onSuccess: () => {
-                    if (!handleStartAnswer(startId, { mediaId, episodeNumber: episode.episodeNumber })) {
-                        // Already playing (the start ended when the player opened): the picker still closes.
-                        if (streamStarts.current() === null) resetPicker()
-                        return
-                    }
-                    log.success("Debrid stream request accepted", { mediaId, episodeNumber: episode.episodeNumber })
-                    setIsPreparing(true)
-                    resetPicker()
+        const playback = debridStartPlayback()
+        // The episode just left ends its viewer session first: a start sent before that lands is
+        // cancelled with it on the server (start-gate.ts).
+        void streamStartGate.whenClear().then(() => {
+            if (!streamStarts.isCurrent(startId)) return
+            streamStarts.markRequestSent(startId)
+            startDebridStream(
+                {
+                    mediaId,
+                    episodeNumber: episode.episodeNumber,
+                    aniDBEpisode,
+                    autoSelect: true,
+                    fileId: "",
+                    ...playback,
+                    clientId: server.clientId(),
                 },
-                onError: error => {
-                    if (!handleStartAnswer(startId, { mediaId, episodeNumber: episode.episodeNumber }, error)) return
-                    log.error("Debrid stream request failed", {
-                        mediaId,
-                        episodeNumber: episode.episodeNumber,
-                    }, error)
-                    recordStartFailure(serverErrorRetryable(error), Date.now(), startId)
-                    setStreamStartError(streamErrorMessage(error, startId))
-                    clearPendingStreamState()
+                {
+                    onSuccess: () => {
+                        if (!handleStartAnswer(startId, { mediaId, episodeNumber: episode.episodeNumber })) {
+                            // Already playing (the start ended when the player opened): the picker still closes.
+                            if (streamStarts.current() === null) resetPicker()
+                            return
+                        }
+                        log.success("Debrid stream request accepted", { mediaId, episodeNumber: episode.episodeNumber })
+                        setIsPreparing(true)
+                        resetPicker()
+                    },
+                    onError: error => {
+                        if (!handleStartAnswer(startId, { mediaId, episodeNumber: episode.episodeNumber }, error)) return
+                        log.error("Debrid stream request failed", {
+                            mediaId,
+                            episodeNumber: episode.episodeNumber,
+                        }, error)
+                        recordStartFailure(serverErrorRetryable(error), Date.now(), startId)
+                        setStreamStartError(streamErrorMessage(error, startId))
+                        clearPendingStreamState()
+                    },
                 },
-            },
-        )
+            )
+        })
         return STARTED
     },
         [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, failStartedStream, handleStartAnswer, mediaId, resetPicker, setActiveStreamSession,
@@ -713,46 +720,51 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
             const again = retryStartRef.current?.manual(params, mode)
             if (again) failStartedStream(again)
         }, startId)
-        streamStarts.markRequestSent(startId)
-        startDebridStream(
-            {
-                mediaId,
-                episodeNumber: params.episode.episodeNumber,
-                aniDBEpisode,
-                autoSelect: false,
-                torrent: params.torrent,
-                fileId: params.fileId ?? "",
-                fileIndex: params.fileIndex,
-                batchEpisodeFiles: params.batchEpisodeFiles,
-                ...debridStartPlayback(),
-                clientId: server.clientId(),
-            },
-            {
-                onSuccess: () => {
-                    if (!handleStartAnswer(startId, { mediaId, episodeNumber: params.episode.episodeNumber })) {
-                        // Already playing (the start ended when the player opened): the picker still closes.
-                        if (streamStarts.current() === null) resetPicker()
-                        return
-                    }
-                    log.success("Debrid stream request accepted", {
-                        mediaId,
-                        episodeNumber: params.episode.episodeNumber,
-                    })
-                    setIsPreparing(true)
-                    resetPicker()
+        const playback = debridStartPlayback()
+        // As above: after the viewer session of the episode just left has ended (start-gate.ts).
+        void streamStartGate.whenClear().then(() => {
+            if (!streamStarts.isCurrent(startId)) return
+            streamStarts.markRequestSent(startId)
+            startDebridStream(
+                {
+                    mediaId,
+                    episodeNumber: params.episode.episodeNumber,
+                    aniDBEpisode,
+                    autoSelect: false,
+                    torrent: params.torrent,
+                    fileId: params.fileId ?? "",
+                    fileIndex: params.fileIndex,
+                    batchEpisodeFiles: params.batchEpisodeFiles,
+                    ...playback,
+                    clientId: server.clientId(),
                 },
-                onError: error => {
-                    if (!handleStartAnswer(startId, { mediaId, episodeNumber: params.episode.episodeNumber }, error)) return
-                    log.error("Debrid stream request failed", {
-                        mediaId,
-                        episodeNumber: params.episode.episodeNumber,
-                    }, error)
-                    recordStartFailure(serverErrorRetryable(error), Date.now(), startId)
-                    setStreamStartError(streamErrorMessage(error, startId))
-                    clearPendingStreamState()
+                {
+                    onSuccess: () => {
+                        if (!handleStartAnswer(startId, { mediaId, episodeNumber: params.episode.episodeNumber })) {
+                            // Already playing (the start ended when the player opened): the picker still closes.
+                            if (streamStarts.current() === null) resetPicker()
+                            return
+                        }
+                        log.success("Debrid stream request accepted", {
+                            mediaId,
+                            episodeNumber: params.episode.episodeNumber,
+                        })
+                        setIsPreparing(true)
+                        resetPicker()
+                    },
+                    onError: error => {
+                        if (!handleStartAnswer(startId, { mediaId, episodeNumber: params.episode.episodeNumber }, error)) return
+                        log.error("Debrid stream request failed", {
+                            mediaId,
+                            episodeNumber: params.episode.episodeNumber,
+                        }, error)
+                        recordStartFailure(serverErrorRetryable(error), Date.now(), startId)
+                        setStreamStartError(streamErrorMessage(error, startId))
+                        clearPendingStreamState()
+                    },
                 },
-            },
-        )
+            )
+        })
         return STARTED
     },
         [beginStart, blockedStart, cancelResume, clearPendingStreamState, ensureLiveConnection, entry, failStartedStream, handleStartAnswer, mediaId, resetPicker, setActiveStreamSession,

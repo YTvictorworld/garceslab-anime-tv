@@ -1,3 +1,4 @@
+import React from "react"
 import { getClientIdentity } from "@/api/client/client-identity"
 import { useUpdateAnimeEntryProgress } from "@/api/hooks/anime_entries.hooks"
 import { subscribeWsMessage } from "@/api/components/websocket-hub"
@@ -32,7 +33,10 @@ export function createPlayerApi(preferences: SessionPreferences): Omit<PlayerPor
         useSaveWatchHistory: () => useUpdateContinuityWatchHistoryItem().mutate,
         useSaveEpisodeProgress: (mediaId, episodeNumber) => useUpdateAnimeEntryProgress(mediaId, episodeNumber, false).mutate,
         useStartViewerSession: () => usePlaybackStartManualTracking().mutate,
-        useEndViewerSession: () => usePlaybackCancelManualTracking({}).mutate,
+        useEndViewerSession: () => {
+            const { mutateAsync } = usePlaybackCancelManualTracking({})
+            return React.useCallback((variables: Parameters<typeof mutateAsync>[0]) => mutateAsync(variables).catch(() => undefined), [mutateAsync])
+        },
         clientId: () => getClientIdentity().clientId,
         subscribeAppState: listener => {
             const sub = AppState.addEventListener("change", listener)

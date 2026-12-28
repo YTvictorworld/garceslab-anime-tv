@@ -68,6 +68,19 @@ The controller opens the stream the player left through the port (`useOpenKeptSt
 `src/composition/providers/stream-start-provider.tsx` fills with the player's hook: the stream
 start doesn't import the player, whose screen imports the stream start (next episode).
 
+## A start waits for the episode just left (#127)
+
+Leaving an episode ends its viewer session on the server (`manual-tracking/cancel`). A debrid
+start of the same episode sent before that request lands is cancelled with it: "Retry via server"
+after a failed direct play spun forever on "Searching for a release". So the player holds that
+request in the shared start gate (`src/shared/utils/start-gate.ts`, `streamStartGate.hold`), and
+the controller sends a debrid start only once the gate is clear (`whenClear`, at most 5 s). The
+same wait covers the next episode, direct retries and the fall back through the server.
+
+A start that hears nothing from the server for 90 s (no step, no message) counts as failed in the
+player's loading screen (`player-next-stream.tsx`): a "Couldn't start" message and back to the
+anime page, instead of a spinner that never ends. Tests: `tests/start-gate.test.ts`.
+
 ## The anime page's Torrents tab (in `features/anime-entry`)
 
 The anime page's section (`anime-entry-torrent-stream-section.tsx`: the anime page's stream

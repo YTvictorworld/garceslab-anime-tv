@@ -123,6 +123,7 @@ with its date and the files it touched. This index is generated from those files
 - 2026-12 · [The stream start's rules move into their own feature folder (nothing changes for you) (#122)](modifications/player/2026-12-stream-start-rules-folder.md)
 - 2026-12 · [The Up next countdown goes down and plays the next episode (#122)](modifications/player/2026-12-up-next-countdown-runs.md)
 - 2026-12 · [The TV no longer talks to the server's peer-to-peer torrent streaming (#112)](modifications/player/2026-12-no-torrent-streaming.md)
+- 2026-12 · ["Retry via server" no longer spins forever](modifications/player/2026-12-start-waits-for-left-episode.md)
 - 2026-12 · [Releases the TV can't play are converted by the server](modifications/player/2026-12-server-converts-what-the-tv-cant-play.md)
 - 2026-11 · [Direct play starts faster (#55)](modifications/player/2026-11-direct-play-faster-start.md)
 - 2026-11 · [Up next card for airing shows, and chapter names (#42)](modifications/player/2026-11-up-next-card-and-chapter-names.md)

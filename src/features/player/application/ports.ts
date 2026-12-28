@@ -59,8 +59,8 @@ export type PlayerPorts = {
     useSaveEpisodeProgress(mediaId: number | undefined, episodeNumber: number): (variables: EpisodeProgressUpdate) => void
     /** Starts the server's viewer session for the episode (manual tracking). */
     useStartViewerSession(): (variables: ViewerSession & { clientId: string }) => void
-    /** Ends it. */
-    useEndViewerSession(): (variables: ViewerSession) => void
+    /** Ends it; settles when the server answered (never rejects). */
+    useEndViewerSession(): (variables: ViewerSession) => Promise<unknown>
     /** This TV's client id, which the server's viewer sessions use. */
     clientId(): string
     /** Calls `listener` with the app's state ("active", "background", "inactive") when it changes; returns the unsubscribe. */

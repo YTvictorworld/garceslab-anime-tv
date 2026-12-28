@@ -4,6 +4,7 @@ import { logger } from "@/lib/utils/logger"
 import React from "react"
 import { listHasEpisode } from "../domain/completion-save-queue.ts"
 import { autoCompletionDue, completionLogReason, type UserWatchedChoice } from "../domain/mark-watched.ts"
+import { streamStartGate } from "@/shared/utils/start-gate"
 import { usePlayerPorts } from "./ports-context.ts"
 
 const log = logger("continuity-sync")
@@ -80,8 +81,9 @@ export function useContinuitySync(
         })
 
         return () => {
-            // With the episode: a late cancel doesn't end the next episode's viewer session.
-            cancelManualTracking({ mediaId, episodeNumber })
+            // With the episode: a late cancel doesn't end the next episode's viewer session. The
+            // next start waits for it (a retry of this episode would be cancelled with it).
+            streamStartGate.hold(cancelManualTracking({ mediaId, episodeNumber }))
         }
     }, [cancelManualTracking, isConnected, source?.episodeNumber, source?.id, source?.mediaId, source?.serverStreamType, startManualTracking])
 

@@ -250,7 +250,7 @@ test("shared preferences: the four come from \"shared\" (set on the web), the re
 })
 
 test("shared preferences: a change of the four is saved in \"shared\", the rest in \"tv\"", async () => {
-    const f = sharedDeps({ shared: {}, tv: { subtitleFontSize: 40 } })
+    const f = sharedDeps({ shared: { skipFillerEpisodes: false }, tv: { subtitleFontSize: 40 } })
     const sync = createPlayerPrefsSync(f.deps)
     await sync.load()
     f.edit({ preferredSubtitleLanguages: "spa", timeZone: "America/Lima", subtitleFontSize: 52 })
@@ -260,13 +260,26 @@ test("shared preferences: a change of the four is saved in \"shared\", the rest 
     assert.deepEqual(f.tvSaved, [{ subtitleFontSize: 52 }])
 })
 
-test("shared preferences: a profile without saved values sends its first copy split the same way", async () => {
-    const f = sharedDeps({ shared: {} })
+test("shared preferences: a profile without shared values (no \"shared\" key, the server leaves it out when empty) saves its first copy in \"tv\", which the server maps into the shared values", async () => {
+    // The server omits an empty "shared"; it then answers like an older server, and the TV's own
+    // section is the way in (the server copies the four into "shared" from a "tv" write).
+    const f = sharedDeps({})
     await createPlayerPrefsSync(f.deps).load()
-    const shared = f.sharedSaved[0] as Record<string, unknown>
-    assert.equal(shared.preferredSubtitleLanguages, "eng")
-    assert.equal(shared.preferredAudioLanguages, "jpn")
-    assert.equal("preferredSubtitleLanguages" in (f.tvSaved[0] as Record<string, unknown>), false)
+    assert.deepEqual(f.sharedSaved, [])
+    const tv = f.tvSaved[0] as Record<string, unknown>
+    assert.equal(tv.preferredSubtitleLanguages, "eng")
+    assert.equal(tv.preferredAudioLanguages, "jpn")
+})
+
+test("shared preferences: once the profile has a shared value, the four are written to \"shared\"", async () => {
+    const f = sharedDeps({ shared: { preferredSubtitleLanguages: "spa" }, tv: { subtitleFontSize: 40 } })
+    const sync = createPlayerPrefsSync(f.deps)
+    await sync.load()
+    f.edit({ preferredAudioLanguages: "eng" })
+    sync.localChanged()
+    f.timers.shift()!()
+    assert.deepEqual(f.sharedSaved, [{ preferredAudioLanguages: "eng" }])
+    assert.deepEqual(f.tvSaved, [])
 })
 
 test("shared preferences: an older server (no \"shared\") keeps everything in \"tv\", as before", async () => {
