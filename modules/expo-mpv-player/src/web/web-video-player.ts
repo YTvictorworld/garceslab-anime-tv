@@ -23,6 +23,7 @@ import type {
 import { audioFallbackIndex, audioTrackTitle, type BrowserAudioTrackInfo, matchAudioTracks } from "./audio-tracks"
 import { LibassRenderer, preloadLibass, type AssChunk } from "./libass"
 import { createStartHold, type StartHoldController } from "./start-hold"
+import { dropReplacedLine, type StreamedLineParts as StreamedParts } from "./streamed-lines"
 import { levelsAboveHeight, loadFailure, mediaOptionType, shouldReload, type SourceProbe } from "./media-pipeline"
 import {
     activeCues,
@@ -68,7 +69,7 @@ type SubtitleEntry = {
      * libass drops a packet whose ReadOrder it has seen, and the server
      * doesn't pass the file's on, so ASS packets are numbered here.
      */
-    streamed?: { number: number; topStyles: AssTopStyles; seen: Set<string>; readOrder: number }
+    streamed?: { number: number; topStyles: AssTopStyles; seen: Set<string>; readOrder: number; byId: Map<string, StreamedLineParts> }
 }
 
 type BrowserAudioTrack = { enabled: boolean; label: string; language: string }
@@ -136,6 +137,9 @@ const ASS_CODECS = new Set(["S_TEXT/ASS", "S_TEXT/SSA"])
 
 /** How often the shown text lines are checked while playing; `timeupdate` only comes about four times a second. */
 const CUE_INTERVAL_MS = 100
+
+/** What a streamed line with an id added, so a later line with that id can replace it. */
+type StreamedLineParts = StreamedParts<SubtitleCue, AssChunk>
 
 /** Whether a source probably carries ASS subtitles, so libass's files are worth reading while it loads. */
 function mayNeedLibass(source: MpvVideoSource) {
@@ -886,6 +890,7 @@ export class WebVideoPlayer {
             lang: entry.lang,
             codec: entry.codec,
             forced: entry.forced,
+            streamNumber: entry.streamed?.number,
             selected: index + 1 === this.selectedSubtitle,
         }))
     }
@@ -1142,7 +1147,7 @@ export class WebVideoPlayer {
                 forced: track.forced,
                 cues: [],
                 ass: ASS_CODECS.has(track.codec ?? "") ? { header, chunks: [] } : undefined,
-                streamed: { number: track.number, topStyles: parseAssStyles(header), seen: new Set(), readOrder: 0 },
+                streamed: { number: track.number, topStyles: parseAssStyles(header), seen: new Set(), readOrder: 0, byId: new Map() },
             })
         }
         this.unsubscribeStreamedSubtitles = streamed.subscribe(lines => this.addStreamedLines(lines))
@@ -1159,14 +1164,31 @@ export class WebVideoPlayer {
             const key = streamedLineKey(line)
             if (streamed.seen.has(key)) continue
             streamed.seen.add(key)
+            // A line with an id replaces the earlier line with that id (Garceslab Anime: a
+            // translation replaces the original shown while it was being translated).
+            const replaced = line.id !== undefined ? streamed.byId.get(line.id) : undefined
+            if (replaced) {
+                streamed.seen.delete(replaced.key)
+                const at = dropReplacedLine(entry.cues, entry.ass?.chunks, replaced)
+                // libass already has it and keeps every event it was given: it reads the whole
+                // track again (syncLibass sets it from the header and every chunk).
+                if (at >= 0 && this.libassEntry === entry && at < this.libassChunkCount) this.libassEntry = null
+            }
 
+            let cue: SubtitleCue | null = null
+            let chunk: AssChunk | null = null
             if (line.image) {
-                insertCue(entry.cues, { start: line.start, end: line.end, text: "", image: line.image })
+                cue = { start: line.start, end: line.end, text: "", image: line.image }
+                insertCue(entry.cues, cue)
             } else {
-                if (entry.ass) entry.ass.chunks.push(assChunk(line, streamed.readOrder++))
-                const cue = assDialogueCue(line.text, line.start, line.end, line.style ?? "", streamed.topStyles)
+                if (entry.ass) {
+                    chunk = assChunk(line, streamed.readOrder++)
+                    entry.ass.chunks.push(chunk)
+                }
+                cue = assDialogueCue(line.text, line.start, line.end, line.style ?? "", streamed.topStyles)
                 if (cue) insertCue(entry.cues, cue)
             }
+            if (line.id !== undefined) streamed.byId.set(line.id, { key, cue, chunk })
             if (index + 1 === this.selectedSubtitle) selectedChanged = true
         }
         if (selectedChanged) {

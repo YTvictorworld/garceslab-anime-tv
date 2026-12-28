@@ -65,6 +65,8 @@ import { getLocalEpisodePlaybackSource } from "@/lib/player"
 import { endKeptStream } from "@/lib/player/kept-direct-stream"
 import { nextEpisodeOffer, upNextAiringNote } from "@/lib/player/next-episode-availability"
 import { upNextNoteShown } from "../domain/up-next"
+import { withTranslatedLabel } from "../domain/translated-subtitle-pick"
+import { TRANSLATED_TRACK_NUMBER, useTranslatedTrackLabel } from "@/features/subtitle-translation"
 import { usePlayerPreferences } from "../application/player-preferences"
 import { useAppTimeZone } from "@/lib/use-app-time-zone"
 import { logger } from "@/lib/utils/logger"
@@ -1730,13 +1732,15 @@ function PlayerScreenInner() {
 
     // The TV settings panel (memoized) gets only what it shows and callbacks
     // that keep their identity: the position ticking under it doesn't re-render it.
+    // Garceslab Anime: the translated Spanish track shows its progress in the subtitle list.
+    const translatedLabel = useTranslatedTrackLabel(player.translatedSubtitles)
     const tvPanelState = React.useMemo(() => ({
         speed: state.speed,
         audioTracks: state.audioTracks,
-        subtitleTracks: state.subtitleTracks,
+        subtitleTracks: withTranslatedLabel(state.subtitleTracks, TRANSLATED_TRACK_NUMBER, translatedLabel),
         subtitleDelay: state.subtitleDelay,
         audioDelay: state.audioDelay,
-    }), [state.speed, state.audioTracks, state.subtitleTracks, state.subtitleDelay, state.audioDelay])
+    }), [state.speed, state.audioTracks, state.subtitleTracks, state.subtitleDelay, state.audioDelay, translatedLabel])
     const tvPanelHandlers = useStableHandlers({
         onClose: closeSettings,
         onSetSpeed: handleSetSpeed,

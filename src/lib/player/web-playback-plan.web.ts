@@ -19,10 +19,11 @@ import {
 } from "@/lib/webos/playback-capabilities"
 import { tvBrand } from "@/lib/webos/tizen-platform"
 import { describeTVAudioTrack } from "@/lib/webos/tv-audio"
-import type { MpvChapter, MpvExternalSubtitle, MpvSourceAudioTrack } from "@/platform/player"
+import type { MpvChapter, MpvExternalSubtitle, MpvMediaEvent, MpvSourceAudioTrack } from "@/platform/player"
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
 import { useDirectPlayPorts } from "@/features/direct-play"
+import { type TranslatedTrackSession, useTranslatedTrack, withTranslatedTrack } from "@/features/subtitle-translation"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
 import { proxiedUrl } from "../../features/player/contracts/index.ts"
@@ -312,6 +313,25 @@ function useDirectStreamSession(source: MobilePlaybackSource | null) {
 }
 
 /**
+ * Garceslab Anime: a direct-play plan with the translated Spanish track after
+ * the file's own streamed tracks; seeks and pauses tell the server where the
+ * player is, so it translates there first.
+ */
+function withTranslation<P extends Pick<WebPlaybackPlan, "streamedSubtitles" | "onMediaEvent">>(plan: P, translated: TranslatedTrackSession | null): P & Pick<WebPlaybackPlan, "translatedSubtitles"> {
+    if (!translated) return plan
+    const onMediaEvent = plan.onMediaEvent
+    return {
+        ...plan,
+        streamedSubtitles: withTranslatedTrack(plan.streamedSubtitles, translated),
+        translatedSubtitles: translated,
+        onMediaEvent: (event: MpvMediaEvent) => {
+            onMediaEvent?.(event)
+            if (event.type === "seeked" || event.type === "pause" || event.type === "play") translated.onPosition(event.currentTime, event.paused)
+        },
+    }
+}
+
+/**
  * The webOS player plays what the TV decodes, so library files are checked
  * first: the server lists their subtitle tracks (which browsers can't read
  * from MKV), chapters and codecs, and transcodes what the TV can't play.
@@ -331,6 +351,9 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         source?.resumePositionSec,
         source?.directPlay ? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE, episodePositions) : null,
     ))
+    // Garceslab Anime: the server's Spanish translation of the file, as one more subtitle track.
+    const translated = useTranslatedTrack(source?.directPlay ? source.subtitleTranslation : null, source?.id)
+    const directPlayPlan = React.useMemo(() => directPlay ? withTranslation(directPlay.plan, translated) : null, [directPlay, translated])
     const serverUrl = useServerUrl()
     const library = isLibraryFile(source)
     const streamIsHls = source?.streamKind === "hls"
@@ -396,8 +419,8 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         if (!source) return undefined
         if (source.directPlay) {
             // Direct-play test: wait for the file's header (tracks, Cues), then play the link as it is.
-            if (!directPlay) return undefined
-            return { ...directPlay.plan, onPlaybackError: directPlayPorts.directPlayErrorMessage }
+            if (!directPlayPlan) return undefined
+            return { ...directPlayPlan, onPlaybackError: directPlayPorts.directPlayErrorMessage }
         }
         if (source.directStreamPlaybackId) {
             // Wait for the session, or the server would never hear the player loaded.
@@ -447,5 +470,5 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         }
         if (!current) return undefined
         return { ...current.plan, onPlaybackError }
-    }, [current, directPlay, directPlayPorts, directStream, library, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
+    }, [current, directPlayPlan, directPlayPorts, directStream, library, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
 }

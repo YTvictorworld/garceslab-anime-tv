@@ -44,6 +44,7 @@ What the TV app does, and how each feature behaves.
 | [Seasons on the anime page](features/seasons.md) | The seasons row on the anime page: seasons, movies and OVAs of a franchise with the profile's progress, moving between them on the remote, where the relations come from and their limits |
 | [Stream start code map](features/stream-start-code.md) | Where the stream start's code lives after the refactor (T-09): the stream-start feature's rules, and the anime page's Torrents tab, which lives in features/anime-entry |
 | [Streaming: debrid only](features/streaming.md) | The TV streams episodes through the debrid service (TorBox) only and never calls the server's parked peer-to-peer torrent streaming |
+| [Spanish subtitles translated by the server](features/subtitle-translation.md) | The server's automatic Spanish translation as a subtitle track on the TV: "Español latino (traducción automática)" in the subtitle list with its progress, lines filling in as they are translated, the automatic switch for profiles that want it, never over your own pick |
 | [Subtitles: which track starts](features/subtitles.md) | Which subtitle track starts: preferred languages per profile, how tracks are matched (codes, regions, names, forced and signs & songs), the Spanish-first default and the one-time move from the old English default |
 | [TV updates: confirm before installing](features/tv-updates.md) | The update banner: installing a new build only after confirming on the TV, See what's new, Settings → Updates, the server API it uses |
 

@@ -16,11 +16,12 @@ Two native modules are under the MPL-2.0 ([LICENSES.md](LICENSES.md)).
 
 | File | Dates | Changed by |
 | --- | --- | --- |
-| `modules/expo-mpv-player/src/MpvPlayer.types.ts` | 2026-11-24, 2026-11-27, 2026-12-01 | direct play, phase 1.5 (merge `ada3a05`, no PR); #35; #59 |
+| `modules/expo-mpv-player/src/MpvPlayer.types.ts` | 2026-11-24, 2026-11-27, 2026-12-01, 2026-12-28 | direct play, phase 1.5 (merge `ada3a05`, no PR); #35; #59; translated subtitles |
 | `modules/expo-mpv-player/src/index.ts` | 2026-11-24, 2026-12-01 | direct play, phase 1.5; #59 |
 | `modules/expo-mpv-player/src/web/libass.ts` | 2026-11-24 | direct play, phase 1.5 |
-| `modules/expo-mpv-player/src/web/web-video-player.ts` | 2026-11-24, 2026-11-27, 2026-12-01 | direct play, phase 1.5; #35; #59 |
+| `modules/expo-mpv-player/src/web/web-video-player.ts` | 2026-11-24, 2026-11-27, 2026-12-01, 2026-12-28 | direct play, phase 1.5; #35; #59; translated subtitles |
 | `modules/expo-mpv-player/src/web/start-hold.ts` (new) | 2026-12-01 | #59 |
+| `modules/expo-mpv-player/src/web/streamed-lines.ts` (new) | 2026-12-28 | translated subtitles |
 
 - **Phase 1.5 (2026-11-24):** fonts read from the file on the TV reach libass while playing
   (`MpvFontData`, `LibassRenderer.addFonts`), and the player's "no metadata" warning no longer
@@ -28,11 +29,14 @@ Two native modules are under the MPL-2.0 ([LICENSES.md](LICENSES.md)).
 - **#35 (2026-11-27):** the MKV's forced flag on subtitle tracks (`forced`).
 - **#59 (2026-12-01):** `startHold`, which holds the start of playback until the first subtitle
   lines are ready (new `start-hold.ts`).
+- **Translated subtitles (2026-12-28):** a streamed subtitle line may carry an `id` that a later
+  line replaces (new `streamed-lines.ts`), and subtitle tracks report their stream number
+  (`streamNumber`), for the server's translated Spanish track.
 
 These files stay under the MPL-2.0, and their source is available in this repository. Their
 notices are intact: no copyright or license line was removed or changed. `src/index.ts` keeps
 its MPL-2.0 header; the other files had no header of their own in Seanime Tenji either, and they
-and the new `start-hold.ts` are covered by the module's [LICENSE](modules/expo-mpv-player/LICENSE)
+and the new `start-hold.ts` and `streamed-lines.ts` are covered by the module's [LICENSE](modules/expo-mpv-player/LICENSE)
 file (MPL-2.0, Exhibit A allows the notice in a LICENSE file of the directory). When you change
 a file of an MPL-2.0 module, add it to this table. To check the list:
 `git diff --stat 0df9c6d HEAD -- modules/expo-mpv-player modules/expo-download-manager`.
@@ -136,6 +140,7 @@ with its date and the files it touched. This index is generated from those files
 ### subtitles-and-audio
 
 - 2026-12 · [Direct play shows subtitles from the first frame (#59)](modifications/subtitles-and-audio/2026-12-direct-play-subtitles-from-the-first-frame.md)
+- 2026-12 · [The server's Spanish translation shows up as a subtitle track](modifications/subtitles-and-audio/2026-12-translated-spanish-track.md)
 - 2026-11 · [Direct play reads earlier subtitle lines in fewer requests after a resume (#52)](modifications/subtitles-and-audio/2026-11-direct-play-subtitle-reads-when-resuming.md)
 - 2026-11 · [Direct play no longer loses subtitle lines (#45)](modifications/subtitles-and-audio/2026-11-direct-play-lost-subtitle-lines.md)
 - 2026-11 · [Preferred audio track chosen at start (#41)](modifications/subtitles-and-audio/2026-11-audio-track-at-start.md)

@@ -498,6 +498,10 @@ The built-in player is the TV's HTML5 video engine, not libmpv.
     while it plays, and once after a seek, a pause, a track change or new lines. libass
     skips frames whose picture didn't change.
   - **SRT and WebVTT** are drawn as text in the subtitle size you pick.
+  - **Spanish translated by the server:** when the server translates a file without Spanish
+    subtitles, direct play lists "Español latino (traducción automática)" with its progress,
+    fills it in as lines are translated and switches to it once for profiles that want it, never
+    over a track you picked ([docs/features/subtitle-translation.md](../docs/features/subtitle-translation.md)).
   - **PGS** (image subtitles of Blu-ray rips) in torrent and debrid streams are shown as
     the server decodes them, placed where the disc puts them.
   - For library files, embedded tracks are extracted by the server. This needs its

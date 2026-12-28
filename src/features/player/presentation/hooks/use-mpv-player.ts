@@ -17,6 +17,8 @@ import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
 import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "../../application/player-preferences"
 import { createAudioAutoSelect, createSubtitleAutoSelect } from "../../domain/track-matching"
+import { translatedTrackToPick, withoutTranslatedTrack } from "../../domain/translated-subtitle-pick"
+import { TRANSLATED_TRACK_NUMBER } from "@/features/subtitle-translation"
 import { useActivePlaybackSource } from "@/lib/player/session-state"
 import { useWebPlaybackPlan } from "@/lib/player/web-playback-plan"
 
@@ -137,6 +139,12 @@ export function useMpvPlayer() {
     // Garceslab Anime: the same for the audio track (issue #40): when audio tracks appear or
     // change, when the preferences arrive and once playback is ready.
     const [audioAutoSelect] = React.useState(createAudioAutoSelect)
+    // Garceslab Anime: the switch to the translated Spanish track happens once per playback
+    // (translated-subtitle-pick.ts); checked at most once a second.
+    const translatedPickDone = React.useRef(false)
+    const translatedPickCheckedAt = React.useRef(0)
+    const translatedSubtitles = playbackPlan?.translatedSubtitles ?? null
+    const translatedNumber = translatedSubtitles ? TRANSLATED_TRACK_NUMBER : null
     // Bumped when the synced audio or subtitle preferences change during playback.
     const [trackPrefsKey, setTrackPrefsKey] = React.useState(trackPreferenceKey)
 
@@ -225,6 +233,7 @@ export function useMpvPlayer() {
         hasAppliedPrefs.current = false
         subtitleAutoSelect.reset()
         audioAutoSelect.reset()
+        translatedPickDone.current = false
         if (bufferingTimerRef.current !== null) {
             clearTimeout(bufferingTimerRef.current)
             bufferingTimerRef.current = null
@@ -258,6 +267,7 @@ export function useMpvPlayer() {
         // The new URL lists its tracks again with none selected: choose again.
         subtitleAutoSelect.reset()
         audioAutoSelect.reset()
+        translatedPickDone.current = false
         setState(s => ({ ...s, status: "loading", audioTracks: [], subtitleTracks: [], chapters: [] }))
     }, [audioAutoSelect, source, subtitleAutoSelect, videoSource])
 
@@ -444,6 +454,7 @@ export function useMpvPlayer() {
                 language: t.lang,
                 codec: t.codec,
                 forced: t.forced,
+                streamNumber: t.streamNumber,
                 selected: t.selected,
             }))
             const mappedAudio = audioTracks.map(t => ({
@@ -581,7 +592,9 @@ export function useMpvPlayer() {
         // mpv selects the file's default track by itself; the web player selects none.
         // The preferred full track replaces either (track-matching.ts); with none, the web
         // player shows the first track that isn't forced or signs & songs.
-        const preferredSub = subtitleAutoSelect.decide(state.subtitleTracks, prefs)
+        // The translated Spanish track isn't part of this choice: it may have no line yet where
+        // the episode starts (the switch to it is below).
+        const preferredSub = subtitleAutoSelect.decide(withoutTranslatedTrack(state.subtitleTracks, translatedNumber), prefs)
         if (preferredSub === null) return
 
         const track = state.subtitleTracks.find(t => t.id === preferredSub)
@@ -592,7 +605,41 @@ export function useMpvPlayer() {
             activeSubtitleTrackId: preferredSub,
             subtitleTracks: s.subtitleTracks.map(t => ({ ...t, selected: t.id === preferredSub })),
         }))
-    }, [audioAutoSelect, onNativeTracksReady, playerReady, runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, trackPrefsKey])
+    }, [audioAutoSelect, onNativeTracksReady, playerReady, runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, trackPrefsKey, translatedNumber])
+
+    // Garceslab Anime: switch once to the translated Spanish track when the profile wants it and
+    // it has translated lines near the position; never after the viewer picked a track.
+    React.useEffect(() => {
+        if (!translatedSubtitles || translatedNumber === null || translatedPickDone.current || !playerReady) return
+        const now = Date.now()
+        if (now - translatedPickCheckedAt.current < 1000) return
+        translatedPickCheckedAt.current = now
+        const userChose = subtitleAutoSelect.hasUserChosen()
+        if (userChose || !translatedSubtitles.autoTranslate) {
+            translatedPickDone.current = true
+            return
+        }
+        const pick = translatedTrackToPick({
+            tracks: state.subtitleTracks,
+            translatedNumber,
+            prefs: getPlayerPreferences(),
+            autoTranslate: translatedSubtitles.autoTranslate,
+            userChose,
+            done: translatedPickDone.current,
+            linesNear: translatedSubtitles.hasTranslatedLinesNear(state.currentTime),
+        })
+        if (pick === null) return
+        translatedPickDone.current = true
+        // Kept from here on: the usual choice must not switch back when more tracks appear.
+        subtitleAutoSelect.userChose()
+        log.info("Switching to the translated Spanish subtitles", { trackId: pick, positionSec: Math.round(state.currentTime) })
+        runNativeCommand("setSubtitleTrack", nativeRef => nativeRef.setSubtitleTrack(pick))
+        setState(s => ({
+            ...s,
+            activeSubtitleTrackId: pick,
+            subtitleTracks: s.subtitleTracks.map(t => ({ ...t, selected: t.id === pick })),
+        }))
+    }, [playerReady, runNativeCommand, state.currentTime, state.subtitleTracks, subtitleAutoSelect, translatedNumber, translatedSubtitles])
 
     // The profile's preferences may arrive after the episode started (profile sync):
     // the audio and subtitle choices above run again with them.
@@ -779,6 +826,8 @@ export function useMpvPlayer() {
         // existing interface
         source,
         state,
+        /** Garceslab Anime: the translated Spanish track of this playback (its label for the subtitle list). */
+        translatedSubtitles,
         loadingMessage,
         error,
 

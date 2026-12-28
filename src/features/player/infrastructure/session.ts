@@ -22,6 +22,7 @@ import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
 import { episodeNotFoundFailure, failureEventApplies, recordStartFailure, streamStarts } from "@/features/stream-start"
 import { streamStartStepLabel } from "@/features/stream-start"
+import { parseTranslationStatus } from "@/features/subtitle-translation"
 import { GENERIC_START_ERROR_MESSAGE, serverErrorRetryable, startErrorText } from "@/shared/utils/server-errors"
 import {
     type ActiveStreamSession,
@@ -96,6 +97,8 @@ type ExternalPlayerOpenURLPayload = {
     /** Garceslab Anime server: the release and file a direct debrid stream resolved. */
     torrent?: HibikeTorrent_AnimeTorrent
     fileId?: string
+    /** Garceslab Anime server: the file's automatic Spanish subtitle translation (subtranslate.JobStatus). */
+    subtitleTranslation?: unknown
 }
 
 
@@ -729,6 +732,9 @@ export function usePlayerEventListener() {
                         extra = retry
                             ? { directPlay, linkReceivedAt, directRetryAttempt: retry.attempt, resumePositionSec: retry.resumeAtSec > 0 ? retry.resumeAtSec : undefined }
                             : { directPlay, linkReceivedAt }
+                        // The translated Spanish track, when the server has (or started) a translation of the file.
+                        const subtitleTranslation = parseTranslationStatus(payload.subtitleTranslation)
+                        if (subtitleTranslation) extra.subtitleTranslation = subtitleTranslation
                     }
                     openStreamInPlayer(resolvedUrl, { ...payload, mediaId: payload.mediaId, episodeNumber: payload.episodeNumber }, extra)
                     return

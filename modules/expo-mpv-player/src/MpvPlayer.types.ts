@@ -131,6 +131,11 @@ export type MpvStreamedSubtitleLine = {
     ass?: { layer?: string; name?: string; marginL?: string; marginR?: string; marginV?: string; effect?: string }
     /** An image subtitle (PGS, which the server decodes) instead of text. */
     image?: MpvSubtitleImage
+    /**
+     * Web player: a later line of the same track with the same id replaces this one (Garceslab
+     * Anime: a translated line replaces the dimmed original shown while it was translated).
+     */
+    id?: string
 }
 
 /** A bitmap subtitle placed on the video's own pixel grid (`canvasWidth` × `canvasHeight`). */
@@ -215,6 +220,8 @@ export type SubtitleTrack = {
     codec?: string
     /** Web player: the file flags it forced (mpv doesn't report it). */
     forced?: boolean
+    /** Web player: the number of a streamed track (`MpvStreamedSubtitleTrack.number`). */
+    streamNumber?: number
     selected: boolean
 }
 
