@@ -499,7 +499,8 @@ export function usePlayerEventListener() {
                             // A stream the server converts (#100): its HLS playlist; the id is its playback session.
                             streamKind: isHlsWatch(info) ? "hls" : "http",
                             directStreamPlaybackId: info.id,
-                            serverStreamType: info.streamType,
+                            // A converted stream belongs to the debrid start (its events, the kept stream).
+                            serverStreamType: isHlsWatch(info) ? "debrid" : info.streamType,
                             mkvMetadata: info.mkvMetadata,
                             mimeType: info.mimeType,
                             media: info.media,

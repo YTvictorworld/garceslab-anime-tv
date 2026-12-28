@@ -161,6 +161,13 @@ export class OcrTrackSet {
             .then(value => this.apply(parseOcrTracks(value)))
             .catch((error: unknown) => {
                 this.deps.log?.("Could not list the OCR subtitle tracks", error)
+                // Asked again later rather than only on the next event.
+                if (this.running && this.timer === null) {
+                    this.timer = this.deps.setTimer(() => {
+                        this.timer = null
+                        this.refresh()
+                    }, OCR_REFRESH_MS)
+                }
             })
             .finally(() => {
                 this.fetching = false

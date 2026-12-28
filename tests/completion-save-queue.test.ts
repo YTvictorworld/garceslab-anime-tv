@@ -374,6 +374,24 @@ test("an automatic save is never sent blind: a failed list check is retried", as
     assert.deepEqual(outcomes, [[key, "saved"]])
 })
 
+test("regression: a refused list check (4xx) retries the automatic save instead of dropping it", async () => {
+    let refuse = true
+    const { queue, server, outcomes, clock } = setup({
+        alreadyWatched: async () => {
+            if (refuse) throw Object.assign(new Error("not found"), { error: "not found", status: 404 })
+            return false
+        },
+    })
+    const key = queue.save({ ...episode(5), auto: true })
+    await settle()
+    assert.equal(server.calls.length, 0)
+    assert.equal(queue.isPending(key), true)
+    assert.deepEqual(outcomes, [])
+    refuse = false
+    await clock.advance(COMPLETION_RETRY_DELAYS_MS[0])
+    assert.deepEqual(outcomes, [[key, "saved"]])
+})
+
 test("the user's own mark is sent without the list check, even over a queued automatic save", async () => {
     let checks = 0
     const { queue, server, clock, state } = setup({

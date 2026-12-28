@@ -1141,9 +1141,9 @@ export class WebVideoPlayer {
         if (!streamed) return
         this.addStreamedTracks(streamed.tracks)
         const offLines = streamed.subscribe(lines => this.addStreamedLines(lines))
-        // Garceslab Anime: tracks that appear while playing are listed too.
+        // Garceslab Anime: tracks that appear while playing are listed too (reset() unsubscribes
+        // before another source loads).
         const offTracks = streamed.subscribeTracks?.((tracks) => {
-            if (this.source !== source) return
             if (this.addStreamedTracks(tracks) > 0) this.callbacks.onTracksReady()
         })
         this.unsubscribeStreamedSubtitles = () => {

@@ -30,8 +30,8 @@ is no longer fails first: the server decides how to play it and converts what it
 - Every debrid start sends `clientProfile: {"preset": "lg-webos", "model": "<TV model>"}`. The
   server replaces it with its own LG webOS table, and uses it to rank releases; older servers
   ignore it.
-- Whether the server has the playback decision is asked once per server, from the first direct
-  play of a session: `GET /api/v1/playback/network` answers only on servers with #376.
+- Whether the server has the playback decision is asked once per server, when the app connects
+  (and again at a direct play while unknown): `GET /api/v1/playback/network` answers only on servers with #376.
 - Direct play reads the file's header as before. When it shows one of the reasons above and the
   server has the decision, the session reports a `format` failure; the player starts the same
   release and file again through the server (`direct-play-policy.ts`, once per episode).
@@ -42,7 +42,9 @@ is no longer fails first: the server decides how to play it and converts what it
 - While a converted stream plays, the TV checks in with `GET /api/v1/playback/sessions/<id>` every
   30 s (the server ends a session after 60 s without requests; the TV's HLS player may stop
   fetching while paused). The server ends the session on the player's end event, or 60 s after
-  the TV stops checking in.
+  the TV stops checking in. A converted stream's events go out as a debrid stream's.
+- libass reads the translated track again when a line it already had is replaced (a burst of
+  replacements is one re-read per answer); fine at the translation's pace, to watch on the TV.
 - OCR tracks: `GET /api/v1/playback/ocr?session=<id>&content=1` when the stream starts, when the
   server's `playback-ocr` event says a track changed, and every minute while one is being read. A
   ready track is added once, as a text track (numbered from 80000, apart from the file's tracks);

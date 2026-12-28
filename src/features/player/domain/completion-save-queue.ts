@@ -208,11 +208,24 @@ export function createCompletionSaveQueue(deps: CompletionSaveDeps): CompletionS
         return entries.get(entry.key) !== entry
     }
 
-    async function run(entry: PendingCompletionSave) {
+    /**
+     * The list check; its failure is never the save's own refusal: a 4xx from reading the list
+     * entry retries the save instead of dropping it (only the progress update's answer can).
+     */
+    async function listCheck(check: (save: PendingCompletionSave) => Promise<boolean>, entry: PendingCompletionSave): Promise<boolean> {
+        try {
+            return await check(entry)
+        }
+        catch (error) {
+            throw { message: `could not read the list: ${errorOf(error).message}` }
+        }
+    }
+
+        async function run(entry: PendingCompletionSave) {
         entry.attempts += 1
         persist()
         try {
-            if ((entry.auto || restored.has(entry.key)) && deps.alreadyWatched && await deps.alreadyWatched(entry)) {
+            if ((entry.auto || restored.has(entry.key)) && deps.alreadyWatched && await listCheck(deps.alreadyWatched, entry)) {
                 if (cancelled(entry)) return
                 log("info", `Episode ${entry.episodeNumber} of ${entry.mediaId} is already watched, dropped the queued save`)
                 finish(entry, "already-watched")

@@ -3,6 +3,7 @@ import { DirectPlayPortsContext } from "@/features/direct-play/application/ports
 import { createDirectPlayPorts } from "@/features/direct-play/infrastructure/direct-play-session"
 import { getPlayerPreferences } from "@/features/player/application/player-preferences"
 import { probeServerConversion } from "@/lib/player/server-conversion"
+import { useServerUrl } from "@/atoms/server.atoms"
 import * as React from "react"
 
 /**
@@ -14,5 +15,10 @@ import * as React from "react"
 const DIRECT_PLAY_PORTS: DirectPlayPorts = createDirectPlayPorts({ getPlayerPreferences, serverConvertsForTV: () => probeServerConversion() })
 
 export function DirectPlayProvider({ children }: { children: React.ReactNode }) {
+    // Whether the server converts for the TV (#100) is known before the first episode plays.
+    const serverUrl = useServerUrl()
+    React.useEffect(() => {
+        if (serverUrl) void probeServerConversion(serverUrl)
+    }, [serverUrl])
     return <DirectPlayPortsContext.Provider value={DIRECT_PLAY_PORTS}>{children}</DirectPlayPortsContext.Provider>
 }

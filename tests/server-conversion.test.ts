@@ -194,3 +194,24 @@ test("the server's conversion errors reach the TV's start error as they are (pla
         assert.equal(startErrorText(message, "fallback"), message)
     }
 })
+
+test("regression: a failed OCR list request is asked again a minute later", async () => {
+    let asked = 0
+    const timers: { fn: () => void; ms: number }[] = []
+    const set = new OcrTrackSet({
+        fetchTracks: () => {
+            asked++
+            return asked === 1 ? Promise.reject(new Error("down")) : Promise.resolve([{ id: "ocr-3", track: 3, state: "ready", content: SRT }])
+        },
+        setTimer: (fn, ms) => timers.push({ fn, ms }),
+        clearTimer: () => {},
+    })
+    set.start()
+    await settle()
+    assert.deepEqual(timers.map(t => t.ms), [OCR_REFRESH_MS])
+    timers.shift()!.fn()
+    await settle()
+    assert.equal(asked, 2)
+    assert.equal(set.tracks.length, 1)
+    set.stop()
+})

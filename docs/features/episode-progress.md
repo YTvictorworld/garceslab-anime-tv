@@ -44,8 +44,8 @@ sent as the profile that is watching. It goes through a small persisted queue
 - **A rewatch never moves the progress back.** The automatic save (credits or 85 %) reads the
   anime's list entry before **every** send, retries included, and is dropped when the list
   progress is already at or past the episode (rewatching episode 5 of a list at 9 leaves it at
-  9). If the list can't be read, the automatic save is not sent blind: it waits for its next
-  retry. Your own mark ("Mark as watched and continue") is sent as it is; it also turns an
+  9). If the list can't be read (even when the server refuses that read), the automatic save is not
+  sent blind and not given up: it waits for its next retry. Your own mark ("Mark as watched and continue") is sent as it is; it also turns an
   automatic save of the same episode still in the queue into yours. Offline, the automatic save
   is skipped when the list the episode opened with already has it.
 - **Reconnecting** (the server reachable again) also sends what is queued.
