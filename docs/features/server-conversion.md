@@ -16,6 +16,13 @@ is no longer fails first: the server decides how to play it and converts what it
   - a file without a seek index.
 - The same happens when the TV's player fails to decode a release ("Playing through the server
   instead"): the server's decision replaces the plain relay.
+- **If the TV still can't play what the server sent** (the server's table said the original
+  plays, or its first conversion failed to decode), the same release is asked for once more,
+  converted whatever the table says ("This TV couldn't play the server's stream. The server
+  converts it."; a start with `quality: "auto"` and `originalStalled: true`). Only after that the
+  error shows: "The TV couldn't play this episode (…), even converted by the server. Try again,
+  pick another release, or go back." With an older server the old message stays (the server
+  can't convert streams there).
 - The server's message about a lower quality or a step down shows once when a converted stream
   starts. Its errors (all conversions busy, too hot, conversion off) are shown as the server
   words them; none names the debrid service.

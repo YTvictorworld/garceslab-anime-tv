@@ -225,9 +225,13 @@ export function streamAudioWarning(codecs: StreamCodecs): string | null {
  * in it, what the TV maker's decoders don't take, and what to do. The server
  * (Seanime 3.10) transcodes library files only.
  */
-export function streamFailureMessage(codecs: StreamCodecs): string {
+export function streamFailureMessage(codecs: StreamCodecs, opts: { serverConverts?: boolean } = {}): string {
     const brand = tvBrand()
     const what = [codecs.video, ...codecs.audio].filter(Boolean).join(", ")
+    // A server that converts (#376) already tried: say so, and what can still be done.
+    if (opts.serverConverts) {
+        return `The TV couldn't play this episode${what ? ` (${what})` : ""}, even converted by the server. Try again, pick another release, or go back.`
+    }
     const parts = [`The TV could not play this stream${what ? ` (${what})` : ""}.`]
     if (codecs.videoProblems.length > 0) parts.push(`${brand} TVs don't decode ${codecs.videoProblems.join(" or ")}.`)
     if (hasFlac(codecs.riskyAudio) && brand === "LG") {

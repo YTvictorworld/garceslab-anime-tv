@@ -199,6 +199,9 @@ export type DebridStartVariables = {
     clientProfile?: { preset: string; model?: string }
     /** Garceslab Anime (#100): a "browser" start's audio track (Matroska number; absent: the file's default). */
     audioTrack?: number
+    /** Garceslab Anime (#100): a "browser" start's quality and "the original stalled": with "auto", the server converts. */
+    quality?: string
+    originalStalled?: boolean
 }
 
 /** Stops the debrid stream (DebridCancelStream_Variables). */

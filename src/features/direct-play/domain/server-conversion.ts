@@ -97,6 +97,22 @@ export function statusServerConversion(status: unknown): boolean | null {
     return typeof value === "boolean" ? value : null
 }
 
+/**
+ * What a start through the server asks for when the TV couldn't play what the server sent (the
+ * relayed original, said playable by the server's LG table, or its first conversion): a converted
+ * stream whatever the server's table says. Auto, as if the original had stalled, makes the server
+ * convert the video (#376: `quality`, `originalStalled`).
+ */
+export const FORCED_CONVERSION = { quality: "auto", originalStalled: true } as const
+
+/**
+ * After the TV failed to decode a stream the server sent: ask it to convert (once per episode)
+ * or show the error. Older servers: the error.
+ */
+export function afterServerStreamFailed(opts: { serverConverts: boolean; forcedTried: boolean }): "force-conversion" | "error" {
+    return opts.serverConverts && !opts.forcedTried ? "force-conversion" : "error"
+}
+
 /** A "no" from the server check is believed this long (an older server would answer 404 to every start otherwise). */
 export const PROBE_NO_TTL_MS = 10 * 60_000
 /** A "yes" is checked again after this long (and whenever the server is reachable again). */

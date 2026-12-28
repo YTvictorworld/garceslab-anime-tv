@@ -66,6 +66,8 @@ import { endKeptStream } from "@/lib/player/kept-direct-stream"
 import { nextEpisodeOffer, upNextAiringNote } from "@/lib/player/next-episode-availability"
 import { upNextNoteShown } from "../domain/up-next"
 import { withTranslatedLabel } from "../domain/translated-subtitle-pick"
+import { setForcedConversionHandler } from "@/lib/player/server-conversion"
+import { afterServerStreamFailed } from "@/features/direct-play"
 import { TRANSLATED_TRACK_NUMBER, useTranslatedTrackLabel } from "@/features/subtitle-translation"
 import { usePlayerPreferences } from "../application/player-preferences"
 import { useAppTimeZone } from "@/lib/use-app-time-zone"
@@ -1251,7 +1253,7 @@ function PlayerScreenInner() {
         if (withIntent) {
             setPlaybackIntent(createAnimeEntryPlaybackIntent({
                 // Retries come back as an auto-selected start on the show page.
-                kind: `debridstream-${kind === "retry-relay" || kind === "retry-direct" ? "auto-select" : kind}`, mediaId, episodeNumber,
+                kind: `debridstream-${kind === "auto-select" ? kind : "auto-select"}`, mediaId, episodeNumber,
             }))
         }
         if (canGoBack()) {
@@ -1309,6 +1311,29 @@ function PlayerScreenInner() {
             episodeNumber: failed.episodeNumber,
             nextEpisodeAction: failed.nextEpisodeAction,
         }, `episode ${failed.episodeNumber} via the server`)
+    }, [setPlayerError, startStreamInPlayer])
+
+    // Garceslab Anime (#100): the TV couldn't decode what the server sent (the relayed original,
+    // or its decision's stream): the same release through the server again, converted, once
+    // per episode; after that the plan shows the error.
+    const convertTriedRef = React.useRef(new Set<string>())
+    React.useEffect(() => {
+        setForcedConversionHandler((failed) => {
+            const key = `${failed.mediaId}:${failed.episodeNumber}`
+            if (afterServerStreamFailed({ serverConverts: true, forcedTried: convertTriedRef.current.has(key) }) !== "force-conversion") return false
+            convertTriedRef.current.add(key)
+            setPlayerError(null)
+            toast.info("This TV couldn't play the server's stream. The server converts it.", { visibilityTime: 4000 })
+            startStreamInPlayer({
+                kind: "retry-convert",
+                mode: "debrid",
+                mediaId: failed.mediaId,
+                episodeNumber: failed.episodeNumber,
+                nextEpisodeAction: failed.nextEpisodeAction,
+            }, `episode ${failed.episodeNumber} converted by the server`)
+            return true
+        })
+        return () => setForcedConversionHandler(null)
     }, [setPlayerError, startStreamInPlayer])
 
     relayAfterFailedRetryRef.current = (startsAfter) => {

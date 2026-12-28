@@ -42,6 +42,7 @@ export {
 
 let relayNext: "nativeplayer" | "browser" | null = null
 let relayAudioTrack: number | undefined
+let relayForce = false
 /** The audio track in the profile's language of the episode direct play read last ("mediaId:episode"). */
 let startAudioTrack: { key: string; track: number } | null = null
 
@@ -60,9 +61,17 @@ export function startAudioTrackFor(mediaId: number, episodeNumber: number): numb
  * `serverConverts` (a server with the playback decision, #100), the server's decision, which
  * converts what the TV can't play and may still relay the original.
  */
-export function requestRelayForNextStart(serverConverts = false, audioTrack?: number) {
+export function requestRelayForNextStart(serverConverts = false, audioTrack?: number, forceConversion = false) {
     relayNext = relayPlaybackType(serverConverts)
     relayAudioTrack = serverConverts ? audioTrack : undefined
+    relayForce = serverConverts && forceConversion
+}
+
+/** Whether the start through the server's decision must be converted (consumed with it). */
+export function takeRelayForceConversion(): boolean {
+    const force = relayForce
+    relayForce = false
+    return force
 }
 
 /** The audio track a start through the server's decision asks for (consumed with it). */

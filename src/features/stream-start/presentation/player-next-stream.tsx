@@ -17,8 +17,10 @@ export type NextStreamRequest = {
      * retry-relay: the same debrid start again, through the server.
      * retry-direct: a fresh direct link to the release and file the failed one
      * played (no auto-select), after `delayMs`.
+     * retry-convert: the TV couldn't decode what the server sent; the same
+     * release again through the server, converted (#100).
      */
-    kind: "auto-select" | "retry-relay" | "retry-direct"
+    kind: "auto-select" | "retry-relay" | "retry-direct" | "retry-convert"
     /** Always debrid: the server no longer streams torrents from peers. */
     mode: "debrid"
     mediaId: number
@@ -111,11 +113,12 @@ function Starter({ entry, request, onNeedsEntry, onFailed, cancelRef }: PlayerNe
             if (nextEpisodeAction) setPendingInfo(info => info && { ...info, nextEpisodeAction })
             return
         }
-        if (request.kind === "retry-relay") {
+        if (request.kind === "retry-relay" || request.kind === "retry-convert") {
             const record = lastDebridStartFor(request.mediaId, request.episodeNumber)
             // A server with the playback decision (#100) chooses: relays the original, or converts
-            // what this TV can't play; an older one relays it, as before.
-            requestRelayForNextStart(serverConvertsForTV(), startAudioTrackFor(request.mediaId, request.episodeNumber))
+            // what this TV can't play; an older one relays it, as before. After the TV failed on
+            // what the server sent, the server converts it whatever its table says.
+            requestRelayForNextStart(serverConvertsForTV(), startAudioTrackFor(request.mediaId, request.episodeNumber), request.kind === "retry-convert")
             // The same release the direct link played, when the server named it.
             const resolved = record?.resolved
             if (record?.kind === "manual" && record.manual) torrentStream.startManualStream({ episode: record.episode, ...record.manual }, "debrid")

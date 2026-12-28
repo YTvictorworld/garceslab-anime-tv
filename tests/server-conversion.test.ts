@@ -10,7 +10,9 @@ import {
     withOcrTracks,
 } from "../src/features/direct-play/domain/ocr-tracks.ts"
 import {
+    afterServerStreamFailed,
     conversionAudioTracks,
+    FORCED_CONVERSION,
     conversionNotice,
     isSessionEnded,
     playUrlAfterAudioChange,
@@ -312,4 +314,22 @@ test("the server check: the status's capability first; a no is kept 10 minutes, 
     assert.equal(probeStillValid(false, 11 * 60_000), false)
     assert.equal(probeStillValid(true, 59 * 60_000), true)
     assert.equal(probeStillValid(true, 61 * 60_000), false)
+})
+
+test("the TV failing on the server's stream asks for a converted one once, then the error", () => {
+    assert.equal(afterServerStreamFailed({ serverConverts: true, forcedTried: false }), "force-conversion")
+    assert.equal(afterServerStreamFailed({ serverConverts: true, forcedTried: true }), "error")
+    assert.equal(afterServerStreamFailed({ serverConverts: false, forcedTried: false }), "error")
+    // Auto as if the original stalled: the server converts the video whatever its table says.
+    assert.deepEqual(FORCED_CONVERSION, { quality: "auto", originalStalled: true })
+})
+
+test("regression: with a server that converts, the error never says the server can't transcode streams", async () => {
+    const { streamFailureMessage } = await import("../src/lib/player/direct-stream-format.ts")
+    const codecs = { video: "HEVC", audio: ["AAC 2.0"], riskyAudio: [], videoProblems: [], audioTracks: [] }
+    const converting = streamFailureMessage(codecs, { serverConverts: true })
+    assert.equal(converting, "The TV couldn't play this episode (HEVC, AAC 2.0), even converted by the server. Try again, pick another release, or go back.")
+    assert.doesNotMatch(converting, /can't transcode/)
+    // An older server keeps the old advice.
+    assert.match(streamFailureMessage(codecs), /can't transcode torrent or debrid streams/)
 })

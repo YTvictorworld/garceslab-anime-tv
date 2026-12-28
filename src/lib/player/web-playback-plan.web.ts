@@ -23,7 +23,7 @@ import type { MpvChapter, MpvExternalSubtitle, MpvMediaEvent, MpvSourceAudioTrac
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
 import { type OcrTrackSet, useDirectPlayPorts, withOcrTracks } from "@/features/direct-play"
-import { useConversionSession, useOcrTracks } from "./server-conversion"
+import { requestForcedConversion, serverConvertsForTV, useConversionSession, useOcrTracks } from "./server-conversion"
 import { type TranslatedTrackSlot, useTranslatedTrack, withTranslatedTrack } from "@/features/subtitle-translation"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
@@ -233,7 +233,7 @@ function describeFileCodec(mediaInfo: MediaInfo | undefined) {
 function decodeErrorMessage(source: MobilePlaybackSource, resolved: Resolved | null) {
     const base = "The TV could not decode this video"
     // A torrent or debrid stream: name what LG's decoders don't take and what to do instead.
-    if (source.directStreamPlaybackId) return streamFailureMessage(describeStreamCodecs(source.mkvMetadata))
+    if (source.directStreamPlaybackId) return streamFailureMessage(describeStreamCodecs(source.mkvMetadata), { serverConverts: serverConvertsForTV() })
     if (!resolved?.library) {
         return `${base}. Only files in your library can be transcoded by the server; streams play as they are.`
     }
@@ -423,6 +423,12 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         // A server or network failure, not the format: transcoding wouldn't help.
         if (error.code === NETWORK_ERROR) return error.message
         if (!DECODE_ERRORS.has(error.code ?? 0)) return null
+        // A stream the server sent (relayed or converted) that the TV can't decode: a server that
+        // converts is asked for a converted stream once per episode (#100), before the error.
+        if (source.directStreamPlaybackId && serverConvertsForTV() && requestForcedConversion(source)) {
+            log.info("The TV couldn't decode the server's stream; asking it to convert", { sourceId: source.id })
+            return true
+        }
         if (current && current.library && current.transcodeAvailable
             && current.plan.mediaInfoSummary?.mode !== "transcode" && fallback?.id !== source.id) {
             log.info("Direct play failed to decode; switching to the server's transcode", { sourceId: source.id, position: error.position })

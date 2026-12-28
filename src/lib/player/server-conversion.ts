@@ -11,6 +11,7 @@ import React from "react"
 import { Platform } from "react-native"
 import {
     CONVERSION_KEEPALIVE_MS,
+    FORCED_CONVERSION,
     type ConversionAudioTrack,
     conversionAudioTracks,
     type ConversionSessionAnswer,
@@ -27,7 +28,7 @@ import {
 import { serverErrorText } from "@/shared/utils/server-errors"
 import type { MobilePlaybackSource } from "./types"
 import { currentTVPlatform } from "@/lib/webos/tizen-platform"
-import { takeRelayAudioTrack } from "./direct-play-mode"
+import { takeRelayAudioTrack, takeRelayForceConversion } from "./direct-play-mode"
 import { streamPlaybackType } from "./direct-stream"
 
 /**
@@ -111,10 +112,36 @@ export function debridClientProfile(): TVClientProfile | undefined {
  * How a debrid start plays (consumes a pending "via server"), with the TV's profile and, for
  * the server's decision, the audio track in the profile's language.
  */
-export function debridStartPlayback(): { playbackType: ReturnType<typeof streamPlaybackType>; clientProfile?: TVClientProfile; audioTrack?: number } {
+export function debridStartPlayback(): {
+    playbackType: ReturnType<typeof streamPlaybackType>
+    clientProfile?: TVClientProfile
+    audioTrack?: number
+    quality?: string
+    originalStalled?: boolean
+} {
     const playbackType = streamPlaybackType("debrid")
     const audioTrack = playbackType === "browser" ? takeRelayAudioTrack() : undefined
-    return { playbackType, clientProfile: debridClientProfile(), ...(audioTrack !== undefined ? { audioTrack } : {}) }
+    const force = playbackType === "browser" && takeRelayForceConversion()
+    return {
+        playbackType,
+        clientProfile: debridClientProfile(),
+        ...(audioTrack !== undefined ? { audioTrack } : {}),
+        ...(force ? FORCED_CONVERSION : {}),
+    }
+}
+
+/**
+ * The TV couldn't decode what the server sent: the player asks for a converted stream once per
+ * episode (set by the player screen; returns whether it took it).
+ */
+let forcedConversionHandler: ((source: MobilePlaybackSource) => boolean) | null = null
+
+export function setForcedConversionHandler(handler: ((source: MobilePlaybackSource) => boolean) | null) {
+    forcedConversionHandler = handler
+}
+
+export function requestForcedConversion(source: MobilePlaybackSource): boolean {
+    return forcedConversionHandler?.(source) ?? false
 }
 
 /** A converted stream's playback session: checked in while it plays (or it ends after 60 s without requests). */

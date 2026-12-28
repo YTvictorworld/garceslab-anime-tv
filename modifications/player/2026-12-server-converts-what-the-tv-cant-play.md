@@ -1,7 +1,7 @@
 # Releases the TV can't play are converted by the server
 
 Date: 2026-12
-Files: `src/features/direct-play/infrastructure/direct-play-session.ts`, `src/features/direct-play/application/ports.ts`, `src/features/direct-play/domain/direct-play-policy.ts`, `src/features/player/infrastructure/session.ts`, `src/features/player/presentation/player-screen.tsx`, `src/features/stream-start/presentation/player-next-stream.tsx`, `src/features/stream-start/presentation/hooks/use-torrent-stream-controller.ts`, `src/features/stream-start/infrastructure/stream-start-api.ts`, `src/features/stream-start/domain/stream-types.ts`, `src/lib/player/direct-play-mode.ts`, `src/lib/player/direct-stream.ts`, `src/lib/player/web-playback-plan.web.ts`, `src/composition/providers/direct-play-provider.tsx`, `modules/expo-mpv-player/src/MpvPlayer.types.ts`, `modules/expo-mpv-player/src/web/web-video-player.ts`, `tests/server-conversion.test.ts`, `tests/stream-start-port-types.test.ts`
+Files: `src/features/direct-play/infrastructure/direct-play-session.ts`, `src/features/direct-play/application/ports.ts`, `src/features/direct-play/domain/direct-play-policy.ts`, `src/features/player/infrastructure/session.ts`, `src/features/player/presentation/player-screen.tsx`, `src/features/stream-start/presentation/player-next-stream.tsx`, `src/features/stream-start/presentation/hooks/use-torrent-stream-controller.ts`, `src/features/stream-start/infrastructure/stream-start-api.ts`, `src/features/stream-start/domain/stream-types.ts`, `src/lib/player/direct-play-mode.ts`, `src/lib/player/direct-stream.ts`, `src/lib/player/web-playback-plan.web.ts`, `src/lib/player/direct-stream-format.ts`, `src/composition/providers/direct-play-provider.tsx`, `modules/expo-mpv-player/src/MpvPlayer.types.ts`, `modules/expo-mpv-player/src/web/web-video-player.ts`, `tests/server-conversion.test.ts`, `tests/stream-start-port-types.test.ts`
 
 ## 2026-12 (player: the TV's part of the server's conversion, server #100 PR 3)
 
@@ -22,4 +22,8 @@ Files: `src/features/direct-play/infrastructure/direct-play-session.ts`, `src/fe
   `capabilities.serverConversion` first, keeps a "no" 10 minutes and a "yes" an hour; OCR tracks
   are listed without their text (each ready track read once) and other files' events are left
   alone; the profile is sent from LG webOS only; libass re-reads a track at most every 2 s.
+- **Forced conversion** (`web-playback-plan.web.ts`, `player-screen.tsx`, `player-next-stream.tsx`,
+  `direct-stream-format.ts`): when the TV can't decode what the server sent, the same release is
+  asked for once more, converted (`quality: "auto"`, `originalStalled`), before the error; with a
+  converting server the error no longer says the server can't transcode streams.
 - Tests in `tests/server-conversion.test.ts`; doc in `docs/features/server-conversion.md`.
