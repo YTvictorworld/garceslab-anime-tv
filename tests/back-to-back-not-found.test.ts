@@ -158,8 +158,10 @@ async function backToBack(mode: Mode) {
     card.close() // OK
     const opensBefore = cardOpens
     const second = run(2)
-    // The first episode's failure event arrives again, late, while the second still checks releases.
-    await wait(2)
+    // The first episode's failure event arrives again, late, while the second still checks releases:
+    // once the second press has begun its start (its effect runs after the render; on a loaded
+    // machine that took longer than a fixed 2 ms, and the event then came before the press).
+    while (starts.lastIssued() < 2) await wait(1)
     failureEvent(NOT_FOUND_EVENT)
     lateEventDelivered()
     const secondResult = await second
