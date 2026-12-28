@@ -55,6 +55,7 @@ export {
     type TVClientProfile,
     tvPlaysAudio,
 } from "../domain/server-conversion.ts"
+export { isWebOSSimulator, simulatorClientProfile, simulatorStartPlayback } from "../domain/simulator.ts"
 export { createDirectPlayReaders } from "../domain/direct-play-readers.ts"
 export type { DirectPlaySource } from "../domain/direct-play-source.ts"
 export {

@@ -333,3 +333,30 @@ test("regression: with a server that converts, the error never says the server c
     // An older server keeps the old advice.
     assert.match(streamFailureMessage(codecs), /can't transcode torrent or debrid streams/)
 })
+
+test("the webOS TV Simulator is recognised by its user agent; a real TV never is", async () => {
+    const { isWebOSSimulator } = await import("../src/features/direct-play/domain/simulator.ts")
+    assert.equal(isWebOSSimulator("Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) webos-simulator/1.4.1 Chrome/120.0.0.0 Electron/28.0.0 Safari/537.36"), true)
+    assert.equal(isWebOSSimulator("Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/94.0.4606.128 Safari/537.36 WebAppManager"), false)
+    assert.equal(isWebOSSimulator(undefined), false)
+})
+
+test("in the simulator, with a converting server, debrid streams start through the server's decision", async () => {
+    const { simulatorStartPlayback } = await import("../src/features/direct-play/domain/simulator.ts")
+    assert.equal(simulatorStartPlayback("externalPlayerLink", { simulator: true, serverConverts: true }), "browser")
+    // A real TV keeps direct play; an older server keeps today's behaviour.
+    assert.equal(simulatorStartPlayback("externalPlayerLink", { simulator: false, serverConverts: true }), "externalPlayerLink")
+    assert.equal(simulatorStartPlayback("externalPlayerLink", { simulator: true, serverConverts: false }), "externalPlayerLink")
+    assert.equal(simulatorStartPlayback("nativeplayer", { simulator: true, serverConverts: true }), "nativeplayer")
+})
+
+test("the simulator declares a browser profile without MKV and with hls.js, so the server makes HLS it plays", async () => {
+    const { simulatorClientProfile } = await import("../src/features/direct-play/domain/simulator.ts")
+    const profile = simulatorClientProfile()
+    assert.equal(profile.preset, "browser")
+    assert.deepEqual(profile.containers, ["mp4", "hls-ts"])
+    assert.equal(profile.hls, "mse")
+    assert.deepEqual(profile.video.map(v => v.codec), ["h264"])
+    // No AC-3/E-AC-3/DTS: the server converts those to AAC.
+    assert.deepEqual(profile.audio.map(a => a.codec).sort(), ["aac", "flac", "mp3", "opus"])
+})

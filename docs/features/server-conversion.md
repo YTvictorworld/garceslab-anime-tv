@@ -71,6 +71,27 @@ is no longer fails first: the server decides how to play it and converts what it
   track's text is asked for once (`GET /api/v1/playback/ocr/<id>`), and the track is added once, as a text track (numbered from 80000, apart from the file's tracks);
   the web player lists tracks added while playing (`subscribeTracks`).
 
+## In the webOS TV Simulator
+
+LG's webOS TV Simulator (Electron, Chromium 120; its user agent says `webos-simulator`) can't open
+an MKV in `<video>` and has no native HLS. With a server that converts, the app there:
+
+- never plays the debrid link itself: every debrid start asks for the server's decision
+  (`playbackType: "browser"`);
+- declares a browser profile instead of the TV's preset (`preset: "browser"`: MP4 and HLS, no
+  MKV; H.264 up to High 8-bit; AAC, Opus, FLAC and MP3; HLS through hls.js), so the server
+  repackages or converts the release to HLS (video copied when H.264, HEVC converted; AC-3,
+  E-AC-3, DTS converted to AAC);
+- plays that HLS with hls.js, which the web player already uses whenever the browser has no
+  native HLS (`canPlayType("application/vnd.apple.mpegurl")` empty). A real webOS TV has native
+  HLS, so nothing changes there; hls.js was already part of the app (online streams), so the
+  TV's bundle doesn't grow.
+
+Subtitles (the server's side channel, libass), the translated track, seeking, pausing and the
+audio menu (`PATCH` and reload) work the same as on the TV. To try it: run the simulator against
+a server with #376, open an episode: the log says `playbackType=browser`, and the player plays
+the server's HLS.
+
 ## Code
 
 - `src/features/direct-play/domain/server-conversion.ts` (the profile, which audio the TV plays,

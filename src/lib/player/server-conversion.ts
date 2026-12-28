@@ -12,6 +12,9 @@ import { Platform } from "react-native"
 import {
     CONVERSION_KEEPALIVE_MS,
     FORCED_CONVERSION,
+    isWebOSSimulator,
+    simulatorClientProfile,
+    simulatorStartPlayback,
     type ConversionAudioTrack,
     conversionAudioTracks,
     type ConversionSessionAnswer,
@@ -103,9 +106,18 @@ if (Platform.OS === "web") void getDeviceInfo().then((info) => {
     model = info.model
 })
 
-/** The profile a debrid start sends from the TV: LG webOS only (Samsung Tizen and other platforms send none). */
-export function debridClientProfile(): TVClientProfile | undefined {
-    return Platform.OS === "web" && currentTVPlatform() === "webos" ? tvClientProfile(model) : undefined
+/** Running in LG's webOS TV Simulator on a computer (never on a TV). */
+export function inWebOSSimulator(): boolean {
+    return Platform.OS === "web" && typeof navigator !== "undefined" && isWebOSSimulator(navigator.userAgent)
+}
+
+/**
+ * The profile a debrid start sends: LG webOS's preset from a TV, a declared browser profile from
+ * the simulator (Samsung Tizen and other platforms send none).
+ */
+export function debridClientProfile(): TVClientProfile | ReturnType<typeof simulatorClientProfile> | undefined {
+    if (Platform.OS !== "web" || currentTVPlatform() !== "webos") return undefined
+    return inWebOSSimulator() ? simulatorClientProfile() : tvClientProfile(model)
 }
 
 /**
@@ -114,12 +126,14 @@ export function debridClientProfile(): TVClientProfile | undefined {
  */
 export function debridStartPlayback(): {
     playbackType: ReturnType<typeof streamPlaybackType>
-    clientProfile?: TVClientProfile
+    clientProfile?: TVClientProfile | ReturnType<typeof simulatorClientProfile>
     audioTrack?: number
     quality?: string
     originalStalled?: boolean
 } {
-    const playbackType = streamPlaybackType("debrid")
+    // The simulator can't play the link's MKV: with a converting server it always asks for the
+    // server's decision (which repackages or converts it to HLS).
+    const playbackType = simulatorStartPlayback(streamPlaybackType("debrid"), { simulator: inWebOSSimulator(), serverConverts: serverConvertsForTV() })
     const audioTrack = playbackType === "browser" ? takeRelayAudioTrack() : undefined
     const force = playbackType === "browser" && takeRelayForceConversion()
     return {
