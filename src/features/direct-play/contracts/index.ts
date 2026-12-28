@@ -37,6 +37,7 @@ export {
 } from "../domain/ocr-tracks.ts"
 export {
     afterServerStreamFailed,
+    renditionForTrack,
     convertedStreamRequest,
     FORCED_CONVERSION,
     type ConversionAudioTrack,

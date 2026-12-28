@@ -123,6 +123,19 @@ export function convertedStreamRequest(authHeaders: Record<string, string>): { p
     return { preferMse: true, headers: { ...authHeaders } }
 }
 
+/**
+ * The player's audio rendition (its id: position + 1) for a file track of a converted stream.
+ * The server's master playlist lists every audio track of the file as a rendition, in the file's
+ * order (the session's `audioTracks` order), and marks the file's default track DEFAULT, whatever
+ * track was asked for; so the player must pick the rendition itself. Null when the player
+ * doesn't list the same renditions (then the server is asked again, `PATCH`).
+ */
+export function renditionForTrack(serverTracks: readonly { id: number }[], playerAudioCount: number, track: number): number | null {
+    const index = serverTracks.findIndex(t => t.id === track)
+    if (index < 0 || playerAudioCount !== serverTracks.length || playerAudioCount < 2) return null
+    return index + 1
+}
+
 /** A "no" from the server check is believed this long (an older server would answer 404 to every start otherwise). */
 export const PROBE_NO_TTL_MS = 10 * 60_000
 /** A "yes" is checked again after this long (and whenever the server is reachable again). */

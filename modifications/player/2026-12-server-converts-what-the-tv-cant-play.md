@@ -26,6 +26,9 @@ Files: `src/features/direct-play/infrastructure/direct-play-session.ts`, `src/fe
   `direct-stream-format.ts`): when the TV can't decode what the server sent, the same release is
   asked for once more, converted (`quality: "auto"`, `originalStalled`), before the error; with a
   converting server the error no longer says the server can't transcode streams.
+- **Audio renditions** (`use-mpv-player.ts`): a converted stream's audio menu switches the
+  player's own rendition of the chosen track (the server's playlist marks the file's default
+  DEFAULT), and asks the server again only when the player doesn't list the renditions.
 - **Converted stream requests** (`web-playback-plan.web.ts`): a converted stream plays through
   hls.js with the client identity headers on every playlist and segment request (the session's
   token is bound to the TV's client id, which the TV's own HLS player can't send).

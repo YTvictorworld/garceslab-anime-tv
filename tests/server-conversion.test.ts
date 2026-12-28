@@ -385,3 +385,16 @@ test("regression: a converted stream's playlists and segments go through hls.js 
     assert.deepEqual(request.headers, headers)
     assert.notEqual(request.headers, headers)
 })
+
+test("regression: switching the audio of a converted stream picks the player's rendition of that track", async () => {
+    const { renditionForTrack } = await import("../src/features/direct-play/domain/server-conversion.ts")
+    // A dual-audio release: the master lists both tracks (file order) and marks Japanese DEFAULT,
+    // whatever track was asked for, so the PATCH alone left the player on Japanese.
+    const tracks = [{ id: 2 }, { id: 3 }]
+    assert.equal(renditionForTrack(tracks, 2, 3), 2)
+    assert.equal(renditionForTrack(tracks, 2, 2), 1)
+    // The player doesn't list the same renditions (one rendition, or none yet): ask the server.
+    assert.equal(renditionForTrack(tracks, 1, 3), null)
+    assert.equal(renditionForTrack(tracks, 0, 3), null)
+    assert.equal(renditionForTrack(tracks, 2, 9), null)
+})

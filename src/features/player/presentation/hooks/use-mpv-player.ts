@@ -19,6 +19,7 @@ import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences 
 import { createAudioAutoSelect, createSubtitleAutoSelect } from "../../domain/track-matching"
 import { translatedTrackToPick, withoutTranslatedTrack } from "../../domain/translated-subtitle-pick"
 import { TRANSLATED_TRACK_NUMBER } from "@/features/subtitle-translation"
+import { renditionForTrack } from "@/features/direct-play"
 import { useActivePlaybackSource } from "@/lib/player/session-state"
 import { useWebPlaybackPlan } from "@/lib/player/web-playback-plan"
 
@@ -62,6 +63,12 @@ function getPlayerLogData(source: MobilePlaybackSource | null) {
 }
 
 /** Same length and the same fields in each item: a fresh list from the player that changed nothing. */
+/** The server's audio tracks with the viewer's choice selected (the server's answer may not know it). */
+function withChosenTrack<T extends { id: number; selected: boolean }>(tracks: T[], chosen: number | null): T[] {
+    if (chosen === null || !tracks.some(t => t.id === chosen)) return tracks
+    return tracks.map(t => ({ ...t, selected: t.id === chosen }))
+}
+
 function sameItems<T extends object>(a: readonly T[], b: readonly T[]) {
     if (a.length !== b.length) return false
     for (let i = 0; i < a.length; i++) {
@@ -148,6 +155,10 @@ export function useMpvPlayer() {
     const serverAudio = playbackPlan?.serverAudio ?? null
     const serverAudioRef = React.useRef(serverAudio)
     serverAudioRef.current = serverAudio
+    // The player's own audio renditions of a converted stream (how many, which one plays), and
+    // the file track the viewer (or the start) chose: the player switches renditions itself.
+    const playerAudioRef = React.useRef<{ count: number; selected: number | null }>({ count: 0, selected: null })
+    const chosenServerTrackRef = React.useRef<number | null>(null)
     const translatedNumber = translatedSubtitles ? TRANSLATED_TRACK_NUMBER : null
     // Bumped when the synced audio or subtitle preferences change during playback.
     const [trackPrefsKey, setTrackPrefsKey] = React.useState(trackPreferenceKey)
@@ -238,6 +249,8 @@ export function useMpvPlayer() {
         subtitleAutoSelect.reset()
         audioAutoSelect.reset()
         translatedPickDone.current = false
+        chosenServerTrackRef.current = null
+        playerAudioRef.current = { count: 0, selected: null }
         if (bufferingTimerRef.current !== null) {
             clearTimeout(bufferingTimerRef.current)
             bufferingTimerRef.current = null
@@ -272,6 +285,8 @@ export function useMpvPlayer() {
         subtitleAutoSelect.reset()
         audioAutoSelect.reset()
         translatedPickDone.current = false
+        // A new playlist lists its renditions again (the chosen track is kept and applied to it).
+        playerAudioRef.current = { count: 0, selected: null }
         setState(s => ({ ...s, status: "loading", audioTracks: [], subtitleTracks: [], chapters: [] }))
     }, [audioAutoSelect, source, subtitleAutoSelect, videoSource])
 
@@ -461,7 +476,18 @@ export function useMpvPlayer() {
                 streamNumber: t.streamNumber,
                 selected: t.selected,
             }))
-            const mappedAudio = serverAudioRef.current ? serverAudioRef.current.tracks : audioTracks.map(t => ({
+            playerAudioRef.current = { count: audioTracks.length, selected: audioTracks.find(t => t.selected)?.id ?? null }
+            const server = serverAudioRef.current
+            if (server) {
+                // The renditions start on the file's default track: switch to the chosen one.
+                const chosen = chosenServerTrackRef.current ?? server.tracks.find(t => t.selected)?.id ?? null
+                const rendition = chosen === null ? null : renditionForTrack(server.tracks, audioTracks.length, chosen)
+                if (rendition !== null && rendition !== playerAudioRef.current.selected) {
+                    playerAudioRef.current.selected = rendition
+                    void ref.setAudioTrack(rendition)
+                }
+            }
+            const mappedAudio = server ? withChosenTrack(server.tracks, chosenServerTrackRef.current) : audioTracks.map(t => ({
                 id: t.id,
                 type: "audio" as const,
                 title: t.title,
@@ -615,10 +641,11 @@ export function useMpvPlayer() {
     // Garceslab Anime (#100): the server's answer (another track chosen) updates the audio menu.
     React.useEffect(() => {
         if (!serverAudio) return
-        setState(s => sameItems(s.audioTracks, serverAudio.tracks) ? s : {
+        const tracks = withChosenTrack(serverAudio.tracks, chosenServerTrackRef.current)
+        setState(s => sameItems(s.audioTracks, tracks) ? s : {
             ...s,
-            audioTracks: serverAudio.tracks,
-            activeAudioTrackId: serverAudio.tracks.find(t => t.selected)?.id ?? null,
+            audioTracks: tracks,
+            activeAudioTrackId: tracks.find(t => t.selected)?.id ?? null,
         })
     }, [serverAudio])
 
@@ -709,9 +736,20 @@ export function useMpvPlayer() {
         // The viewer's choice stays for the rest of the episode.
         audioAutoSelect.userChose()
         const server = serverAudioRef.current
-        // A converted stream: the server decides again for that track and the new playlist loads where it was.
-        if (server) server.select(trackId, positionRef.current)
-        else runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(trackId))
+        if (server) {
+            chosenServerTrackRef.current = trackId
+            // A converted stream lists every file track as a rendition: the player switches to it.
+            // When it doesn't list them, the server decides again and the new playlist loads.
+            const rendition = renditionForTrack(server.tracks, playerAudioRef.current.count, trackId)
+            if (rendition !== null) {
+                playerAudioRef.current.selected = rendition
+                runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(rendition))
+            } else {
+                server.select(trackId, positionRef.current)
+            }
+        } else {
+            runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(trackId))
+        }
         setState(s => ({
             ...s,
             activeAudioTrackId: trackId,

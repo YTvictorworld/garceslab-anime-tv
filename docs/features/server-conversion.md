@@ -65,9 +65,12 @@ is no longer fails first: the server decides how to play it and converts what it
   fetching while paused). Leaving the player ends it (`DELETE`), and it isn't kept for
   "Continue". When the server says the session is over (`SESSION_ENDED`), the checks stop and
   the message is shown. A converted stream's events go out as a debrid stream's.
-- **The audio menu of a converted stream** lists the file's tracks from the session; choosing one
-  sends `PATCH /api/v1/playback/sessions/<id> {audioTrack}` and loads the session's new playlist
-  at the same position.
+- **The audio menu of a converted stream** lists the file's tracks from the session. The
+  server's master playlist offers every audio track as a rendition (file order), with the file's
+  default marked DEFAULT whatever track was asked for, so the player switches to the rendition of
+  the chosen track itself (also right after the start, for the track asked for with it). Only
+  when the player doesn't list those renditions it sends `PATCH /api/v1/playback/sessions/<id>
+  {audioTrack}` and loads the session's new playlist at the same position.
 - OCR tracks: `GET /api/v1/playback/ocr` (`?session=<id>` for a converted stream; direct play
   without it), without the text, when the stream starts, when the server's `playback-ocr` event
   says a track of this file changed (other files' events are left alone once this file's key is
