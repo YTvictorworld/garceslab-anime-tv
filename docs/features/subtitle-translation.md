@@ -36,7 +36,7 @@ subtitle track.
   (`external-player-open-url`, field `subtitleTranslation`: the job's state, id, progress and the
   generated track: number 90001, title, `es-419`, codec and ASS header), for direct play. A
   stream played through the server (the relay, or a converted stream) gets the same state in
-  `native-player-subtitle-translation` (server #376: `{mediaId, episodeNumber,
+  `native-player-subtitle-translation` (server ≥ 1.3.0: `{mediaId, episodeNumber,
   subtitleTranslation}`, only to the TV that started it, up to a couple of minutes later),
   matched by anime and episode.
 - **A job that starts later** (a release with only image subtitles, whose text the server reads

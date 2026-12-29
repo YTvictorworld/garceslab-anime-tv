@@ -2,7 +2,7 @@
 <!-- summary: The TV's part of the server's video conversion (server #100, PR 3): it keeps playing the debrid link as it is and hands a release to the server only when this TV can't play it (Hi10p, DTS/TrueHD/FLAC 5.1 audio only, no seek index); the server decides, a converted stream plays as HLS, and text read from image subtitles (OCR) shows as a subtitle track -->
 
 The TV plays a debrid release straight from its link ([direct play](direct-play.md)). With a
-server that has video conversion (server PR #376, issue #100), a release this TV can't play as it
+server that has video conversion (server ≥ 1.3.0, issue #100), a release this TV can't play as it
 is no longer fails first: the server decides how to play it and converts what it must.
 
 ## What you notice
@@ -42,8 +42,8 @@ is no longer fails first: the server decides how to play it and converts what it
   model>"}` (a Samsung Tizen build sends none). The server replaces it with its own LG webOS
   table, and uses it to rank releases; older servers ignore it.
 - Whether the server has the playback decision: the status's `capabilities.serverConversion`
-  (server #376); a status without it falls back to `GET /api/v1/playback/network` (answers only
-  on servers with #376). Asked when the app connects; a "no" is kept 10 minutes, a "yes" an hour,
+  (server ≥ 1.3.0); a status without it falls back to `GET /api/v1/playback/network` (answers
+  only on servers with the conversion). Asked when the app connects; a "no" is kept 10 minutes, a "yes" an hour,
   and both are asked again when the server is reachable again.
 - **Audio in your language:** direct play finds the audio track in the profile's language. A
   start through the server asks for it (`audioTrack`, the Matroska track number). When the TV
@@ -55,22 +55,23 @@ is no longer fails first: the server decides how to play it and converts what it
 - A start through the server asks for `playbackType: "browser"` (the server's decision) instead
   of `nativeplayer` (the relay) when the server has it. The server answers with its usual
   "open-and-await" and "watch" events: the relayed original, or the session's HLS playlist
-  (`/api/v1/playback/hls/<session>/master.m3u8?token=…`). That playlist's token is bound to the
-  TV's client id, which the server reads from the client identity headers; the TV's own HLS player
-  can't send headers (and an app on `file://` has no cookie), so the converted stream plays
-  through hls.js with the headers on every playlist and segment request (as the server's library
-  transcode does).
+  (`/api/v1/playback/hls/<session>/master.m3u8?token=…`). The TV plays it with its own HLS
+  player (lighter on a weak TV): the server accepts the session's token in the URL alone (no
+  header, no cookie; child playlists and segments carry it). Where the browser has no native HLS
+  (the simulator), hls.js plays it with the client identity headers.
 - While a converted stream plays, the TV checks in with `GET /api/v1/playback/sessions/<id>` every
   30 s (the server ends a session after 60 s without requests; the TV's HLS player may stop
   fetching while paused). Leaving the player ends it (`DELETE`), and it isn't kept for
   "Continue". When the server says the session is over (`SESSION_ENDED`), the checks stop and
   the message is shown. A converted stream's events go out as a debrid stream's.
-- **The audio menu of a converted stream** lists the file's tracks from the session. The
-  server's master playlist offers every audio track as a rendition (file order), with the file's
-  default marked DEFAULT whatever track was asked for, so the player switches to the rendition of
-  the chosen track itself (also right after the start, for the track asked for with it). Only
-  when the player doesn't list those renditions it sends `PATCH /api/v1/playback/sessions/<id>
-  {audioTrack}` and loads the session's new playlist at the same position.
+- **The audio menu of a converted stream** lists the file's tracks from the session. The server
+  puts the chosen track first in the master playlist, as its only DEFAULT and AUTOSELECT
+  rendition. On the TV's own HLS player, choosing another track sends `PATCH
+  /api/v1/playback/sessions/<id> {audioTrack}` and loads the session's new playlist at the same
+  position. With hls.js (the simulator), the player switches to the rendition of that track
+  itself.
+- **A start the server stopped** because this TV's own session ended (`debrid-stream-state`
+  `status: "stopped"`) isn't an error: the loading screen goes back without a message.
 - OCR tracks: `GET /api/v1/playback/ocr` (`?session=<id>` for a converted stream; direct play
   without it), without the text, when the stream starts, when the server's `playback-ocr` event
   says a track of this file changed (other files' events are left alone once this file's key is
@@ -91,13 +92,13 @@ model, e.g. `WEBOS26_SIMULATOR`; recent simulators give the app a real TV's user
   MKV; H.264 up to High 8-bit; AAC, Opus, FLAC and MP3; HLS through hls.js), so the server
   repackages or converts the release to HLS (video copied when H.264, HEVC converted; AC-3,
   E-AC-3, DTS converted to AAC);
-- plays that HLS with hls.js, like the TV does for a converted stream (its client identity
-  headers go with every request); hls.js was already part of the app (online streams and the
-  library transcode), so the TV's bundle doesn't grow.
+- plays that HLS with hls.js (its client identity headers go with every request), because the
+  simulator has no native HLS; a TV keeps its own HLS player. hls.js was already part of the app
+  (online streams and the library transcode), so the TV's bundle doesn't grow.
 
 Subtitles (the server's side channel, libass), the translated track, seeking, pausing and the
 audio menu (`PATCH` and reload) work the same as on the TV. To try it: run the simulator against
-a server with #376, open an episode: the log says `playbackType=browser`, and the player plays
+a server ≥ 1.3.0, open an episode: the log says `playbackType=browser`, and the player plays
 the server's HLS.
 
 ## Code
@@ -117,6 +118,6 @@ the server's HLS.
 
 Tests: `tests/server-conversion.test.ts`.
 
-## Not yet (server follow-ups)
+## Server version
 
-- Server PR #376 isn't merged; this is built against its API as it stands.
+All of this needs server ≥ 1.3.0; with an older server the TV behaves as before.

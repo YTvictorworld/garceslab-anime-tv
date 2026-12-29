@@ -172,7 +172,12 @@ export type WebPlaybackPlan = {
      * Garceslab Anime (#100): a converted stream's audio tracks (the file's, by track number);
      * choosing one asks the server to decide again instead of switching in the player.
      */
-    serverAudio?: { tracks: PlayerTrack[]; select: (track: number, positionSec: number) => void }
+    serverAudio?: {
+        tracks: PlayerTrack[]
+        select: (track: number, positionSec: number) => void
+        /** hls.js lists the renditions: switch among them in the player (else ask the server). */
+        inPlayer?: boolean
+    }
     /**
      * Called when the player reports an error. `true`: handled, a new plan
      * is on its way. A string: the message to show instead. `null`: nothing

@@ -232,5 +232,6 @@ test("the app's watcher and controller do what the fixed pattern does", () => {
     assert.match(controller, /episodeNotFoundCard\.forgetStart\(\)\s*\n\s*setStreamStartError\(null\)\s*\n\s*const id = streamStarts\.begin\(\)/)
     assert.equal(controller.match(/streamStarts\.markRequestSent\(startId\)/g)?.length, 2)
     const session = readFileSync(new URL("../src/features/player/infrastructure/session.ts", import.meta.url), "utf8")
-    assert.equal(session.match(/if \(!failureEventApplies\(streamStarts\)\)/g)?.length, 2)
+    // The failure event, the abort, and (server >= 1.3.0) the quiet "stopped" all apply only to the start that asked.
+    assert.equal(session.match(/if \(!failureEventApplies\(streamStarts\)\)/g)?.length, 3)
 })

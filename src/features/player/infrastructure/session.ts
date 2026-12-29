@@ -21,7 +21,7 @@ import { NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parseNativePlayerEve
 import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
 import { episodeNotFoundFailure, failureEventApplies, recordStartFailure, streamStarts } from "@/features/stream-start"
-import { streamStartStepLabel } from "@/features/stream-start"
+import { recordQuietStop, START_STOPPED_STATUS, streamStartStepLabel } from "@/features/stream-start"
 import { parseTranslationStatus } from "@/features/subtitle-translation"
 import { isHlsWatch } from "@/features/direct-play"
 import { GENERIC_START_ERROR_MESSAGE, serverErrorRetryable, startErrorText } from "@/shared/utils/server-errors"
@@ -648,6 +648,17 @@ export function usePlayerEventListener() {
                     setTorrentLoadingTorrentName(null)
                     setTorrentStatus(null)
                     setTorrentIsLoaded(false)
+
+                    // Server ≥ 1.3.0: this device's start was stopped by its own session's end (the
+                    // app's generated types, from Seanime, don't list the status yet). Not an error:
+                    // whoever waits for it goes back, without a message.
+                    if ((payload.status as string) === START_STOPPED_STATUS) {
+                        logStreamState("debrid", payload.status)
+                        if (!failureEventApplies(streamStarts)) return
+                        recordQuietStop(Date.now(), streamStarts.current())
+                        resetTorrentStreamState()
+                        return
+                    }
 
                     switch (payload.status) {
                         case "downloading":

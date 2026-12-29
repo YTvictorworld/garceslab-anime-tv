@@ -375,15 +375,17 @@ test("regression: the simulator is found by its device info even with a real TV'
     assert.equal(isWebOSSimulatorDevice({ userAgent: "Mozilla/5.0 webos-simulator/1.4 Chrome/120" }), true)
 })
 
-test("regression: a converted stream's playlists and segments go through hls.js with the client identity headers", () => {
-    // The server's playback token is bound to this TV's client id, read from these headers; the
-    // TV's own HLS player sends none (and a file:// app has no cookie), so the server refused the
-    // playlist (401, the token taken for its server token).
+test("a converted stream plays with the TV's own HLS player; hls.js with headers only without native HLS", () => {
     const headers = { "X-Seanime-Client-Id": "c1", "X-Seanime-Client-Id-Proof": "p1", "X-Seanime-Client-Platform": "mobile" }
-    const request = convertedStreamRequest(headers)
-    assert.equal(request.preferMse, true)
-    assert.deepEqual(request.headers, headers)
-    assert.notEqual(request.headers, headers)
+    // A TV (native HLS): the session's token in the URL is enough (server >= 1.3.0); the chosen
+    // audio track is the server's DEFAULT rendition, so another one is asked from the server.
+    assert.deepEqual(convertedStreamRequest(headers, true), { audioInPlayer: false })
+    // The simulator (no native HLS): hls.js, the client identity headers, renditions switched in the player.
+    const simulator = convertedStreamRequest(headers, false)
+    assert.equal(simulator.preferMse, true)
+    assert.deepEqual(simulator.headers, headers)
+    assert.notEqual(simulator.headers, headers)
+    assert.equal(simulator.audioInPlayer, true)
 })
 
 test("regression: switching the audio of a converted stream picks the player's rendition of that track", async () => {

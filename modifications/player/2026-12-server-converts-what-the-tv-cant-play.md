@@ -36,4 +36,9 @@ Files: `src/features/direct-play/infrastructure/direct-play-session.ts`, `src/fe
   model, e.g. `WEBOS26_SIMULATOR`) or its user agent; with a
   converting server, debrid starts ask for the server's decision with a declared browser profile
   (no MKV, hls.js), so it plays the server's HLS. Never active on a TV.
+- **Server 1.3.0** (`web-playback-plan.web.ts`, `use-mpv-player.ts`, `session.ts`, `player-screen.tsx`):
+  a converted stream plays with the TV's own HLS player (the session's token alone is accepted),
+  hls.js with headers only without native HLS (the simulator); on native HLS another audio track
+  is asked from the server (`PATCH` and reload). A start the server stopped because the TV's own
+  session ended (`status: "stopped"`) goes back without an error.
 - Tests in `tests/server-conversion.test.ts`; doc in `docs/features/server-conversion.md`.

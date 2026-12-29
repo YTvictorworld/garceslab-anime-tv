@@ -36,7 +36,7 @@ import { floatingSkipButton, phoneSkipShown, skipButtonBottom, skipSegmentKey } 
 import { hiddenControlsKeyAction } from "../domain/hidden-controls-keys"
 import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/features/direct-play"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
-import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, streamStarts, takeStartFailure } from "@/features/stream-start"
+import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, streamStarts, takeQuietStop, takeStartFailure } from "@/features/stream-start"
 import {
     directPlayFailureAction,
     directRetriesSoFar,
@@ -1270,6 +1270,11 @@ function PlayerScreenInner() {
     /** Set below: a direct retry that couldn't even get a link goes through the server. */
     const relayAfterFailedRetryRef = React.useRef<((startsAfter: number) => boolean) | null>(null)
     const nextStreamFailed = React.useCallback(() => {
+        // The server stopped this start quietly (its own session ended): back, without a message.
+        if (nextStream && takeQuietStop(START_FAILURE_RECENT_MS, Date.now(), nextStream.startsAfter)) {
+            leaveNextStreamToEntry(false)
+            return
+        }
         if (nextStream?.kind === "retry-direct") {
             clearDirectRetry()
             if (relayAfterFailedRetryRef.current?.(nextStream.startsAfter)) return

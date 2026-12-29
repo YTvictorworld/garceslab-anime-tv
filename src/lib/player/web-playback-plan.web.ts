@@ -333,6 +333,16 @@ function withTranslation<P extends Pick<WebPlaybackPlan, "streamedSubtitles" | "
     }
 }
 
+/** The browser plays HLS itself (every webOS TV; not the simulator's Chromium). */
+function hasNativeHls(): boolean {
+    if (typeof document === "undefined") return false
+    try {
+        return document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== ""
+    } catch {
+        return false
+    }
+}
+
 /** A plan with the OCR tracks after its streamed tracks (#100), added as the server reads them. */
 function withOcr<P extends Pick<WebPlaybackPlan, "streamedSubtitles">>(plan: P, ocrTracks: OcrTrackSet | null): P {
     return ocrTracks ? { ...plan, streamedSubtitles: withOcrTracks(plan.streamedSubtitles, ocrTracks) } : plan
@@ -449,6 +459,8 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
             // Wait for the session, or the server would never hear the player loaded.
             if (directStream?.id !== source.id) return undefined
             const codecs = describeStreamCodecs(source.mkvMetadata)
+            // A converted stream: native HLS where the browser has it (a TV), hls.js otherwise.
+            const conversionRequest = streamIsHls ? convertedStreamRequest(getServerAuthHeaders(), hasNativeHls()) : null
             return {
                 externalSubtitles: NO_SUBTITLES,
                 mediaInfoSummary: {
@@ -465,9 +477,9 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
                 // TV's client id, sent as headers: through hls.js (convertedStreamRequest). Another
                 // audio track asks the server again and loads its new playlist where it was.
                 isHls: streamIsHls,
-                ...(streamIsHls ? convertedStreamRequest(getServerAuthHeaders()) : {}),
+                ...(conversionRequest ? { preferMse: conversionRequest.preferMse, headers: conversionRequest.headers } : {}),
                 ...(conversion?.url ? { url: conversion.url, startPosition: conversion.startPosition } : {}),
-                serverAudio: conversion?.serverAudio,
+                serverAudio: conversion?.serverAudio ? { ...conversion.serverAudio, inPlayer: conversionRequest?.audioInPlayer ?? false } : undefined,
                 // The server's translation (announced for this stream) and OCR tracks after the file's own.
                 ...withOcr(withTranslation({
                     streamedSubtitles: directStream.session.streamedSubtitles,

@@ -478,8 +478,8 @@ export function useMpvPlayer() {
             }))
             playerAudioRef.current = { count: audioTracks.length, selected: audioTracks.find(t => t.selected)?.id ?? null }
             const server = serverAudioRef.current
-            if (server) {
-                // The renditions start on the file's default track: switch to the chosen one.
+            if (server?.inPlayer) {
+                // hls.js may start on another rendition than the chosen track: switch to it.
                 const chosen = chosenServerTrackRef.current ?? server.tracks.find(t => t.selected)?.id ?? null
                 const rendition = chosen === null ? null : renditionForTrack(server.tracks, audioTracks.length, chosen)
                 if (rendition !== null && rendition !== playerAudioRef.current.selected) {
@@ -738,9 +738,9 @@ export function useMpvPlayer() {
         const server = serverAudioRef.current
         if (server) {
             chosenServerTrackRef.current = trackId
-            // A converted stream lists every file track as a rendition: the player switches to it.
-            // When it doesn't list them, the server decides again and the new playlist loads.
-            const rendition = renditionForTrack(server.tracks, playerAudioRef.current.count, trackId)
+            // hls.js lists every file track as a rendition: the player switches to it. The TV's
+            // own HLS player: the server decides again and the new playlist loads where it was.
+            const rendition = server.inPlayer ? renditionForTrack(server.tracks, playerAudioRef.current.count, trackId) : null
             if (rendition !== null) {
                 playerAudioRef.current.selected = rendition
                 runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(rendition))

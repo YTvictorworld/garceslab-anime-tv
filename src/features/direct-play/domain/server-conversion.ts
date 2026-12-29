@@ -114,13 +114,22 @@ export function afterServerStreamFailed(opts: { serverConverts: boolean; forcedT
 }
 
 /**
- * How a converted stream's HLS is requested. The server's playback token in the playlist's URL is
- * bound to this TV's client id, which the server reads from the client identity headers; the
- * TV's own HLS player can't send headers (and an app on file:// has no cookie), so the playlists
- * and segments go through hls.js with the headers (the same as the server's library transcode).
+ * How a converted stream's HLS is requested, and how its audio track is switched.
+ * - A TV with native HLS (every webOS TV): the TV's own player, lighter on a weak TV. The server
+ *   (≥ 1.3.0) accepts the session's token in the URL alone (no header, no cookie; child playlists
+ *   and segments carry it), and puts the chosen audio track first and DEFAULT, so another track is
+ *   asked from the server (`PATCH`) and its playlist loaded again.
+ * - Without native HLS (the simulator): hls.js with the client identity headers, and the audio
+ *   track switched among hls.js's renditions in the player.
  */
-export function convertedStreamRequest(authHeaders: Record<string, string>): { preferMse: true; headers: Record<string, string> } {
-    return { preferMse: true, headers: { ...authHeaders } }
+export function convertedStreamRequest(authHeaders: Record<string, string>, nativeHls: boolean): {
+    preferMse?: true
+    headers?: Record<string, string>
+    /** Audio is switched among the player's renditions (hls.js), not by asking the server. */
+    audioInPlayer: boolean
+} {
+    if (nativeHls) return { audioInPlayer: false }
+    return { preferMse: true, headers: { ...authHeaders }, audioInPlayer: true }
 }
 
 /**
