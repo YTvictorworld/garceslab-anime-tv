@@ -400,3 +400,36 @@ test("regression: switching the audio of a converted stream picks the player's r
     assert.equal(renditionForTrack(tracks, 0, 3), null)
     assert.equal(renditionForTrack(tracks, 2, 9), null)
 })
+
+test("regression: a converted stream's renditions are never matched to the file's tracks (no switch away from a converted FLAC 5.1)", async () => {
+    const { fileAudioTracksFor } = await import("../src/features/direct-play/domain/server-conversion.ts")
+    const fileTracks = [{ codec: "FLAC 5.1", support: "broken" }, { codec: "AAC 2.0", support: "plays" }]
+    assert.equal(fileAudioTracksFor(true, fileTracks), undefined)
+    assert.equal(fileAudioTracksFor(false, fileTracks), fileTracks)
+})
+
+test("a converted stream the TV's own HLS player fails on tries hls.js first, then the forced conversion, then the error", async () => {
+    const { afterConvertedStreamFailed } = await import("../src/features/direct-play/domain/server-conversion.ts")
+    assert.equal(afterConvertedStreamFailed({ hls: true, nativeHls: true, serverConverts: true, forcedTried: false }), "hls.js")
+    assert.equal(afterConvertedStreamFailed({ hls: true, nativeHls: false, serverConverts: true, forcedTried: false }), "force-conversion")
+    assert.equal(afterConvertedStreamFailed({ hls: true, nativeHls: false, serverConverts: true, forcedTried: true }), "error")
+    // A relayed original: straight to the forced conversion.
+    assert.equal(afterConvertedStreamFailed({ hls: false, nativeHls: false, serverConverts: true, forcedTried: false }), "force-conversion")
+})
+
+test("regression: an OCR track that was ready but empty is read again once the server read it again", async () => {
+    const h = ocrHarness([
+        [{ id: "ocr-4", track: 4, state: "ready" }],
+        [{ id: "ocr-4", track: 4, state: "working" }],
+        [{ id: "ocr-4", track: 4, state: "ready" }],
+    ], { texts: {} })
+    h.set.start()
+    await settle()
+    assert.deepEqual(h.textsAsked, ["ocr-4"])
+    h.set.onEvent()
+    await settle()
+    h.set.onEvent()
+    await settle()
+    assert.deepEqual(h.textsAsked, ["ocr-4", "ocr-4"])
+    h.set.stop()
+})

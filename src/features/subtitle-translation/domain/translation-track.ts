@@ -75,6 +75,11 @@ export type TranslationChunk = { jobId: string; seq: number }
 export const TRANSLATION_ANNOUNCEMENT_EVENT = "native-player-subtitle-translation"
 export type TranslationAnnouncement = { mediaId: number; episodeNumber: number; subtitleTranslation?: unknown }
 
+/** An announcement kept from earlier counts only when it came after the last stream start went out. */
+export function announcementIsFresh(receivedAt: number, lastStartSentAt: number): boolean {
+    return receivedAt >= lastStartSentAt
+}
+
 /** An announcement for this episode's playback, read; anything else: null. */
 export function announcementFor(payload: unknown, mediaId: number, episodeNumber: number): TranslationStatus | null {
     if (typeof payload !== "object" || payload === null) return null

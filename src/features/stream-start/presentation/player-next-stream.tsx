@@ -145,10 +145,13 @@ function Starter({ entry, request, onNeedsEntry, onFailed, cancelRef }: PlayerNe
             if (!startIsSilent(lastProgressAt.current, Date.now())) return
             clearInterval(timer)
             log.warning("The stream start heard nothing from the server for too long", { mediaId: request.mediaId, episodeNumber: request.episodeNumber })
+            // Stop it on the server too (it may still be running there), and forget it here.
+            cancelRef.current?.()
+            setPendingInfo(null)
             onFailed()
         }, 5_000)
         return () => clearInterval(timer)
-    }, [onFailed, request.episodeNumber, request.mediaId, started])
+    }, [cancelRef, onFailed, request.episodeNumber, request.mediaId, setPendingInfo, started])
 
     // A start that asks for the picker needs the show page, where the picker lives.
     React.useEffect(() => {

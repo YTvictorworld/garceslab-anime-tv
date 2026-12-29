@@ -1,8 +1,9 @@
 import { buildSeaQuery } from "@/api/client/requests"
 import { subscribeWsMessage } from "@/api/components/websocket-hub"
+import { streamStartGate } from "@/shared/utils/start-gate"
 import type { SubtitleTranslationPorts } from "../application/ports.ts"
 import type { TranslationJobRow } from "../domain/translated-track-slot.ts"
-import { TRANSLATION_ANNOUNCEMENT_EVENT, type TranslationLines, type TranslationStatus } from "../domain/translation-track.ts"
+import { announcementIsFresh, TRANSLATION_ANNOUNCEMENT_EVENT, type TranslationLines, type TranslationStatus } from "../domain/translation-track.ts"
 
 const BASE = "/api/v1/subtranslate/jobs"
 /** Short: the session retries on its own. */
@@ -12,10 +13,10 @@ function jobPath(jobId: string, rest = "") {
     return `${BASE}/${encodeURIComponent(jobId)}${rest}`
 }
 
-/** The last announcement of a relayed or converted stream's translation, kept from app start. */
-let lastAnnouncement: unknown = null
+/** The last announcement of a relayed or converted stream's translation, and when it came. */
+let lastAnnouncement: { payload: unknown; receivedAt: number } | null = null
 subscribeWsMessage((message) => {
-    if (message.type === TRANSLATION_ANNOUNCEMENT_EVENT) lastAnnouncement = message.payload
+    if (message.type === TRANSLATION_ANNOUNCEMENT_EVENT) lastAnnouncement = { payload: message.payload, receivedAt: Date.now() }
 })
 
 /**
@@ -56,7 +57,11 @@ export function createSubtitleTranslationApi(serverUrl: string | null | undefine
             muteError: true,
             timeoutMs: TIMEOUT_MS,
         }),
-        lastAnnouncement: () => lastAnnouncement,
+        // Only one that came after the last stream start went out: an earlier one is another
+        // release's (the same episode played again with another release).
+        lastAnnouncement: () => lastAnnouncement && announcementIsFresh(lastAnnouncement.receivedAt, streamStartGate.lastStartSentAt())
+            ? lastAnnouncement.payload
+            : null,
         subscribeEvents: listener => subscribeWsMessage(message => listener(message.type, message.payload)),
     }
 }

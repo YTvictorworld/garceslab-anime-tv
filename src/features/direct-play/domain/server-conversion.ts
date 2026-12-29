@@ -145,6 +145,31 @@ export function renditionForTrack(serverTracks: readonly { id: number }[], playe
     return index + 1
 }
 
+/**
+ * What follows a converted stream (HLS) the TV failed to play: with the TV's own HLS player,
+ * hls.js once (webOS 26 reportedly refuses some native HLS); then the server's forced conversion
+ * once; then the error. A relayed original goes straight to the forced conversion.
+ */
+export function afterConvertedStreamFailed(opts: {
+    hls: boolean
+    /** The stream played with the TV's own HLS player (not hls.js). */
+    nativeHls: boolean
+    serverConverts: boolean
+    forcedTried: boolean
+}): "hls.js" | "force-conversion" | "error" {
+    if (opts.hls && opts.nativeHls) return "hls.js"
+    return afterServerStreamFailed({ serverConverts: opts.serverConverts, forcedTried: opts.forcedTried })
+}
+
+/**
+ * The file's audio tracks (and the "silent track" fallback) only describe a relayed original. A
+ * converted stream's renditions are the server's (AAC and the like): matching them to the file's
+ * tracks would take a converted FLAC 5.1 rendition for a silent one and switch language.
+ */
+export function fileAudioTracksFor<T>(hls: boolean, tracks: T): T | undefined {
+    return hls ? undefined : tracks
+}
+
 /** A "no" from the server check is believed this long (an older server would answer 404 to every start otherwise). */
 export const PROBE_NO_TTL_MS = 10 * 60_000
 /** A "yes" is checked again after this long (and whenever the server is reachable again). */

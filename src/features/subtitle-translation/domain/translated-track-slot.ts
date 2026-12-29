@@ -106,10 +106,26 @@ export class TranslatedTrackSlot {
 
     /** The server's announcement of this playback's translation (a relayed or converted stream). */
     onAnnouncement(payload: unknown) {
-        if (this.disposed || this.current) return
+        if (this.disposed) return
         const status = announcementFor(payload, this.mediaId, this.episode)
-        const session = status ? TranslatedTrackSession.from(status, this.deps) : null
-        if (session) this.adopt(session)
+        // The same job again: nothing new. Another job (the stream was started again): it replaces it.
+        if (!status || (this.current && status.jobId === this.current.jobId)) return
+        const session = TranslatedTrackSession.from(status, this.deps)
+        if (!session) return
+        if (this.current) this.replace()
+        this.adopt(session)
+    }
+
+    /** Drops the current session (another job takes its place). */
+    private replace() {
+        this.offLabel?.()
+        this.offLabel = null
+        for (const [listener, off] of Array.from(this.lineListeners.entries())) {
+            off?.()
+            this.lineListeners.set(listener, null)
+        }
+        this.current?.dispose()
+        this.current = null
     }
 
     onChunk(chunk: TranslationChunk | null | undefined) {

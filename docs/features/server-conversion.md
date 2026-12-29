@@ -58,7 +58,11 @@ is no longer fails first: the server decides how to play it and converts what it
   (`/api/v1/playback/hls/<session>/master.m3u8?token=…`). The TV plays it with its own HLS
   player (lighter on a weak TV): the server accepts the session's token in the URL alone (no
   header, no cookie; child playlists and segments carry it). Where the browser has no native HLS
-  (the simulator), hls.js plays it with the client identity headers.
+  (the simulator), hls.js plays it with the client identity headers. If the TV's own player fails
+  on it (some webOS versions reportedly refuse native HLS), it is played once more with hls.js
+  before the forced conversion; the log says which player played it. The file's audio tracks
+  (and the "silent FLAC 5.1" fallback) are left out for a converted stream: its renditions are the
+  server's, not the file's.
 - While a converted stream plays, the TV checks in with `GET /api/v1/playback/sessions/<id>` every
   30 s (the server ends a session after 60 s without requests; the TV's HLS player may stop
   fetching while paused). Leaving the player ends it (`DELETE`), and it isn't kept for

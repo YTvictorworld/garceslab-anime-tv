@@ -36,7 +36,9 @@ export {
     withOcrTracks,
 } from "../domain/ocr-tracks.ts"
 export {
+    afterConvertedStreamFailed,
     afterServerStreamFailed,
+    fileAudioTracksFor,
     renditionForTrack,
     convertedStreamRequest,
     FORCED_CONVERSION,

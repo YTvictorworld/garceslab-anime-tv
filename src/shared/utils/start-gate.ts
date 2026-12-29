@@ -18,6 +18,10 @@ export type StartGate = {
     whenClear: () => Promise<void>
     /** Requests still held. */
     pending: () => number
+    /** When the last held request settled (0: never), and when the last start went out (0: never). */
+    lastSettledAt: () => number
+    noteStartSent: (now?: number) => void
+    lastStartSentAt: () => number
 }
 
 export const START_GATE_MAX_WAIT_MS = 5_000
@@ -26,8 +30,12 @@ export function createStartGate(deps: {
     setTimer?: (fn: () => void, ms: number) => unknown
     clearTimer?: (handle: unknown) => void
     maxWaitMs?: number
+    now?: () => number
 } = {}): StartGate {
     const held = new Set<Promise<unknown>>()
+    let settledAt = 0
+    let sentAt = 0
+    const now = deps.now ?? (() => Date.now())
     const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
     const clearTimer = deps.clearTimer ?? (handle => clearTimeout(handle as ReturnType<typeof setTimeout>))
     const maxWaitMs = deps.maxWaitMs ?? START_GATE_MAX_WAIT_MS
@@ -37,6 +45,7 @@ export function createStartGate(deps: {
             held.add(settled)
             void settled.then(() => {
                 held.delete(settled)
+                settledAt = now()
             })
         },
         whenClear() {
@@ -50,11 +59,25 @@ export function createStartGate(deps: {
             })
         },
         pending: () => held.size,
+        lastSettledAt: () => settledAt,
+        noteStartSent: (at = now()) => {
+            sentAt = at
+        },
+        lastStartSentAt: () => sentAt,
     }
 }
 
 /** The app's gate: the player holds the viewer session it ends, the next debrid start waits for it. */
 export const streamStartGate = createStartGate()
+
+/**
+ * Whether a quiet "stopped" (the server ended a start with this TV's own viewer session) can be
+ * the start in flight's: only when the last ending request settled after that start went out (the
+ * start's wait was cut at its cap). A start sent after every ending request settled can't be it.
+ */
+export function stoppedMayBeCurrentStart(gate: Pick<StartGate, "lastSettledAt" | "lastStartSentAt">): boolean {
+    return gate.lastSettledAt() >= gate.lastStartSentAt()
+}
 
 /** A start that hears nothing from the server for this long is taken as gone (a start the server cancelled). */
 export const START_SILENCE_MS = 90_000

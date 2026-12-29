@@ -79,7 +79,9 @@ same wait covers the next episode, direct retries and the fall back through the 
 
 A start that hears nothing from the server for 90 s (no step, no message) counts as failed in the
 player's loading screen (`player-next-stream.tsx`): a "Couldn't start" message and back to the
-anime page, instead of a spinner that never ends. Tests: `tests/start-gate.test.ts`.
+anime page, instead of a spinner that never ends; the start is stopped on the server too. A quiet
+`stopped` from the server counts only when the last ending request settled after the start went
+out (the start's wait was cut at its cap). Tests: `tests/start-gate.test.ts`.
 
 ## The anime page's Torrents tab (in `features/anime-entry`)
 

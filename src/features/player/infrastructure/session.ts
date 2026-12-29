@@ -22,6 +22,7 @@ import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
 import { episodeNotFoundFailure, failureEventApplies, recordStartFailure, streamStarts } from "@/features/stream-start"
 import { recordQuietStop, START_STOPPED_STATUS, streamStartStepLabel } from "@/features/stream-start"
+import { stoppedMayBeCurrentStart, streamStartGate } from "@/shared/utils/start-gate"
 import { parseTranslationStatus } from "@/features/subtitle-translation"
 import { isHlsWatch } from "@/features/direct-play"
 import { GENERIC_START_ERROR_MESSAGE, serverErrorRetryable, startErrorText } from "@/shared/utils/server-errors"
@@ -655,6 +656,8 @@ export function usePlayerEventListener() {
                     if ((payload.status as string) === START_STOPPED_STATUS) {
                         logStreamState("debrid", payload.status)
                         if (!failureEventApplies(streamStarts)) return
+                        // Sent after every ending request settled: the stop is an earlier start's.
+                        if (!stoppedMayBeCurrentStart(streamStartGate)) return
                         recordQuietStop(Date.now(), streamStarts.current())
                         resetTorrentStreamState()
                         return

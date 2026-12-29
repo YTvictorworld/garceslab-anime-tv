@@ -274,8 +274,11 @@ export function useConversionSession(source: MobilePlaybackSource | null): Conve
         timer = setInterval(() => void check(), CONVERSION_KEEPALIVE_MS)
         return () => {
             if (timer !== null) clearInterval(timer)
-            // The player left: the server stops converting now rather than 60 s later.
-            if (!ended) endConversionSession(serverUrl, sessionId)
+            // The player left: the server stops converting now rather than 60 s later. A check still
+            // on its way says nothing after this (a late "ended" isn't news any more).
+            const wasEnded = ended
+            ended = true
+            if (!wasEnded) endConversionSession(serverUrl, sessionId)
         }
     }, [serverUrl, sessionId])
 

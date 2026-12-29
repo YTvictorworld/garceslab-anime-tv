@@ -38,7 +38,8 @@ subtitle track.
   stream played through the server (the relay, or a converted stream) gets the same state in
   `native-player-subtitle-translation` (server ≥ 1.3.0: `{mediaId, episodeNumber,
   subtitleTranslation}`, only to the TV that started it, up to a couple of minutes later),
-  matched by anime and episode.
+  matched by anime and episode. One kept from before the last stream start is another release's
+  and is ignored; a newer one naming another job replaces the track's job.
 - **A job that starts later** (a release with only image subtitles, whose text the server reads
   by OCR first; or a state that came too late for the link): the server sends the job's
   `subtitle-translation` events to this TV; the TV checks the job is this episode's

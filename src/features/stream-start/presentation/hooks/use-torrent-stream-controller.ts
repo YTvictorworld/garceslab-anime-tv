@@ -618,6 +618,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         void streamStartGate.whenClear().then(() => {
             if (!streamStarts.isCurrent(startId)) return
             streamStarts.markRequestSent(startId)
+            streamStartGate.noteStartSent()
             startDebridStream(
                 {
                     mediaId,
@@ -725,6 +726,7 @@ export function useTorrentStreamController({ entry, mode = "stream" }: UseTorren
         void streamStartGate.whenClear().then(() => {
             if (!streamStarts.isCurrent(startId)) return
             streamStarts.markRequestSent(startId)
+            streamStartGate.noteStartSent()
             startDebridStream(
                 {
                     mediaId,

@@ -102,7 +102,7 @@ export type OcrTrackSetDeps = {
 export class OcrTrackSet {
     private readonly deps: OcrTrackSetDeps
     private readonly added = new Map<number, { track: OcrPlayerTrack; lines: OcrLine[] }>()
-    /** Ready tracks whose text was empty. */
+    /** Ready tracks whose text was empty (until the server reads them again). */
     private readonly empty = new Set<string>()
     private readonly trackListeners = new Set<(tracks: OcrPlayerTrack[]) => void>()
     private readonly lineListeners = new Set<(lines: OcrLine[]) => void>()
@@ -216,6 +216,8 @@ export class OcrTrackSet {
         this.candidate = null
         const fresh: { track: OcrPlayerTrack; lines: OcrLine[] }[] = []
         for (const track of tracks) {
+            // Read again (working, failed): its text is asked for again once it is ready again.
+            if (track.state !== "ready") this.empty.delete(track.id)
             if (track.state !== "ready") continue
             const player = ocrPlayerTrack(track)
             if (this.added.has(player.number) || this.empty.has(track.id)) continue

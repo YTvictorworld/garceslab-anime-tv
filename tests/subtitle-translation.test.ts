@@ -18,6 +18,7 @@ import {
 import { TranslatedTrackSlot } from "../src/features/subtitle-translation/domain/translated-track-slot.ts"
 import {
     announcementFor,
+    announcementIsFresh,
     hasTranslatedLinesNear,
     isPermanentRequestError,
     parseTranslationStatus,
@@ -460,5 +461,23 @@ test("the merge lists a track that appears later through the tracks subscription
     merged.subscribeTracks!(tracks => lists.push(tracks.map(t => t.number)))
     slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status() })
     assert.deepEqual(lists, [[3, TRANSLATED_TRACK_NUMBER]])
+    slot.dispose()
+})
+
+test("regression: an announcement from before the last stream start is another release's and is ignored", () => {
+    assert.equal(announcementIsFresh(5_000, 4_000), true)
+    assert.equal(announcementIsFresh(3_000, 4_000), false)
+})
+
+test("a newer announcement with another job replaces the track's job; the same job again changes nothing", () => {
+    const h = harness()
+    const { deps } = slotDeps(h, [], () => undefined)
+    const slot = new TranslatedTrackSlot(null, { mediaId: 21, episode: 5 }, deps)
+    slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status({ jobId: "aaaaaaaaaaaa" }) })
+    const first = slot.session
+    slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status({ jobId: "aaaaaaaaaaaa" }) })
+    assert.equal(slot.session, first)
+    slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status({ jobId: "bbbbbbbbbbbb" }) })
+    assert.equal(slot.session?.jobId, "bbbbbbbbbbbb")
     slot.dispose()
 })

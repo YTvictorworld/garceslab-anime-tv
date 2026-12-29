@@ -67,3 +67,31 @@ test("a start that hears nothing from the server for 90 s counts as failed", () 
     assert.equal(startIsSilent(0, 89_999), false)
     assert.equal(startIsSilent(0, 90_000), true)
 })
+
+test("regression: a quiet stop is the start in flight's only when the ending request settled after that start went out", async () => {
+    const { stoppedMayBeCurrentStart } = await import("../src/shared/utils/start-gate.ts")
+    let clock = 1_000
+    const gate = createStartGate({ now: () => clock })
+    let answer!: () => void
+    gate.hold(new Promise<void>((resolve) => {
+        answer = resolve
+    }))
+    // The start waited for the ending request, which settled before it went out: an earlier start's stop.
+    clock = 2_000
+    answer()
+    await settle()
+    clock = 2_100
+    gate.noteStartSent()
+    assert.equal(stoppedMayBeCurrentStart(gate), false)
+    // The wait was cut at its cap: the start went out first, the ending request settled later.
+    let late!: () => void
+    gate.hold(new Promise<void>((resolve) => {
+        late = resolve
+    }))
+    clock = 3_000
+    gate.noteStartSent()
+    clock = 4_000
+    late()
+    await settle()
+    assert.equal(stoppedMayBeCurrentStart(gate), true)
+})
