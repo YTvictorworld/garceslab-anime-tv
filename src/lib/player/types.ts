@@ -9,6 +9,7 @@ import type {
     Onlinestream_Subtitle,
     Onlinestream_VideoSource,
 } from "@/api/generated/types"
+import type { TranslatedTrackSlot, TranslationStatus } from "@/features/subtitle-translation"
 import type { ServerLocalIdentity } from "@/lib/offline/server-local-store"
 import type { MpvChapter, MpvExternalSubtitle, MpvFontData, MpvMediaEvent, MpvMediaInfoSummary, MpvSourceAudioTrack, MpvStartHold, MpvStreamedSubtitles } from "@/platform/player"
 
@@ -102,6 +103,12 @@ export type MobilePlaybackSource = {
     directRetryAttempt?: number
     /** Direct play: when the server's link reached the app (epoch ms), for the startup timings. */
     linkReceivedAt?: number
+    /**
+     * Garceslab Anime: the file's automatic Spanish subtitle translation, as the stream link
+     * brought it (the server's `subtitleTranslation`); the player lists its track
+     * (features/subtitle-translation).
+     */
+    subtitleTranslation?: TranslationStatus
     continuityKind: Continuity_Kind
 
     /** Seconds to resume from. Populated from continuity before playback starts. */
@@ -157,6 +164,21 @@ export type WebPlaybackPlan = {
     /** With autoplay, play() waits for this, capped (direct play: the first subtitle lines). */
     startHold?: MpvStartHold
     /**
+     * Garceslab Anime: the translated Spanish track among `streamedSubtitles` (its lines, its
+     * label with the percentage, whether the player may switch to it by itself).
+     */
+    translatedSubtitles?: TranslatedTrackSlot
+    /**
+     * Garceslab Anime (#100): a converted stream's audio tracks (the file's, by track number);
+     * choosing one asks the server to decide again instead of switching in the player.
+     */
+    serverAudio?: {
+        tracks: PlayerTrack[]
+        select: (track: number, positionSec: number) => void
+        /** hls.js lists the renditions: switch among them in the player (else ask the server). */
+        inPlayer?: boolean
+    }
+    /**
      * Called when the player reports an error. `true`: handled, a new plan
      * is on its way. A string: the message to show instead. `null`: nothing
      * to add.
@@ -179,6 +201,8 @@ export type PlayerTrack = {
     codec?: string
     /** Subtitles: flagged forced in the file (web player only). */
     forced?: boolean
+    /** Subtitles, web player: the number of a streamed track (the translated one is 90001). */
+    streamNumber?: number
     selected: boolean
     /** Web player: the TV is known to play no (or partial) sound for this audio track. */
     unplayable?: boolean

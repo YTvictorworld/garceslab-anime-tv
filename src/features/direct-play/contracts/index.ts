@@ -28,6 +28,39 @@ export {
     type StartupMark,
     startupSettled,
 } from "../domain/direct-play-startup.ts"
+export {
+    OCR_EVENT,
+    type OcrEvent,
+    OcrTrackSet,
+    parseSrtLines,
+    withOcrTracks,
+} from "../domain/ocr-tracks.ts"
+export {
+    afterConvertedStreamFailed,
+    nativeHlsFailureWantsHlsJs,
+    afterServerStreamFailed,
+    fileAudioTracksFor,
+    renditionForTrack,
+    convertedStreamRequest,
+    FORCED_CONVERSION,
+    type ConversionAudioTrack,
+    conversionAudioTracks,
+    type ConversionSessionAnswer,
+    isSessionEnded,
+    playUrlAfterAudioChange,
+    probeStillValid,
+    statusServerConversion,
+    CONVERSION_KEEPALIVE_MS,
+    conversionNotice,
+    type DebridStartPlayback,
+    isHlsWatch,
+    relayPlaybackType,
+    serverConversionReasons,
+    tvClientProfile,
+    type TVClientProfile,
+    tvPlaysAudio,
+} from "../domain/server-conversion.ts"
+export { isWebOSSimulator, isWebOSSimulatorDevice, simulatorClientProfile, simulatorStartPlayback } from "../domain/simulator.ts"
 export { createDirectPlayReaders } from "../domain/direct-play-readers.ts"
 export type { DirectPlaySource } from "../domain/direct-play-source.ts"
 export {

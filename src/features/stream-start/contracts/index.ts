@@ -29,7 +29,10 @@ export {
     cancelMayClear,
     createStreamStartRegistry,
     failureEventApplies,
+    recordQuietStop,
     recordStartFailure,
+    START_STOPPED_STATUS,
+    takeQuietStop,
     shouldRetryAfterStartFailure,
     START_FAILURE_RECENT_MS,
     type StartAnswerAction,
@@ -90,3 +93,4 @@ export {
     type TorrentConfirmAction,
     torrentConfirmAction,
 } from "../domain/torrent-stream-picker-utils.ts"
+

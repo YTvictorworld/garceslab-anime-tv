@@ -17,6 +17,9 @@ import { useAtomValue, useSetAtom } from "jotai/react"
 import React from "react"
 import { getPlayerPreferences, setPlayerPreferences, subscribePlayerPreferences } from "../../application/player-preferences"
 import { createAudioAutoSelect, createSubtitleAutoSelect } from "../../domain/track-matching"
+import { translatedTrackToPick, withoutTranslatedTrack } from "../../domain/translated-subtitle-pick"
+import { TRANSLATED_TRACK_NUMBER } from "@/features/subtitle-translation"
+import { renditionForTrack } from "@/features/direct-play"
 import { useActivePlaybackSource } from "@/lib/player/session-state"
 import { useWebPlaybackPlan } from "@/lib/player/web-playback-plan"
 
@@ -60,6 +63,12 @@ function getPlayerLogData(source: MobilePlaybackSource | null) {
 }
 
 /** Same length and the same fields in each item: a fresh list from the player that changed nothing. */
+/** The server's audio tracks with the viewer's choice selected (the server's answer may not know it). */
+function withChosenTrack<T extends { id: number; selected: boolean }>(tracks: T[], chosen: number | null): T[] {
+    if (chosen === null || !tracks.some(t => t.id === chosen)) return tracks
+    return tracks.map(t => ({ ...t, selected: t.id === chosen }))
+}
+
 function sameItems<T extends object>(a: readonly T[], b: readonly T[]) {
     if (a.length !== b.length) return false
     for (let i = 0; i < a.length; i++) {
@@ -137,6 +146,20 @@ export function useMpvPlayer() {
     // Garceslab Anime: the same for the audio track (issue #40): when audio tracks appear or
     // change, when the preferences arrive and once playback is ready.
     const [audioAutoSelect] = React.useState(createAudioAutoSelect)
+    // Garceslab Anime: the switch to the translated Spanish track happens once per playback
+    // (translated-subtitle-pick.ts); checked at most once a second.
+    const translatedPickDone = React.useRef(false)
+    const translatedPickCheckedAt = React.useRef(0)
+    const translatedSubtitles = playbackPlan?.translatedSubtitles ?? null
+    // Garceslab Anime (#100): a converted stream's audio tracks are the server's (the file's tracks).
+    const serverAudio = playbackPlan?.serverAudio ?? null
+    const serverAudioRef = React.useRef(serverAudio)
+    serverAudioRef.current = serverAudio
+    // The player's own audio renditions of a converted stream (how many, which one plays), and
+    // the file track the viewer (or the start) chose: the player switches renditions itself.
+    const playerAudioRef = React.useRef<{ count: number; selected: number | null }>({ count: 0, selected: null })
+    const chosenServerTrackRef = React.useRef<number | null>(null)
+    const translatedNumber = translatedSubtitles ? TRANSLATED_TRACK_NUMBER : null
     // Bumped when the synced audio or subtitle preferences change during playback.
     const [trackPrefsKey, setTrackPrefsKey] = React.useState(trackPreferenceKey)
 
@@ -225,6 +248,9 @@ export function useMpvPlayer() {
         hasAppliedPrefs.current = false
         subtitleAutoSelect.reset()
         audioAutoSelect.reset()
+        translatedPickDone.current = false
+        chosenServerTrackRef.current = null
+        playerAudioRef.current = { count: 0, selected: null }
         if (bufferingTimerRef.current !== null) {
             clearTimeout(bufferingTimerRef.current)
             bufferingTimerRef.current = null
@@ -258,6 +284,9 @@ export function useMpvPlayer() {
         // The new URL lists its tracks again with none selected: choose again.
         subtitleAutoSelect.reset()
         audioAutoSelect.reset()
+        translatedPickDone.current = false
+        // A new playlist lists its renditions again (the chosen track is kept and applied to it).
+        playerAudioRef.current = { count: 0, selected: null }
         setState(s => ({ ...s, status: "loading", audioTracks: [], subtitleTracks: [], chapters: [] }))
     }, [audioAutoSelect, source, subtitleAutoSelect, videoSource])
 
@@ -444,9 +473,21 @@ export function useMpvPlayer() {
                 language: t.lang,
                 codec: t.codec,
                 forced: t.forced,
+                streamNumber: t.streamNumber,
                 selected: t.selected,
             }))
-            const mappedAudio = audioTracks.map(t => ({
+            playerAudioRef.current = { count: audioTracks.length, selected: audioTracks.find(t => t.selected)?.id ?? null }
+            const server = serverAudioRef.current
+            if (server?.inPlayer) {
+                // hls.js may start on another rendition than the chosen track: switch to it.
+                const chosen = chosenServerTrackRef.current ?? server.tracks.find(t => t.selected)?.id ?? null
+                const rendition = chosen === null ? null : renditionForTrack(server.tracks, audioTracks.length, chosen)
+                if (rendition !== null && rendition !== playerAudioRef.current.selected) {
+                    playerAudioRef.current.selected = rendition
+                    void ref.setAudioTrack(rendition)
+                }
+            }
+            const mappedAudio = server ? withChosenTrack(server.tracks, chosenServerTrackRef.current) : audioTracks.map(t => ({
                 id: t.id,
                 type: "audio" as const,
                 title: t.title,
@@ -559,7 +600,8 @@ export function useMpvPlayer() {
         // The preferred language wins over the file's default track; not a track the TV
         // plays no sound for. Decided again as the audio tracks become known (direct play
         // lists the subtitles first), when the preferences arrive and once playback is ready.
-        const preferredAudio = audioAutoSelect.decide(state.audioTracks, prefs, playerReady)
+        // A converted stream started on the profile's language (asked with the start): not again here.
+        const preferredAudio = serverAudioRef.current ? null : audioAutoSelect.decide(state.audioTracks, prefs, playerReady)
         if (preferredAudio !== null) {
             const track = state.audioTracks.find(t => t.id === preferredAudio)
             log.info(`Auto-selecting preferred audio track: ${preferredAudio}`, { language: track?.language, title: track?.title, preference: prefs.preferredAudioLanguages })
@@ -581,7 +623,9 @@ export function useMpvPlayer() {
         // mpv selects the file's default track by itself; the web player selects none.
         // The preferred full track replaces either (track-matching.ts); with none, the web
         // player shows the first track that isn't forced or signs & songs.
-        const preferredSub = subtitleAutoSelect.decide(state.subtitleTracks, prefs)
+        // The translated Spanish track isn't part of this choice: it may have no line yet where
+        // the episode starts (the switch to it is below).
+        const preferredSub = subtitleAutoSelect.decide(withoutTranslatedTrack(state.subtitleTracks, translatedNumber), prefs)
         if (preferredSub === null) return
 
         const track = state.subtitleTracks.find(t => t.id === preferredSub)
@@ -592,7 +636,58 @@ export function useMpvPlayer() {
             activeSubtitleTrackId: preferredSub,
             subtitleTracks: s.subtitleTracks.map(t => ({ ...t, selected: t.id === preferredSub })),
         }))
-    }, [audioAutoSelect, onNativeTracksReady, playerReady, runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, trackPrefsKey])
+    }, [audioAutoSelect, onNativeTracksReady, playerReady, runNativeCommand, state.audioTracks, state.subtitleTracks, subtitleAutoSelect, trackPrefsKey, translatedNumber])
+
+    // Garceslab Anime (#100): the server's answer (another track chosen) updates the audio menu.
+    React.useEffect(() => {
+        if (!serverAudio) return
+        const tracks = withChosenTrack(serverAudio.tracks, chosenServerTrackRef.current)
+        setState(s => sameItems(s.audioTracks, tracks) ? s : {
+            ...s,
+            audioTracks: tracks,
+            activeAudioTrackId: tracks.find(t => t.selected)?.id ?? null,
+        })
+    }, [serverAudio])
+
+    // Garceslab Anime: switch once to the translated Spanish track when the profile wants it and
+    // it has translated lines near the position; never after the viewer picked a track.
+    React.useEffect(() => {
+        if (!translatedSubtitles || translatedNumber === null || translatedPickDone.current || !playerReady) return
+        const now = Date.now()
+        if (now - translatedPickCheckedAt.current < 1000) return
+        translatedPickCheckedAt.current = now
+        const userChose = subtitleAutoSelect.hasUserChosen()
+        if (userChose) {
+            translatedPickDone.current = true
+            return
+        }
+        // The track may be added later (a job the server starts after the stream started).
+        if (!translatedSubtitles.session) return
+        if (!translatedSubtitles.autoTranslate) {
+            translatedPickDone.current = true
+            return
+        }
+        const pick = translatedTrackToPick({
+            tracks: state.subtitleTracks,
+            translatedNumber,
+            prefs: getPlayerPreferences(),
+            autoTranslate: translatedSubtitles.autoTranslate,
+            userChose,
+            done: translatedPickDone.current,
+            linesNear: translatedSubtitles.hasTranslatedLinesNear(state.currentTime),
+        })
+        if (pick === null) return
+        translatedPickDone.current = true
+        // Kept from here on: the usual choice must not switch back when more tracks appear.
+        subtitleAutoSelect.userChose()
+        log.info("Switching to the translated Spanish subtitles", { trackId: pick, positionSec: Math.round(state.currentTime) })
+        runNativeCommand("setSubtitleTrack", nativeRef => nativeRef.setSubtitleTrack(pick))
+        setState(s => ({
+            ...s,
+            activeSubtitleTrackId: pick,
+            subtitleTracks: s.subtitleTracks.map(t => ({ ...t, selected: t.id === pick })),
+        }))
+    }, [playerReady, runNativeCommand, state.currentTime, state.subtitleTracks, subtitleAutoSelect, translatedNumber, translatedSubtitles])
 
     // The profile's preferences may arrive after the episode started (profile sync):
     // the audio and subtitle choices above run again with them.
@@ -640,7 +735,21 @@ export function useMpvPlayer() {
     const setAudioTrack = React.useCallback((trackId: number) => {
         // The viewer's choice stays for the rest of the episode.
         audioAutoSelect.userChose()
-        runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(trackId))
+        const server = serverAudioRef.current
+        if (server) {
+            chosenServerTrackRef.current = trackId
+            // hls.js lists every file track as a rendition: the player switches to it. The TV's
+            // own HLS player: the server decides again and the new playlist loads where it was.
+            const rendition = server.inPlayer ? renditionForTrack(server.tracks, playerAudioRef.current.count, trackId) : null
+            if (rendition !== null) {
+                playerAudioRef.current.selected = rendition
+                runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(rendition))
+            } else {
+                server.select(trackId, positionRef.current)
+            }
+        } else {
+            runNativeCommand("setAudioTrack", ref => ref.setAudioTrack(trackId))
+        }
         setState(s => ({
             ...s,
             activeAudioTrackId: trackId,
@@ -779,6 +888,8 @@ export function useMpvPlayer() {
         // existing interface
         source,
         state,
+        /** Garceslab Anime: the translated Spanish track of this playback (its label for the subtitle list). */
+        translatedSubtitles,
         loadingMessage,
         error,
 

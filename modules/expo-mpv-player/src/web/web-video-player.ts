@@ -14,6 +14,7 @@ import type {
     MpvMediaEvent,
     MpvSourceAudioTrack,
     MpvStreamedSubtitleLine,
+    MpvStreamedSubtitleTrack,
     MpvVideoSource,
     OnPlaybackStateChangePayload,
     OnProgressEventPayload,
@@ -23,6 +24,7 @@ import type {
 import { audioFallbackIndex, audioTrackTitle, type BrowserAudioTrackInfo, matchAudioTracks } from "./audio-tracks"
 import { LibassRenderer, preloadLibass, type AssChunk } from "./libass"
 import { createStartHold, type StartHoldController } from "./start-hold"
+import { dropReplacedLine, type StreamedLineParts as StreamedParts } from "./streamed-lines"
 import { levelsAboveHeight, loadFailure, mediaOptionType, shouldReload, type SourceProbe } from "./media-pipeline"
 import {
     activeCues,
@@ -68,7 +70,7 @@ type SubtitleEntry = {
      * libass drops a packet whose ReadOrder it has seen, and the server
      * doesn't pass the file's on, so ASS packets are numbered here.
      */
-    streamed?: { number: number; topStyles: AssTopStyles; seen: Set<string>; readOrder: number }
+    streamed?: { number: number; topStyles: AssTopStyles; seen: Set<string>; readOrder: number; byId: Map<string, StreamedLineParts> }
 }
 
 type BrowserAudioTrack = { enabled: boolean; label: string; language: string }
@@ -133,9 +135,14 @@ const STATUS_INTERVAL_MS = 5000
 const PROGRESS_INTERVAL_MS = 1000
 
 const ASS_CODECS = new Set(["S_TEXT/ASS", "S_TEXT/SSA"])
+/** The shortest time between two full re-reads of a track by libass (replaced streamed lines). */
+const LIBASS_RELOAD_MS = 2000
 
 /** How often the shown text lines are checked while playing; `timeupdate` only comes about four times a second. */
 const CUE_INTERVAL_MS = 100
+
+/** What a streamed line with an id added, so a later line with that id can replace it. */
+type StreamedLineParts = StreamedParts<SubtitleCue, AssChunk>
 
 /** Whether a source probably carries ASS subtitles, so libass's files are worth reading while it loads. */
 function mayNeedLibass(source: MpvVideoSource) {
@@ -238,6 +245,10 @@ export class WebVideoPlayer {
     /** The entry libass has loaded, and how many of its packets it was given. */
     private libassEntry: SubtitleEntry | null = null
     private libassChunkCount = 0
+    /** Garceslab Anime: the last full re-read of a track (replaced lines), and one that waits. */
+    private libassReloadAt = 0
+    private libassReloadTimer: ReturnType<typeof setTimeout> | null = null
+    private libassHold: SubtitleEntry | null = null
     private libassQueue: Promise<void> = Promise.resolve()
     /**
      * libass is wanted but waits for the first frame: starting its worker and
@@ -886,6 +897,7 @@ export class WebVideoPlayer {
             lang: entry.lang,
             codec: entry.codec,
             forced: entry.forced,
+            streamNumber: entry.streamed?.number,
             selected: index + 1 === this.selectedSubtitle,
         }))
     }
@@ -968,6 +980,29 @@ export class WebVideoPlayer {
         return this.libass !== null && this.libassEntry === entry
     }
 
+    /**
+     * Garceslab Anime: libass keeps every packet it was given, so a replaced line means reading
+     * the whole track again. At most once every LIBASS_RELOAD_MS: a reload asked for sooner waits
+     * (the track's new packets wait with it, so the old and the new line never show together).
+     */
+    private reloadLibassTrack() {
+        const wait = this.libassReloadAt + LIBASS_RELOAD_MS - Date.now()
+        if (wait <= 0) {
+            this.libassReloadAt = Date.now()
+            this.libassEntry = null
+            return
+        }
+        this.libassHold = this.libassEntry
+        if (this.libassReloadTimer !== null) return
+        this.libassReloadTimer = setTimeout(() => {
+            this.libassReloadTimer = null
+            this.libassHold = null
+            this.libassReloadAt = Date.now()
+            this.libassEntry = null
+            this.syncLibass()
+        }, wait)
+    }
+
     /** Gives libass the selected track (and its new packets), or clears it. */
     private syncLibass() {
         const entry = this.subtitles[this.selectedSubtitle - 1]
@@ -996,6 +1031,7 @@ export class WebVideoPlayer {
             this.runLibass(renderer => renderer.setTrack(script))
         }
         const chunks = entry.ass?.chunks
+        if (this.libassHold === entry) return
         if (chunks && chunks.length > this.libassChunkCount) {
             const pending = chunks.slice(this.libassChunkCount)
             this.libassChunkCount = chunks.length
@@ -1063,6 +1099,9 @@ export class WebVideoPlayer {
     }
 
     private destroyLibass() {
+        if (this.libassReloadTimer !== null) clearTimeout(this.libassReloadTimer)
+        this.libassReloadTimer = null
+        this.libassHold = null
         this.unsubscribeFontData?.()
         this.unsubscribeFontData = null
         this.libass?.destroy()
@@ -1133,7 +1172,25 @@ export class WebVideoPlayer {
     private subscribeStreamedSubtitles(source: MpvVideoSource) {
         const streamed = source.streamedSubtitles
         if (!streamed) return
-        for (const track of streamed.tracks) {
+        this.addStreamedTracks(streamed.tracks)
+        const offLines = streamed.subscribe(lines => this.addStreamedLines(lines))
+        // Garceslab Anime: tracks that appear while playing are listed too (reset() unsubscribes
+        // before another source loads).
+        const offTracks = streamed.subscribeTracks?.((tracks) => {
+            if (this.addStreamedTracks(tracks) > 0) this.callbacks.onTracksReady()
+        })
+        this.unsubscribeStreamedSubtitles = () => {
+            offLines()
+            offTracks?.()
+        }
+        if (streamed.tracks.length > 0) this.callbacks.onTracksReady()
+    }
+
+    /** Lists the streamed tracks not listed yet (by number), after the others; returns how many. */
+    private addStreamedTracks(tracks: MpvStreamedSubtitleTrack[]): number {
+        let added = 0
+        for (const track of tracks) {
+            if (this.subtitles.some(entry => entry.streamed?.number === track.number)) continue
             const header = track.header ?? ""
             this.subtitles.push({
                 title: track.title,
@@ -1142,11 +1199,11 @@ export class WebVideoPlayer {
                 forced: track.forced,
                 cues: [],
                 ass: ASS_CODECS.has(track.codec ?? "") ? { header, chunks: [] } : undefined,
-                streamed: { number: track.number, topStyles: parseAssStyles(header), seen: new Set(), readOrder: 0 },
+                streamed: { number: track.number, topStyles: parseAssStyles(header), seen: new Set(), readOrder: 0, byId: new Map() },
             })
+            added++
         }
-        this.unsubscribeStreamedSubtitles = streamed.subscribe(lines => this.addStreamedLines(lines))
-        if (streamed.tracks.length > 0) this.callbacks.onTracksReady()
+        return added
     }
 
     private addStreamedLines(lines: MpvStreamedSubtitleLine[]) {
@@ -1159,14 +1216,31 @@ export class WebVideoPlayer {
             const key = streamedLineKey(line)
             if (streamed.seen.has(key)) continue
             streamed.seen.add(key)
+            // A line with an id replaces the earlier line with that id (Garceslab Anime: a
+            // translation replaces the original shown while it was being translated).
+            const replaced = line.id !== undefined ? streamed.byId.get(line.id) : undefined
+            if (replaced) {
+                streamed.seen.delete(replaced.key)
+                const at = dropReplacedLine(entry.cues, entry.ass?.chunks, replaced)
+                // libass already has it and keeps every event it was given: it reads the whole
+                // track again (syncLibass sets it from the header and every chunk).
+                if (at >= 0 && this.libassEntry === entry && at < this.libassChunkCount) this.reloadLibassTrack()
+            }
 
+            let cue: SubtitleCue | null = null
+            let chunk: AssChunk | null = null
             if (line.image) {
-                insertCue(entry.cues, { start: line.start, end: line.end, text: "", image: line.image })
+                cue = { start: line.start, end: line.end, text: "", image: line.image }
+                insertCue(entry.cues, cue)
             } else {
-                if (entry.ass) entry.ass.chunks.push(assChunk(line, streamed.readOrder++))
-                const cue = assDialogueCue(line.text, line.start, line.end, line.style ?? "", streamed.topStyles)
+                if (entry.ass) {
+                    chunk = assChunk(line, streamed.readOrder++)
+                    entry.ass.chunks.push(chunk)
+                }
+                cue = assDialogueCue(line.text, line.start, line.end, line.style ?? "", streamed.topStyles)
                 if (cue) insertCue(entry.cues, cue)
             }
+            if (line.id !== undefined) streamed.byId.set(line.id, { key, cue, chunk })
             if (index + 1 === this.selectedSubtitle) selectedChanged = true
         }
         if (selectedChanged) {

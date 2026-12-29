@@ -19,10 +19,12 @@ import {
 } from "@/lib/webos/playback-capabilities"
 import { tvBrand } from "@/lib/webos/tizen-platform"
 import { describeTVAudioTrack } from "@/lib/webos/tv-audio"
-import type { MpvChapter, MpvExternalSubtitle, MpvSourceAudioTrack } from "@/platform/player"
+import type { MpvChapter, MpvExternalSubtitle, MpvMediaEvent, MpvSourceAudioTrack } from "@/platform/player"
 import React from "react"
 import { createDirectStreamSession, describeStreamCodecs, type DirectStreamSession, directStreamChapters } from "./direct-stream"
-import { useDirectPlayPorts } from "@/features/direct-play"
+import { afterConvertedStreamFailed, convertedStreamRequest, nativeHlsFailureWantsHlsJs, fileAudioTracksFor, type OcrTrackSet, useDirectPlayPorts, withOcrTracks } from "@/features/direct-play"
+import { requestForcedConversion, serverConvertsForTV, useConversionSession, useOcrTracks } from "./server-conversion"
+import { type TranslatedTrackSlot, useTranslatedTrack, withTranslatedTrack } from "@/features/subtitle-translation"
 import { streamAudioWarning, streamFailureMessage } from "./direct-stream-format"
 import { endKeptStream, keptDirectStreams } from "./kept-direct-stream"
 import { proxiedUrl } from "../../features/player/contracts/index.ts"
@@ -231,7 +233,7 @@ function describeFileCodec(mediaInfo: MediaInfo | undefined) {
 function decodeErrorMessage(source: MobilePlaybackSource, resolved: Resolved | null) {
     const base = "The TV could not decode this video"
     // A torrent or debrid stream: name what LG's decoders don't take and what to do instead.
-    if (source.directStreamPlaybackId) return streamFailureMessage(describeStreamCodecs(source.mkvMetadata))
+    if (source.directStreamPlaybackId) return streamFailureMessage(describeStreamCodecs(source.mkvMetadata), { serverConverts: serverConvertsForTV() })
     if (!resolved?.library) {
         return `${base}. Only files in your library can be transcoded by the server; streams play as they are.`
     }
@@ -303,12 +305,50 @@ function useDirectStreamSession(source: MobilePlaybackSource | null) {
         keptDirectStreams.attach({ playbackId, mediaId: source.mediaId, episodeNumber: source.episodeNumber, source, session })
         setCurrent({ id, session })
         return () => {
-            if (session.ended()) endKeptStream("terminate", playbackId)
+            // A converted stream's session ends when the player leaves (#100): nothing to come back to.
+            if (session.ended() || source.streamKind === "hls") endKeptStream("terminate", playbackId)
             else if (keptDirectStreams.leave(playbackId, session.position())) session.release()
         }
     }, [id])
 
     return current
+}
+
+/**
+ * Garceslab Anime: a direct-play plan with the translated Spanish track after
+ * the file's own streamed tracks; seeks and pauses tell the server where the
+ * player is, so it translates there first.
+ */
+function withTranslation<P extends Pick<WebPlaybackPlan, "streamedSubtitles" | "onMediaEvent">>(plan: P, translated: TranslatedTrackSlot | null): P & Pick<WebPlaybackPlan, "translatedSubtitles"> {
+    if (!translated) return plan
+    const onMediaEvent = plan.onMediaEvent
+    return {
+        ...plan,
+        streamedSubtitles: withTranslatedTrack(plan.streamedSubtitles, translated),
+        translatedSubtitles: translated,
+        onMediaEvent: (event: MpvMediaEvent) => {
+            onMediaEvent?.(event)
+            if (event.type === "seeked" || event.type === "pause" || event.type === "play") translated.onPosition(event.currentTime, event.paused)
+        },
+    }
+}
+
+/** Episodes ("mediaId:episode") whose converted stream the TV's own HLS player failed on: hls.js from then on. */
+const nativeHlsFailedFor = new Set<string>()
+
+/** The browser plays HLS itself (every webOS TV; not the simulator's Chromium). */
+function hasNativeHls(): boolean {
+    if (typeof document === "undefined") return false
+    try {
+        return document.createElement("video").canPlayType("application/vnd.apple.mpegurl") !== ""
+    } catch {
+        return false
+    }
+}
+
+/** A plan with the OCR tracks after its streamed tracks (#100), added as the server reads them. */
+function withOcr<P extends Pick<WebPlaybackPlan, "streamedSubtitles">>(plan: P, ocrTracks: OcrTrackSet | null): P {
+    return ocrTracks ? { ...plan, streamedSubtitles: withOcrTracks(plan.streamedSubtitles, ocrTracks) } : plan
 }
 
 /**
@@ -331,6 +371,19 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         source?.resumePositionSec,
         source?.directPlay ? getWatchHistoryResumePosition(watchHistory, source, WEB_TV_RESUME_RULE, episodePositions) : null,
     ))
+    // Garceslab Anime: the server's Spanish translation of the file, as one more subtitle track.
+    // Direct play gets the job with the link; a relayed or converted stream from the server's announcement.
+    const translated = useTranslatedTrack(
+        source?.directPlay ? source.subtitleTranslation : null,
+        source && (source.directPlay || source.directStreamPlaybackId) ? { key: source.id, mediaId: source.mediaId, episode: source.episodeNumber } : null,
+    )
+    // Garceslab Anime (#100): text the server reads from image subtitles, and a converted stream's session.
+    const ocrTracks = useOcrTracks(source)
+    const conversion = useConversionSession(source)
+    const directPlayPlan = React.useMemo(
+        () => directPlay ? withOcr(withTranslation(directPlay.plan, translated), ocrTracks) : null,
+        [directPlay, ocrTracks, translated],
+    )
     const serverUrl = useServerUrl()
     const library = isLibraryFile(source)
     const streamIsHls = source?.streamKind === "hls"
@@ -378,11 +431,35 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
 
     const current = library ? (resolved?.key === key ? resolved : null) : null
 
+    // A converted stream the TV's own HLS player failed on plays with hls.js instead (once), from
+    // where it failed; the episode's next converted stream (a forced conversion) goes straight there.
+    const [hlsJsFor, setHlsJsFor] = React.useState<{ id: string; position: number } | null>(null)
+    const episodeKey = source ? `${source.mediaId}:${source.episodeNumber}` : ""
+    const usesHlsJs = streamIsHls && (!hasNativeHls() || hlsJsFor?.id === source?.id || nativeHlsFailedFor.has(episodeKey))
+    React.useEffect(() => {
+        if (!source?.directStreamPlaybackId || !streamIsHls) return
+        log.info("Converted stream", { player: usesHlsJs ? "hls.js" : "the TV's own HLS player", sourceId: source.id })
+    }, [source?.directStreamPlaybackId, source?.id, streamIsHls, usesHlsJs])
+
     const onPlaybackError = React.useCallback<NonNullable<WebPlaybackPlan["onPlaybackError"]>>((error) => {
         if (!source) return null
+        // A converted stream on the TV's own HLS player: hls.js once, whatever the error (#127).
+        if (source.directStreamPlaybackId && streamIsHls && nativeHlsFailureWantsHlsJs(error.code, error.position)
+            && afterConvertedStreamFailed({ hls: true, nativeHls: !usesHlsJs, serverConverts: true, forcedTried: false }) === "hls.js") {
+            log.warning("The TV's own HLS player failed on the converted stream; trying hls.js", { code: error.code, sourceId: source.id, positionSec: Math.round(error.position) })
+            nativeHlsFailedFor.add(`${source.mediaId}:${source.episodeNumber}`)
+            setHlsJsFor({ id: source.id, position: Math.max(0, error.position) })
+            return true
+        }
         // A server or network failure, not the format: transcoding wouldn't help.
         if (error.code === NETWORK_ERROR) return error.message
         if (!DECODE_ERRORS.has(error.code ?? 0)) return null
+        // A stream the server sent (relayed or converted) that the TV can't decode: a server that
+        // converts is asked for a converted stream once per episode (#100), before the error.
+        if (source.directStreamPlaybackId && serverConvertsForTV() && requestForcedConversion(source)) {
+            log.info("The TV couldn't decode the server's stream; asking it to convert", { sourceId: source.id })
+            return true
+        }
         if (current && current.library && current.transcodeAvailable
             && current.plan.mediaInfoSummary?.mode !== "transcode" && fallback?.id !== source.id) {
             log.info("Direct play failed to decode; switching to the server's transcode", { sourceId: source.id, position: error.position })
@@ -390,19 +467,24 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
             return true
         }
         return decodeErrorMessage(source, current)
-    }, [current, fallback?.id, source])
+    }, [current, fallback?.id, source, streamIsHls, usesHlsJs])
 
     return React.useMemo(() => {
         if (!source) return undefined
         if (source.directPlay) {
             // Direct-play test: wait for the file's header (tracks, Cues), then play the link as it is.
-            if (!directPlay) return undefined
-            return { ...directPlay.plan, onPlaybackError: directPlayPorts.directPlayErrorMessage }
+            if (!directPlayPlan) return undefined
+            return { ...directPlayPlan, onPlaybackError: directPlayPorts.directPlayErrorMessage }
         }
         if (source.directStreamPlaybackId) {
             // Wait for the session, or the server would never hear the player loaded.
             if (directStream?.id !== source.id) return undefined
             const codecs = describeStreamCodecs(source.mkvMetadata)
+            // A converted stream: native HLS where the browser has it (a TV), hls.js otherwise.
+            const conversionRequest = streamIsHls ? convertedStreamRequest(getServerAuthHeaders(), !usesHlsJs) : null
+            // The switch to hls.js loads the same playlist again (a fragment the server never sees).
+            const hlsJsRetry = usesHlsJs && hlsJsFor?.id === source.id ? hlsJsFor : null
+            const hlsJsUrl = hlsJsRetry ? `${(conversion?.url ?? source.url).replace(/#.*$/, "")}#hls.js` : null
             return {
                 externalSubtitles: NO_SUBTITLES,
                 mediaInfoSummary: {
@@ -413,10 +495,22 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
                     resolution: codecs.resolution,
                 },
                 chapters: directStreamChapters(source.mkvMetadata),
-                audioTracks: codecs.audioTracks,
-                onAudioTrackFallback: announceAudioFallback,
-                streamedSubtitles: directStream.session.streamedSubtitles,
-                onMediaEvent: directStream.session.onMediaEvent,
+                // The file's tracks describe a relayed original only, not a converted stream's renditions.
+                audioTracks: fileAudioTracksFor(streamIsHls, codecs.audioTracks),
+                onAudioTrackFallback: fileAudioTracksFor(streamIsHls, announceAudioFallback),
+                // A stream the server converts (#100) is its HLS playlist. Its token is bound to this
+                // TV's client id, sent as headers: through hls.js (convertedStreamRequest). Another
+                // audio track asks the server again and loads its new playlist where it was.
+                isHls: streamIsHls,
+                ...(conversionRequest ? { preferMse: conversionRequest.preferMse, headers: conversionRequest.headers } : {}),
+                ...(conversion?.url ? { url: conversion.url, startPosition: conversion.startPosition } : {}),
+                ...(hlsJsUrl ? { url: hlsJsUrl, startPosition: hlsJsRetry!.position > 0 ? hlsJsRetry!.position : conversion?.startPosition } : {}),
+                serverAudio: conversion?.serverAudio ? { ...conversion.serverAudio, inPlayer: conversionRequest?.audioInPlayer ?? false } : undefined,
+                // The server's translation (announced for this stream) and OCR tracks after the file's own.
+                ...withOcr(withTranslation({
+                    streamedSubtitles: directStream.session.streamedSubtitles,
+                    onMediaEvent: directStream.session.onMediaEvent,
+                }, translated), ocrTracks),
                 subtitleFonts,
                 onPlaybackError,
             }
@@ -447,5 +541,5 @@ export function useWebPlaybackPlan(source: MobilePlaybackSource | null): WebPlay
         }
         if (!current) return undefined
         return { ...current.plan, onPlaybackError }
-    }, [current, directPlay, directPlayPorts, directStream, library, onPlaybackError, serverUrl, source, streamIsHls, subtitleFonts])
+    }, [current, directPlayPlan, directPlayPorts, directStream, library, conversion, hlsJsFor, ocrTracks, onPlaybackError, translated, usesHlsJs, serverUrl, source, streamIsHls, subtitleFonts])
 }

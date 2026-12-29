@@ -131,6 +131,11 @@ export type MpvStreamedSubtitleLine = {
     ass?: { layer?: string; name?: string; marginL?: string; marginR?: string; marginV?: string; effect?: string }
     /** An image subtitle (PGS, which the server decodes) instead of text. */
     image?: MpvSubtitleImage
+    /**
+     * Web player: a later line of the same track with the same id replaces this one (Garceslab
+     * Anime: a translated line replaces the dimmed original shown while it was translated).
+     */
+    id?: string
 }
 
 /** A bitmap subtitle placed on the video's own pixel grid (`canvasWidth` × `canvasHeight`). */
@@ -151,6 +156,12 @@ export type MpvStreamedSubtitles = {
     tracks: MpvStreamedSubtitleTrack[]
     /** Lines seen before subscribing are delivered first. Returns the unsubscribe function. */
     subscribe: (listener: (lines: MpvStreamedSubtitleLine[]) => void) => () => void
+    /**
+     * Web player: tracks that appear while playing (Garceslab Anime: text read from image
+     * subtitles by the server). Called with the whole list each time; tracks whose number the
+     * player doesn't list yet are added. Returns the unsubscribe function.
+     */
+    subscribeTracks?: (listener: (tracks: MpvStreamedSubtitleTrack[]) => void) => () => void
 }
 
 export type MpvMediaEvent = {
@@ -215,6 +226,8 @@ export type SubtitleTrack = {
     codec?: string
     /** Web player: the file flags it forced (mpv doesn't report it). */
     forced?: boolean
+    /** Web player: the number of a streamed track (`MpvStreamedSubtitleTrack.number`). */
+    streamNumber?: number
     selected: boolean
 }
 

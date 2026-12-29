@@ -27,13 +27,15 @@ import { describeStreamCodecs, directStreamChapters } from "@/lib/player/direct-
 import { describeRanges, directPlayDiagnostics, summarizeDiagnostics } from "../domain/direct-play-diagnostics"
 import { createStartupTiming, type FirstSubtitlesTiming, markStartup, type StartupMark, startupLogLine, startupSettled } from "../domain/direct-play-startup"
 import { attachmentsBytes, FIRST_SUBTITLES_CAP_MS, FIRST_WINDOW_SEC, planFirstSubtitles, readFirstSubtitles, windowCues } from "@/lib/player/direct-play-first-subtitles"
-import { DIRECT_PLAY_LOUD } from "@/lib/player/direct-play-mode"
+import { DIRECT_PLAY_LOUD, rememberStartAudioTrack } from "@/lib/player/direct-play-mode"
 import { createDirectPlayReaders } from "../domain/direct-play-readers"
 import { type DirectPlayFailureKind, mediaErrorCause, readFailureCause } from "../domain/direct-play-policy"
 import { isFontAttachment, isTextSubtitle, type MkvIndex, MkvError, readAttachedFiles, readMkvIndex, type RangeReader, toMkvMetadata } from "../domain/mkv/mkv-demux"
 import { createFetchRangeReader, isFatalRangeError, RangeFetchError, type ReaderEvent } from "../domain/mkv/range-reader"
 import { createSubtitleExtractor, type SubtitleExtractor } from "../domain/mkv/subtitle-extractor"
 import type { DirectPlaySource } from "../domain/direct-play-source"
+import { conversionNotice, serverConversionReasons } from "../domain/server-conversion"
+import { mkvAudioCodec } from "@/lib/webos/tv-audio"
 import type { DirectPlayDependencies, DirectPlayPlan, DirectPlayPorts, DirectPlaySession } from "../application/ports"
 
 const log = logger("direct-play")
@@ -371,6 +373,8 @@ async function startSession(source: DirectPlaySource, startSec: number, isCurren
 
     let disposed = false
     const cancelled = () => disposed || !isCurrent()
+    // Whether the server can convert (#100), asked now so a later fall back through the server knows.
+    const serverConverts = deps.serverConvertsForTV()
 
     // The start's timings (issue #53), logged once when it settled.
     directPlayDiagnostics.update({ startup: createStartupTiming(Date.now(), source.linkReceivedAt) })
@@ -527,6 +531,34 @@ async function startSession(source: DirectPlaySource, startSec: number, isCurren
         attachments: index.attachments.length,
         headerMs: directPlayDiagnostics.get().headerMs,
     })
+
+    // Garceslab Anime (#100): a release this TV can't play as it is (Hi10p, only DTS/TrueHD/FLAC 5.1
+    // audio, no seek index) goes to the server's conversion at once instead of failing first, when
+    // the server has it; an older server leaves it as before.
+    const audioTracks = (metadata.audioTracks ?? []).map(track => ({
+        number: track.number,
+        codec: mkvAudioCodec(track.codecID),
+        channels: track.audio?.Channels || undefined,
+        language: track.languageIETF || track.language || undefined,
+        title: track.name || undefined,
+    }))
+    // The track in the profile's language: a start through the server asks for it.
+    const preferredNumber = deps.preferredAudioTrack(audioTracks.map(track => ({ id: track.number, language: track.language, title: track.title })))
+    const preferredAudio = audioTracks.find(track => track.number === preferredNumber) ?? null
+    rememberStartAudioTrack(source.mediaId, source.episodeNumber, preferredAudio?.number ?? null)
+    const conversionReasons = serverConversionReasons({
+        videoProblems: codecs.videoProblems,
+        audio: audioTracks,
+        hasCues: index.hasCues,
+        preferredAudio,
+    })
+    if (conversionReasons.length > 0 && await serverConverts && !cancelled()) {
+        const notice = conversionNotice(conversionReasons)
+        log.info("Direct play: the server converts this release", { reasons: conversionReasons })
+        directPlayDiagnostics.update({ failure: notice, failureKind: "format", failureCause: "unsupported", failurePositionSec: 0 })
+        mark("plan")
+        return { id: source.id, plan, dispose }
+    }
 
     const readable = subtitleTracks.filter(track => isTextSubtitle(track) && !track.unsupportedEncoding)
     lineStore = createLineStore(readable.map(track => ({

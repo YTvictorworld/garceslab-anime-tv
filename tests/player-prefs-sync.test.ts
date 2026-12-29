@@ -3,9 +3,12 @@ import test from "node:test"
 import {
     changedSyncedPlayerPrefs,
     createPlayerPrefsSync,
+    effectiveServerPrefs,
     mergeServerPlayerPrefs,
     pickSyncedPlayerPrefs,
+    serverHasSharedPrefs,
     splitPlayerPrefsPatch,
+    splitSharedPatch,
     SYNCED_PLAYER_PREF_KEYS,
 } from "../src/features/player/domain/player-prefs-sync.ts"
 
@@ -196,4 +199,102 @@ test("the time zone is sent on its own, so an older server that refuses it still
 
 test("a time zone of the wrong type from the server is ignored", () => {
     assert.deepEqual(mergeServerPlayerPrefs({ timeZone: "America/Adak" }, { timeZone: 4 as never }), { timeZone: "America/Adak" })
+})
+
+/** A newer server (#393): GET answers "shared" next to "tv"; writes of the four go there. */
+function sharedDeps(answer: Record<string, unknown>) {
+    let store: Record<string, unknown> = { ...local }
+    const tvSaved: unknown[] = []
+    const sharedSaved: unknown[] = []
+    const timers: Array<() => void> = []
+    return {
+        tvSaved,
+        sharedSaved,
+        timers,
+        store: () => store,
+        edit: (update: Record<string, unknown>) => {
+            store = { ...store, ...update }
+        },
+        deps: {
+            fetchPrefs: async () => answer,
+            savePrefs: async (tv: unknown) => {
+                tvSaved.push(tv)
+            },
+            saveShared: async (shared: unknown) => {
+                sharedSaved.push(shared)
+            },
+            getLocal: () => store,
+            setLocal: (next: Record<string, unknown>) => {
+                store = next
+            },
+            schedule: (fn: () => void) => {
+                timers.push(fn)
+                return () => {}
+            },
+        },
+    }
+}
+
+test("shared preferences: the four come from \"shared\" (set on the web), the rest from \"tv\"", async () => {
+    const f = sharedDeps({
+        shared: { preferredSubtitleLanguages: "es-419,spa", skipFillerEpisodes: true, timeZone: "" },
+        tv: { preferredSubtitleLanguages: "eng", subtitleFontSize: 40, preferredAudioLanguages: "jpn" },
+    })
+    await createPlayerPrefsSync(f.deps).load()
+    assert.equal(f.store().preferredSubtitleLanguages, "es-419,spa")
+    assert.equal(f.store().skipFillerEpisodes, true)
+    assert.equal(f.store().timeZone, "")
+    // Missing from "shared": the TV's copy.
+    assert.equal(f.store().preferredAudioLanguages, "jpn")
+    assert.equal(f.store().subtitleFontSize, 40)
+})
+
+test("shared preferences: a change of the four is saved in \"shared\", the rest in \"tv\"", async () => {
+    const f = sharedDeps({ shared: { skipFillerEpisodes: false }, tv: { subtitleFontSize: 40 } })
+    const sync = createPlayerPrefsSync(f.deps)
+    await sync.load()
+    f.edit({ preferredSubtitleLanguages: "spa", timeZone: "America/Lima", subtitleFontSize: 52 })
+    sync.localChanged()
+    f.timers.shift()!()
+    assert.deepEqual(f.sharedSaved, [{ preferredSubtitleLanguages: "spa", timeZone: "America/Lima" }])
+    assert.deepEqual(f.tvSaved, [{ subtitleFontSize: 52 }])
+})
+
+test("shared preferences: a profile without shared values yet (the server answers \"shared\": {}) sends its first copy of the four to \"shared\"", async () => {
+    const f = sharedDeps({ shared: {} })
+    await createPlayerPrefsSync(f.deps).load()
+    const shared = f.sharedSaved[0] as Record<string, unknown>
+    assert.equal(shared.preferredSubtitleLanguages, "eng")
+    assert.equal(shared.preferredAudioLanguages, "jpn")
+    assert.equal("preferredSubtitleLanguages" in (f.tvSaved[0] as Record<string, unknown>), false)
+})
+
+test("shared preferences: once the profile has a shared value, the four are written to \"shared\"", async () => {
+    const f = sharedDeps({ shared: { preferredSubtitleLanguages: "spa" }, tv: { subtitleFontSize: 40 } })
+    const sync = createPlayerPrefsSync(f.deps)
+    await sync.load()
+    f.edit({ preferredAudioLanguages: "eng" })
+    sync.localChanged()
+    f.timers.shift()!()
+    assert.deepEqual(f.sharedSaved, [{ preferredAudioLanguages: "eng" }])
+    assert.deepEqual(f.tvSaved, [])
+})
+
+test("shared preferences: an older server (no \"shared\") keeps everything in \"tv\", as before", async () => {
+    const f = sharedDeps({ tv: { subtitleFontSize: 40 } })
+    const sync = createPlayerPrefsSync(f.deps)
+    await sync.load()
+    f.edit({ preferredSubtitleLanguages: "spa" })
+    sync.localChanged()
+    f.timers.shift()!()
+    assert.deepEqual(f.sharedSaved, [])
+    assert.deepEqual(f.tvSaved, [{ preferredSubtitleLanguages: "spa" }])
+})
+
+test("shared preferences: helpers", () => {
+    assert.equal(serverHasSharedPrefs({ tv: {} }), false)
+    assert.equal(serverHasSharedPrefs({ shared: null }), true)
+    assert.deepEqual(effectiveServerPrefs({ tv: { timeZone: "UTC" }, shared: { timeZone: 5 as never } }), { timeZone: "UTC" })
+    assert.deepEqual(splitSharedPatch({ speed: 1.5, skipFillerEpisodes: false }), { shared: { skipFillerEpisodes: false }, tv: { speed: 1.5 } })
+    assert.deepEqual(splitSharedPatch({ speed: 1 }), { shared: null, tv: { speed: 1 } })
 })

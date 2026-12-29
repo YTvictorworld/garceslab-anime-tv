@@ -6,7 +6,7 @@ import type { MKVParser_Metadata, NativePlayer_PlaybackInfo } from "@/api/genera
 import { logger } from "@/lib/utils/logger"
 import type { MpvChapter, MpvMediaEvent, MpvStreamedSubtitleLine } from "@/platform/player"
 import { Platform } from "react-native"
-import { takeDirectPlayForDebridStart } from "./direct-play-mode"
+import { takeDebridStartPlayback } from "./direct-play-mode"
 import { eventsOf, newLines, streamedSubtitleTracks, toLines } from "./direct-stream-format"
 import type { DirectStreamSession } from "./direct-stream-session"
 import { probeStreamUrl } from "./kept-direct-stream"
@@ -37,9 +37,10 @@ const VIDEOCORE_EVENT = "videocore"
  * (direct-play-mode.ts); call this once per start, as it consumes a
  * pending "Retry via server".
  */
-export function streamPlaybackType(mode: "torrent" | "debrid" = "torrent"): "nativeplayer" | "externalPlayerLink" {
+export function streamPlaybackType(mode: "torrent" | "debrid" = "torrent"): "nativeplayer" | "externalPlayerLink" | "browser" {
     if (Platform.OS !== "web") return "externalPlayerLink"
-    if (mode === "debrid" && takeDirectPlayForDebridStart()) return "externalPlayerLink"
+    // Garceslab Anime (#100): a debrid start through the server may ask for the server's decision.
+    if (mode === "debrid") return takeDebridStartPlayback()
     return "nativeplayer"
 }
 

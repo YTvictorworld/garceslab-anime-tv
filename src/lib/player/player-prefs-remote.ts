@@ -9,7 +9,7 @@ import {
     setPlayerPreferences,
     subscribePlayerPreferences,
 } from "@/features/player"
-import { createPlayerPrefsSync, type TVPlayerPrefs as PlayerTVPrefs } from "@/features/player"
+import { createPlayerPrefsSync, type ServerPlayerPrefs, type SharedPlayerPrefs, type TVPlayerPrefs as PlayerTVPrefs } from "@/features/player"
 import { getProfileSession, subscribeProfileSession } from "@/lib/profile/profile-session"
 
 // The player's copy of the server's "tv" preferences (domain/player-prefs-sync.ts) has exactly
@@ -42,7 +42,8 @@ export function startProfilePlayerPrefsSync(serverUrl: string | null, profileId:
     // Profile ids are per server.
     const migrationKey = `${serverUrl ?? ""}#${profileId}`
     const sync = createPlayerPrefsSync({
-        fetchPrefs: () => buildSeaQuery<PlayerPrefs>({
+        // A newer server also answers "shared" (#393), which the generated type doesn't have yet.
+        fetchPrefs: () => buildSeaQuery<PlayerPrefs & ServerPlayerPrefs>({
             serverUrl,
             endpoint: ENDPOINTS.GetMyPlayerPrefs.endpoint,
             method: "GET",
@@ -53,6 +54,13 @@ export function startProfilePlayerPrefsSync(serverUrl: string | null, profileId:
             endpoint: ENDPOINTS.PatchMyPlayerPrefs.endpoint,
             method: "PATCH",
             data: { tv },
+            muteError: true,
+        }),
+        saveShared: (shared: SharedPlayerPrefs) => buildSeaQuery<unknown, { shared: SharedPlayerPrefs }>({
+            serverUrl,
+            endpoint: ENDPOINTS.PatchMyPlayerPrefs.endpoint,
+            method: "PATCH",
+            data: { shared },
             muteError: true,
         }),
         getLocal: () => getPlayerPreferences() as unknown as Record<string, unknown>,

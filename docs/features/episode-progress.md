@@ -41,6 +41,15 @@ sent as the profile that is watching. It goes through a small persisted queue
   profile. Before sending a save from an earlier run, the app reads the anime's list entry and
   drops the save if the progress is already at or past that episode (watched since, maybe on
   another device), so it can't move the progress back.
+- **A rewatch never moves the progress back.** The automatic save (credits or 85 %) reads the
+  anime's list entry before **every** send, retries included, and is dropped when the list
+  progress is already at or past the episode (rewatching episode 5 of a list at 9 leaves it at
+  9). If the list can't be read (even when the server refuses that read), the automatic save is not
+  sent blind and not given up: it waits for its next retry. Your own mark ("Mark as watched and continue") is sent as it is; it also turns an
+  automatic save of the same episode still in the queue into yours. Offline, the automatic save
+  is skipped when the list the episode opened with already has it; otherwise it waits in this
+  queue (not the offline mutation queue) and reads the list when the server is back. A save
+  stored by an older version of the app has no automatic/explicit flag and counts as automatic.
 - **Reconnecting** (the server reachable again) also sends what is queued.
 - **One save per episode:** one episode of one profile on one server is one queue entry, and an
   entry has at most one request in flight, so leaving, backgrounding and a timed retry at the
@@ -52,7 +61,8 @@ sent as the profile that is watching. It goes through a small persisted queue
   unchanged, the save goes to the app's offline mutation queue as before.
 
 Tests: `tests/completion-save-queue.test.ts` (fake clock and fake server: backoff, failure then
-success, exit-time and app-start sends, profile scope, offline, no duplicate requests).
+success, exit-time and app-start sends, profile scope, offline, no duplicate requests, a rewatch
+that never lowers the list progress, the list checked again before each retry).
 
 ## Marking an episode watched yourself
 

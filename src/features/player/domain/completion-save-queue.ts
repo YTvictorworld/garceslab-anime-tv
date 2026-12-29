@@ -6,6 +6,10 @@
  * a persisted queue. One episode of one profile is one entry, and an entry has
  * at most one request in flight, so an episode is saved once.
  *
+ * An automatic save (playback reached the credits or 85 %) is checked against
+ * the list before every send and dropped when the list already has the
+ * episode, so a rewatch of an earlier episode never moves the progress back.
+ *
  * Free of React Native so it can be unit tested; completion-save.ts wires it
  * to MMKV, the server and the profile session (docs/features/episode-progress.md).
  */
@@ -21,6 +25,8 @@ export type CompletionSaveRequest = CompletionSaveScope & {
     malId?: number
     episodeNumber: number
     totalEpisodes: number
+    /** The automatic save (not "Mark as watched and continue"): never sent when the list already has the episode. */
+    auto?: boolean
 }
 
 export type PendingCompletionSave = CompletionSaveRequest & {
@@ -45,9 +51,10 @@ export type CompletionSaveDeps = {
     /** Online, on the same server and with the same profile selected. */
     canSend: (save: PendingCompletionSave) => boolean
     /**
-     * For a save from an earlier app run: whether the profile's list already has
-     * the episode (watched since, maybe on another device), so the save would
-     * only move the progress back.
+     * Whether the profile's list already has the episode, so the save would
+     * only move the progress back: asked before every send of an automatic
+     * save, and before the first send of a save from an earlier app run
+     * (watched since, maybe on another device).
      */
     alreadyWatched?: (save: PendingCompletionSave) => Promise<boolean>
     now: () => number
@@ -64,6 +71,11 @@ export const COMPLETION_RETRIES_PER_RUN = 8
 export const COMPLETION_MAX_ATTEMPTS = 30
 /** A save older than this is given up (the user has moved on). */
 export const COMPLETION_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+/** The profile's list progress already counts the episode (a rewatch): saving it would move the progress back. */
+export function listHasEpisode(listProgress: number | null | undefined, episodeNumber: number): boolean {
+    return (listProgress ?? 0) >= episodeNumber
+}
 
 export function completionSaveKey(save: CompletionSaveRequest): string {
     return `${save.serverUrl}|${save.profileId ?? "-"}|${save.mediaId}|${save.episodeNumber}`
@@ -99,6 +111,7 @@ function isEntry(value: unknown): value is PendingCompletionSave {
         && typeof v.totalEpisodes === "number"
         && typeof v.createdAt === "number"
         && typeof v.attempts === "number"
+        && (v.auto === undefined || typeof v.auto === "boolean")
 }
 
 export function parseCompletionQueue(json: string | null | undefined): PendingCompletionSave[] {
@@ -106,7 +119,9 @@ export function parseCompletionQueue(json: string | null | undefined): PendingCo
     try {
         const parsed: unknown = JSON.parse(json)
         if (!Array.isArray(parsed)) return []
-        return parsed.filter(isEntry).map(entry => ({ ...entry, key: completionSaveKey(entry) }))
+        // A save stored by an older version has no `auto` flag: it counts as automatic, so it is
+        // checked against the list (and never sent blind) like one.
+        return parsed.filter(isEntry).map(entry => ({ ...entry, auto: entry.auto ?? true, key: completionSaveKey(entry) }))
     }
     catch {
         return []
@@ -195,11 +210,24 @@ export function createCompletionSaveQueue(deps: CompletionSaveDeps): CompletionS
         return entries.get(entry.key) !== entry
     }
 
-    async function run(entry: PendingCompletionSave) {
+    /**
+     * The list check; its failure is never the save's own refusal: a 4xx from reading the list
+     * entry retries the save instead of dropping it (only the progress update's answer can).
+     */
+    async function listCheck(check: (save: PendingCompletionSave) => Promise<boolean>, entry: PendingCompletionSave): Promise<boolean> {
+        try {
+            return await check(entry)
+        }
+        catch (error) {
+            throw { message: `could not read the list: ${errorOf(error).message}` }
+        }
+    }
+
+        async function run(entry: PendingCompletionSave) {
         entry.attempts += 1
         persist()
         try {
-            if (restored.has(entry.key) && deps.alreadyWatched && await deps.alreadyWatched(entry)) {
+            if ((entry.auto || restored.has(entry.key)) && deps.alreadyWatched && await listCheck(deps.alreadyWatched, entry)) {
                 if (cancelled(entry)) return
                 log("info", `Episode ${entry.episodeNumber} of ${entry.mediaId} is already watched, dropped the queued save`)
                 finish(entry, "already-watched")
@@ -250,6 +278,8 @@ export function createCompletionSaveQueue(deps: CompletionSaveDeps): CompletionS
                 // Already queued: newer details, still one entry.
                 existing.malId = request.malId ?? existing.malId
                 existing.totalEpisodes = request.totalEpisodes || existing.totalEpisodes
+                // An explicit save of the episode isn't checked against the list any more.
+                if (!request.auto) existing.auto = false
                 persist()
             } else {
                 entries.set(key, { ...request, key, createdAt: deps.now(), attempts: 0 })

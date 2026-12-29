@@ -2,7 +2,9 @@ import { useIsServerConnected } from "@/lib/offline"
 import type { MobilePlaybackSource, PlayerState } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
 import React from "react"
+import { listHasEpisode } from "../domain/completion-save-queue.ts"
 import { autoCompletionDue, completionLogReason, type UserWatchedChoice } from "../domain/mark-watched.ts"
+import { streamStartGate } from "@/shared/utils/start-gate"
 import { usePlayerPorts } from "./ports-context.ts"
 
 const log = logger("continuity-sync")
@@ -79,8 +81,9 @@ export function useContinuitySync(
         })
 
         return () => {
-            // With the episode: a late cancel doesn't end the next episode's viewer session.
-            cancelManualTracking({ mediaId, episodeNumber })
+            // With the episode: a late cancel doesn't end the next episode's viewer session. The
+            // next start waits for it (a retry of this episode would be cancelled with it).
+            streamStartGate.hold(cancelManualTracking({ mediaId, episodeNumber }))
         }
     }, [cancelManualTracking, isConnected, source?.episodeNumber, source?.id, source?.mediaId, source?.serverStreamType, startManualTracking])
 
@@ -151,13 +154,31 @@ export function useContinuitySync(
             episodeNumber: activeSource.episodeNumber,
             totalEpisodes: activeSource.media?.episodes || 0,
         }
-        if (!latestRef.current.isConnected || activeSource.mediaId <= 0 || activeSource.episodeNumber <= 0) {
+        const known = activeSource.mediaId > 0 && activeSource.episodeNumber > 0
+        if (!latestRef.current.isConnected && known && !explicit) {
+            // Offline, the automatic save waits in the save queue (sent when the server is back):
+            // it reads the list then, so a rewatch never moves the progress back.
+            if (listHasEpisode(activeSource.entryListData?.progress, activeSource.episodeNumber)) {
+                log.info(`Episode ${activeSource.episodeNumber} is already in the list progress, nothing to save`)
+                setCompletionState("saved")
+                return
+            }
+            const key = saveEpisodeCompletion({ ...variables, auto: true })
+            if (key) {
+                completionKeyRef.current = key
+                setCompletionState("pending")
+                return
+            }
+        }
+        if (!latestRef.current.isConnected || !known) {
             // Offline: the offline mutation queue takes it, as before.
             latestRef.current.updateAnimeProgress(variables)
             setCompletionState("saved")
             return
         }
-        const key = saveEpisodeCompletion(variables)
+        // The automatic save is checked against the list before every send, so a rewatch of
+        // an earlier episode never moves the list progress back; the user's own mark is not.
+        const key = saveEpisodeCompletion({ ...variables, auto: !explicit })
         completionKeyRef.current = key
         if (key) setCompletionState(getCompletionSaveQueue().isPending(key) ? "pending" : "saved")
     }, [])

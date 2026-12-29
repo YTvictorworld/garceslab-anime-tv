@@ -36,7 +36,7 @@ import { floatingSkipButton, phoneSkipShown, skipButtonBottom, skipSegmentKey } 
 import { hiddenControlsKeyAction } from "../domain/hidden-controls-keys"
 import { TVDirectPlayDiagnostics, useDirectPlayDiagnostics } from "@/features/direct-play"
 import { clearDirectRetry, DIRECT_PLAY_LOUD, directRetrySelection, lastDebridStartFor, requestDirectRetry } from "@/lib/player/direct-play-mode"
-import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, streamStarts, takeStartFailure } from "@/features/stream-start"
+import { shouldRetryAfterStartFailure, START_FAILURE_RECENT_MS, streamStarts, takeQuietStop, takeStartFailure } from "@/features/stream-start"
 import {
     directPlayFailureAction,
     directRetriesSoFar,
@@ -65,6 +65,10 @@ import { getLocalEpisodePlaybackSource } from "@/lib/player"
 import { endKeptStream } from "@/lib/player/kept-direct-stream"
 import { nextEpisodeOffer, upNextAiringNote } from "@/lib/player/next-episode-availability"
 import { upNextNoteShown } from "../domain/up-next"
+import { withTranslatedLabel } from "../domain/translated-subtitle-pick"
+import { setForcedConversionHandler } from "@/lib/player/server-conversion"
+import { afterServerStreamFailed } from "@/features/direct-play"
+import { TRANSLATED_TRACK_NUMBER, useTranslatedTrackLabel } from "@/features/subtitle-translation"
 import { usePlayerPreferences } from "../application/player-preferences"
 import { useAppTimeZone } from "@/lib/use-app-time-zone"
 import { logger } from "@/lib/utils/logger"
@@ -1249,7 +1253,7 @@ function PlayerScreenInner() {
         if (withIntent) {
             setPlaybackIntent(createAnimeEntryPlaybackIntent({
                 // Retries come back as an auto-selected start on the show page.
-                kind: `debridstream-${kind === "retry-relay" || kind === "retry-direct" ? "auto-select" : kind}`, mediaId, episodeNumber,
+                kind: `debridstream-${kind === "auto-select" ? kind : "auto-select"}`, mediaId, episodeNumber,
             }))
         }
         if (canGoBack()) {
@@ -1266,6 +1270,11 @@ function PlayerScreenInner() {
     /** Set below: a direct retry that couldn't even get a link goes through the server. */
     const relayAfterFailedRetryRef = React.useRef<((startsAfter: number) => boolean) | null>(null)
     const nextStreamFailed = React.useCallback(() => {
+        // The server stopped this start quietly (its own session ended): back, without a message.
+        if (nextStream && takeQuietStop(START_FAILURE_RECENT_MS, Date.now(), nextStream.startsAfter)) {
+            leaveNextStreamToEntry(false)
+            return
+        }
         if (nextStream?.kind === "retry-direct") {
             clearDirectRetry()
             if (relayAfterFailedRetryRef.current?.(nextStream.startsAfter)) return
@@ -1309,6 +1318,29 @@ function PlayerScreenInner() {
         }, `episode ${failed.episodeNumber} via the server`)
     }, [setPlayerError, startStreamInPlayer])
 
+    // Garceslab Anime (#100): the TV couldn't decode what the server sent (the relayed original,
+    // or its decision's stream): the same release through the server again, converted, once
+    // per episode; after that the plan shows the error.
+    const convertTriedRef = React.useRef(new Set<string>())
+    React.useEffect(() => {
+        setForcedConversionHandler((failed) => {
+            const key = `${failed.mediaId}:${failed.episodeNumber}`
+            if (afterServerStreamFailed({ serverConverts: true, forcedTried: convertTriedRef.current.has(key) }) !== "force-conversion") return false
+            convertTriedRef.current.add(key)
+            setPlayerError(null)
+            toast.info("This TV couldn't play the server's stream. The server converts it.", { visibilityTime: 4000 })
+            startStreamInPlayer({
+                kind: "retry-convert",
+                mode: "debrid",
+                mediaId: failed.mediaId,
+                episodeNumber: failed.episodeNumber,
+                nextEpisodeAction: failed.nextEpisodeAction,
+            }, `episode ${failed.episodeNumber} converted by the server`)
+            return true
+        })
+        return () => setForcedConversionHandler(null)
+    }, [setPlayerError, startStreamInPlayer])
+
     relayAfterFailedRetryRef.current = (startsAfter) => {
         const failed = directSourceRef.current
         if (!failed || relayTriedRef.current.has(`${failed.mediaId}:${failed.episodeNumber}`)) return false
@@ -1344,6 +1376,8 @@ function PlayerScreenInner() {
             directRetries: directRetriesSoFar(directRetriesRef.current.get(episodeKey), directFailure.positionSec),
             canRetryDirect: directRetrySelection(record) !== null,
             cdnBackoffMs: backoffUntil ? Math.max(0, backoffUntil - Date.now()) : 0,
+            // A release the server converts (#100): the notice says what this TV can't play.
+            notice: directFailure.kind === "format" ? directFailure.text : undefined,
         })
         log.info("Direct play failure handled", {
             kind: directFailure.kind,
@@ -1730,13 +1764,15 @@ function PlayerScreenInner() {
 
     // The TV settings panel (memoized) gets only what it shows and callbacks
     // that keep their identity: the position ticking under it doesn't re-render it.
+    // Garceslab Anime: the translated Spanish track shows its progress in the subtitle list.
+    const translatedLabel = useTranslatedTrackLabel(player.translatedSubtitles)
     const tvPanelState = React.useMemo(() => ({
         speed: state.speed,
         audioTracks: state.audioTracks,
-        subtitleTracks: state.subtitleTracks,
+        subtitleTracks: withTranslatedLabel(state.subtitleTracks, TRANSLATED_TRACK_NUMBER, translatedLabel),
         subtitleDelay: state.subtitleDelay,
         audioDelay: state.audioDelay,
-    }), [state.speed, state.audioTracks, state.subtitleTracks, state.subtitleDelay, state.audioDelay])
+    }), [state.speed, state.audioTracks, state.subtitleTracks, state.subtitleDelay, state.audioDelay, translatedLabel])
     const tvPanelHandlers = useStableHandlers({
         onClose: closeSettings,
         onSetSpeed: handleSetSpeed,

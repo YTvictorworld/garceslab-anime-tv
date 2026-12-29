@@ -26,6 +26,7 @@ import "react-native-reanimated"
 import { useTVFocusLogger } from "@/components/tv/tv-focus"
 import { AnimeEntryProvider } from "@/composition/providers/anime-entry-provider"
 import { DirectPlayProvider } from "@/composition/providers/direct-play-provider"
+import { SubtitleTranslationProvider } from "@/composition/providers/subtitle-translation-provider"
 import { DiscoverProvider } from "@/composition/providers/discover-provider"
 import { EpisodeTagsProvider } from "@/composition/providers/episode-tags-provider"
 import { HomeProvider } from "@/composition/providers/home-provider"
@@ -161,7 +162,7 @@ export default function RootLayout() {
                                             <TVUpdatesProvider>
                                                 <ProfilesProvider>
                                                     <PlayerProvider>
-                                                        <DirectPlayProvider>
+                                                        <DirectPlayProvider><SubtitleTranslationProvider>
                                                             <StreamStartProvider>
                                                                 <DiscoverProvider>
                                                                     <ScheduleProvider>
@@ -183,7 +184,7 @@ export default function RootLayout() {
                                                                     </ScheduleProvider>
                                                                 </DiscoverProvider>
                                                             </StreamStartProvider>
-                                                        </DirectPlayProvider>
+                                                        </SubtitleTranslationProvider></DirectPlayProvider>
                                                     </PlayerProvider>
                                                 </ProfilesProvider>
                                             </TVUpdatesProvider>

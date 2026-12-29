@@ -11,6 +11,7 @@ import {
     completionSaveKey,
     createCompletionSaveQueue,
     isPermanentCompletionFailure,
+    listHasEpisode,
     parseCompletionQueue,
     type PendingCompletionSave,
 } from "../src/features/player/domain/completion-save-queue.ts"
@@ -324,6 +325,121 @@ test("the already-watched check is only for saves from an earlier run", async ()
     await settle()
     assert.equal(checks, 0)
     assert.equal(server.calls.length, 1)
+})
+
+test("regression: a rewatch of an earlier episode never moves the list progress back", async () => {
+    // The list is at 9; the user rewatches episode 5 and reaches the credits.
+    const listProgress = 9
+    const { queue, server, outcomes } = setup({
+        alreadyWatched: async save => listHasEpisode(listProgress, save.episodeNumber),
+    })
+    const key = queue.save({ ...episode(5), auto: true })
+    await settle()
+    assert.equal(server.calls.length, 0)
+    assert.deepEqual(outcomes, [[key, "already-watched"]])
+    assert.equal(queue.isPending(key), false)
+})
+
+test("an automatic save is checked again before every retry (the list moved ahead meanwhile)", async () => {
+    let listProgress = 4
+    const { queue, server, outcomes, clock } = setup({
+        script: [{ status: 503, error: "busy" }],
+        alreadyWatched: async save => listHasEpisode(listProgress, save.episodeNumber),
+    })
+    const key = queue.save({ ...episode(5), auto: true })
+    await settle()
+    assert.equal(server.calls.length, 1)
+    // Watched further on another device before the retry.
+    listProgress = 7
+    await clock.advance(COMPLETION_RETRY_DELAYS_MS[0])
+    assert.equal(server.calls.length, 1)
+    assert.deepEqual(outcomes, [[key, "already-watched"]])
+})
+
+test("an automatic save is never sent blind: a failed list check is retried", async () => {
+    let listUp = false
+    const { queue, server, outcomes, clock } = setup({
+        alreadyWatched: async (save) => {
+            if (!listUp) throw Object.assign(new Error("timeout"), { error: "timeout" })
+            return listHasEpisode(4, save.episodeNumber)
+        },
+    })
+    const key = queue.save({ ...episode(5), auto: true })
+    await settle()
+    assert.equal(server.calls.length, 0)
+    assert.equal(queue.isPending(key), true)
+    listUp = true
+    await clock.advance(COMPLETION_RETRY_DELAYS_MS[0])
+    assert.equal(server.calls.length, 1)
+    assert.deepEqual(outcomes, [[key, "saved"]])
+})
+
+test("regression: a refused list check (4xx) retries the automatic save instead of dropping it", async () => {
+    let refuse = true
+    const { queue, server, outcomes, clock } = setup({
+        alreadyWatched: async () => {
+            if (refuse) throw Object.assign(new Error("not found"), { error: "not found", status: 404 })
+            return false
+        },
+    })
+    const key = queue.save({ ...episode(5), auto: true })
+    await settle()
+    assert.equal(server.calls.length, 0)
+    assert.equal(queue.isPending(key), true)
+    assert.deepEqual(outcomes, [])
+    refuse = false
+    await clock.advance(COMPLETION_RETRY_DELAYS_MS[0])
+    assert.deepEqual(outcomes, [[key, "saved"]])
+})
+
+test("the user's own mark is sent without the list check, even over a queued automatic save", async () => {
+    let checks = 0
+    const { queue, server, clock, state } = setup({
+        script: [{ status: 503, error: "busy" }],
+        alreadyWatched: async () => {
+            checks++
+            return false
+        },
+    })
+    const key = queue.save({ ...episode(5), auto: true })
+    await settle()
+    assert.equal(checks, 1)
+    // "Mark as watched and continue" while the automatic save waits for its retry.
+    queue.save(episode(5))
+    assert.equal((JSON.parse(state.stored!) as { auto?: boolean }[])[0].auto, false)
+    await clock.advance(COMPLETION_RETRY_DELAYS_MS[0])
+    assert.equal(checks, 1)
+    assert.equal(server.calls.length, 2)
+    assert.equal(queue.isPending(key), false)
+})
+
+test("regression: a save stored by an older version (no flag) counts as automatic: never sent blind", async () => {
+    const stored = JSON.stringify([{ ...episode(), createdAt: 1_000_000, attempts: 1 }])
+    assert.equal(parseCompletionQueue(stored)[0].auto, true)
+    const { queue, server } = setup({
+        stored,
+        alreadyWatched: async () => {
+            throw Object.assign(new Error("timeout"), { error: "timeout" })
+        },
+    })
+    await queue.flush("app start")
+    assert.equal(server.calls.length, 0)
+    assert.equal(queue.isPending(completionSaveKey(episode())), true)
+})
+
+test("the automatic flag survives a restart, so the next run checks the list too", async () => {
+    const stored = JSON.stringify([{ ...episode(), auto: true, createdAt: 1_000_000, attempts: 1 }])
+    assert.equal(parseCompletionQueue(stored)[0].auto, true)
+    // A broken flag makes the entry invalid rather than an unchecked save.
+    assert.equal(parseCompletionQueue(JSON.stringify([{ ...episode(), auto: "yes", createdAt: 1, attempts: 0 }])).length, 0)
+})
+
+test("the list has the episode at or past its number", () => {
+    assert.equal(listHasEpisode(9, 5), true)
+    assert.equal(listHasEpisode(5, 5), true)
+    assert.equal(listHasEpisode(4, 5), false)
+    assert.equal(listHasEpisode(null, 1), false)
+    assert.equal(listHasEpisode(undefined, 1), false)
 })
 
 test("a refused request (400/404) is given up; so is one past the attempt cap or too old", async () => {

@@ -1,9 +1,11 @@
 import { useStreamStartPorts } from "../application/ports-context"
 import type { StreamEntry } from "../domain/stream-types.ts"
 import { activeStreamSessionAtom, directStreamLoadingMessageAtom, torrentStreamIsPreparingAtom, torrentStreamPendingInfoAtom } from "@/lib/player"
-import { directRetrySelection, lastDebridStartFor, requestRelayForNextStart } from "@/lib/player/direct-play-mode"
+import { directRetrySelection, lastDebridStartFor, requestRelayForNextStart, startAudioTrackFor } from "@/lib/player/direct-play-mode"
+import { serverConvertsForTV } from "@/lib/player/server-conversion"
 import type { PlayerNextEpisodeAction } from "@/lib/player/types"
 import { logger } from "@/lib/utils/logger"
+import { startIsSilent } from "@/shared/utils/start-gate"
 import { useAtomValue, useSetAtom } from "jotai"
 import * as React from "react"
 import { Text } from "react-native"
@@ -15,8 +17,10 @@ export type NextStreamRequest = {
      * retry-relay: the same debrid start again, through the server.
      * retry-direct: a fresh direct link to the release and file the failed one
      * played (no auto-select), after `delayMs`.
+     * retry-convert: the TV couldn't decode what the server sent; the same
+     * release again through the server, converted (#100).
      */
-    kind: "auto-select" | "retry-relay" | "retry-direct"
+    kind: "auto-select" | "retry-relay" | "retry-direct" | "retry-convert"
     /** Always debrid: the server no longer streams torrents from peers. */
     mode: "debrid"
     mediaId: number
@@ -109,9 +113,12 @@ function Starter({ entry, request, onNeedsEntry, onFailed, cancelRef }: PlayerNe
             if (nextEpisodeAction) setPendingInfo(info => info && { ...info, nextEpisodeAction })
             return
         }
-        if (request.kind === "retry-relay") {
+        if (request.kind === "retry-relay" || request.kind === "retry-convert") {
             const record = lastDebridStartFor(request.mediaId, request.episodeNumber)
-            requestRelayForNextStart()
+            // A server with the playback decision (#100) chooses: relays the original, or converts
+            // what this TV can't play; an older one relays it, as before. After the TV failed on
+            // what the server sent, the server converts it whatever its table says.
+            requestRelayForNextStart(serverConvertsForTV(), startAudioTrackFor(request.mediaId, request.episodeNumber), request.kind === "retry-convert")
             // The same release the direct link played, when the server named it.
             const resolved = record?.resolved
             if (record?.kind === "manual" && record.manual) torrentStream.startManualStream({ episode: record.episode, ...record.manual }, "debrid")
@@ -123,6 +130,28 @@ function Starter({ entry, request, onNeedsEntry, onFailed, cancelRef }: PlayerNe
         }
         torrentStream.startAutoSelectedStream(episode, request.mode)
     }, [onFailed, onNeedsEntry, request, setPendingInfo, started, torrentStream, waited])
+
+    // A start the server dropped without a word (cancelled on its side) would spin forever: with
+    // nothing heard for START_SILENCE_MS (no step, no message), it counts as failed.
+    const session = useAtomValue(activeStreamSessionAtom)
+    const directMessage = useAtomValue(directStreamLoadingMessageAtom)
+    const lastProgressAt = React.useRef(Date.now())
+    React.useEffect(() => {
+        lastProgressAt.current = Date.now()
+    }, [started, session?.updatedAt, session?.message, directMessage, pendingInfo])
+    React.useEffect(() => {
+        if (!started) return
+        const timer = setInterval(() => {
+            if (!startIsSilent(lastProgressAt.current, Date.now())) return
+            clearInterval(timer)
+            log.warning("The stream start heard nothing from the server for too long", { mediaId: request.mediaId, episodeNumber: request.episodeNumber })
+            // Stop it on the server too (it may still be running there), and forget it here.
+            cancelRef.current?.()
+            setPendingInfo(null)
+            onFailed()
+        }, 5_000)
+        return () => clearInterval(timer)
+    }, [cancelRef, onFailed, request.episodeNumber, request.mediaId, setPendingInfo, started])
 
     // A start that asks for the picker needs the show page, where the picker lives.
     React.useEffect(() => {

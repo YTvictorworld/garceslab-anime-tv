@@ -54,6 +54,14 @@ which goes back to "Who's watching?". Settings also has **Switch profile**.
   **time zone** (`timeZone`: an IANA name, or `""` for Automatic;
   [home-and-schedule.md](home-and-schedule.md#time-zone)). The time zone is saved in a request
   of its own, so a server too old to know it still saves the rest.
+  **Shared with the web** (server ≥ 1.3.0, #393): on a server that answers the `shared` section, four of
+  them are kept once per profile for the TV and the web — subtitle languages, audio languages,
+  *Skip filler and recaps* and the time zone. The TV reads them from `shared` (falling back to its
+  own `tv` copy when one is missing) and saves their changes with `PATCH {"shared": {...}}`; the
+  rest stays in `tv`. A subtitle language changed in the web player shows on the TV the next time
+  the profile is entered (and the other way round). An older server, without `shared`, keeps all
+  of them in `tv` as before. The server always answers `shared` (an empty object while the
+  profile has no shared value yet), so with such a server the four always go to `shared`.
   Entering a profile replaces the TV's values; changes are saved about 1.5 s after the last
   one, only to the profile in use. Device settings (video output, external player, per-file
   delays, stats) stay on the TV. A profile seen for the first time takes this TV's current

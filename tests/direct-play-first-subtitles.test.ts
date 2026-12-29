@@ -226,7 +226,7 @@ async function startEpisode(options: StartOptions) {
     const { cdn } = options
     const startSec = options.startSec ?? 0
     const prefs = options.prefs ?? PREFS
-    const began = Date.now()
+    const began = performance.now()
     const readers = createDirectPlayReaders(cdn.reader, { minGapMs: 0 })
     const index = await readMkvIndex(readers.startup)
     const headerRequests = cdn.requests.length
@@ -251,15 +251,16 @@ async function startEpisode(options: StartOptions) {
         : null
     extractor.seek(startSec)
 
-    // The <video> gets the link now.
-    const linkAt = Date.now()
+    // The <video> gets the link now. Durations use the monotonic clock: a wall-clock jump during
+    // the run (the host's time corrected) once read as a 19-hour first frame.
+    const linkAt = performance.now()
     let release: MpvStartHoldRelease | null = null
     const firstFrame = await new Promise<number>((resolve) => {
         let canPlay = false
         let playing = false
         const play = () => {
             playing = true
-            if (canPlay) resolve(Date.now())
+            if (canPlay) resolve(performance.now())
         }
         let hold: ReturnType<typeof createStartHold> | null = null
         setTimeout(() => {
@@ -273,7 +274,7 @@ async function startEpisode(options: StartOptions) {
         setTimeout(() => {
             canPlay = true
             hold?.videoReady()
-            if (playing) resolve(Date.now())
+            if (playing) resolve(performance.now())
         }, options.canPlayMs ?? 60)
     })
     const atFirstFrame = shown.slice()

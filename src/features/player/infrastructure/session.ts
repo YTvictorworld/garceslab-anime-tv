@@ -21,7 +21,10 @@ import { NATIVE_PLAYER_EVENT, type NativePlayerServerEvent, parseNativePlayerEve
 import { forgetKeptStream } from "@/lib/player/kept-direct-stream"
 import { openExternalPlayerURL } from "@/lib/player/external-players"
 import { episodeNotFoundFailure, failureEventApplies, recordStartFailure, streamStarts } from "@/features/stream-start"
-import { streamStartStepLabel } from "@/features/stream-start"
+import { recordQuietStop, START_STOPPED_STATUS, streamStartStepLabel } from "@/features/stream-start"
+import { stoppedMayBeCurrentStart, streamStartGate } from "@/shared/utils/start-gate"
+import { parseTranslationStatus } from "@/features/subtitle-translation"
+import { isHlsWatch } from "@/features/direct-play"
 import { GENERIC_START_ERROR_MESSAGE, serverErrorRetryable, startErrorText } from "@/shared/utils/server-errors"
 import {
     type ActiveStreamSession,
@@ -96,6 +99,8 @@ type ExternalPlayerOpenURLPayload = {
     /** Garceslab Anime server: the release and file a direct debrid stream resolved. */
     torrent?: HibikeTorrent_AnimeTorrent
     fileId?: string
+    /** Garceslab Anime server: the file's automatic Spanish subtitle translation (subtranslate.JobStatus). */
+    subtitleTranslation?: unknown
 }
 
 
@@ -284,7 +289,10 @@ export function usePlayerEventListener() {
     const [, setDirectStreamLoadingMessage] = useAtom(directStreamLoadingMessageAtom)
     const setStreamStartError = useSetAtom(streamStartErrorAtom)
 
-    const { mutate: cancelManualTracking } = usePlaybackCancelManualTracking({})
+    const { mutateAsync: cancelManualTrackingMutation } = usePlaybackCancelManualTracking({})
+    // Read when the delayed cancel runs (the effect below isn't re-made for a new function).
+    const cancelManualTrackingRef = React.useRef(cancelManualTrackingMutation)
+    cancelManualTrackingRef.current = cancelManualTrackingMutation
 
     const pendingInfoRef = React.useRef<TorrentStreamPendingInfo | null>(null)
     const streamSessionModeRef = React.useRef<StreamSessionMode | null>(null)
@@ -368,7 +376,8 @@ export function usePlayerEventListener() {
                 extra?: Partial<MobilePlaybackSource>,
             ) => {
                 const pending = pendingInfoRef.current
-                const streamMode = extra?.serverStreamType ?? pending?.streamMode
+                // A converted stream (#100) belongs to the debrid start that asked for it.
+                const streamMode = extra?.streamKind === "hls" ? pending?.streamMode : extra?.serverStreamType ?? pending?.streamMode
                 const streamPrefix = streamMode === "debrid" ? "debridstream" : "torrentstream"
 
                 const hydrated = resolvePlaybackMetadataFromCache(
@@ -388,7 +397,8 @@ export function usePlayerEventListener() {
                 const source: MobilePlaybackSource = {
                     ...extra,
                     id: `${streamPrefix}-${payload.mediaId}-${payload.episodeNumber}-${Date.now()}`,
-                    streamKind: "http",
+                    // Garceslab Anime (#100): a stream the server converts plays as HLS.
+                    streamKind: extra?.streamKind ?? "http",
                     url: resolvedUrl,
                     mediaId: pending?.mediaId ?? payload.mediaId,
                     episodeNumber: pending?.episodeNumber ?? payload.episodeNumber,
@@ -490,8 +500,11 @@ export function usePlayerEventListener() {
                         log.info("Direct stream ready", { mediaId, episodeNumber, streamType: info.streamType, mimeType: info.mimeType })
                         const url = info.streamUrl.replace("{{SERVER_URL}}", getServerBaseUrl(serverUrl))
                         openStreamInPlayer(url, { mediaId, episodeNumber, mediaTitle: info.media?.title?.userPreferred }, {
+                            // A stream the server converts (#100): its HLS playlist; the id is its playback session.
+                            streamKind: isHlsWatch(info) ? "hls" : "http",
                             directStreamPlaybackId: info.id,
-                            serverStreamType: info.streamType,
+                            // A converted stream belongs to the debrid start (its events, the kept stream).
+                            serverStreamType: isHlsWatch(info) ? "debrid" : info.streamType,
                             mkvMetadata: info.mkvMetadata,
                             mimeType: info.mimeType,
                             media: info.media,
@@ -640,6 +653,19 @@ export function usePlayerEventListener() {
                     setTorrentStatus(null)
                     setTorrentIsLoaded(false)
 
+                    // Server ≥ 1.3.0: this device's start was stopped by its own session's end (the
+                    // app's generated types, from Seanime, don't list the status yet). Not an error:
+                    // whoever waits for it goes back, without a message.
+                    if ((payload.status as string) === START_STOPPED_STATUS) {
+                        logStreamState("debrid", payload.status)
+                        if (!failureEventApplies(streamStarts)) return
+                        // Sent after every ending request settled: the stop is an earlier start's.
+                        if (!stoppedMayBeCurrentStart(streamStartGate)) return
+                        recordQuietStop(Date.now(), streamStarts.current())
+                        resetTorrentStreamState()
+                        return
+                    }
+
                     switch (payload.status) {
                         case "downloading":
                         case "started":
@@ -688,6 +714,12 @@ export function usePlayerEventListener() {
                         return
                     }
 
+                    // No start in flight (cancelled, or given up after its silence): not this app's to open.
+                    if (!pendingInfoRef.current) {
+                        log.info("Ignoring a stream link that came with no start in flight", { mediaId: payload.mediaId, episodeNumber: payload.episodeNumber })
+                        return
+                    }
+
                     log.info("Stream playback URL received", {
                         mediaId: payload.mediaId,
                         episodeNumber: payload.episodeNumber,
@@ -707,7 +739,8 @@ export function usePlayerEventListener() {
                     if (!directPlay) {
                         cancelManualTrackingTimer.current = setTimeout(() => {
                             log.info("Cancelling manual tracking on server as it is not relevant to Tenji")
-                            cancelManualTracking()
+                            // The next start waits for it (start-gate.ts): it ends this TV's viewer session.
+                            streamStartGate.hold(cancelManualTrackingRef.current().catch(() => undefined))
                         }, 2000)
                     }
 
@@ -729,6 +762,9 @@ export function usePlayerEventListener() {
                         extra = retry
                             ? { directPlay, linkReceivedAt, directRetryAttempt: retry.attempt, resumePositionSec: retry.resumeAtSec > 0 ? retry.resumeAtSec : undefined }
                             : { directPlay, linkReceivedAt }
+                        // The translated Spanish track, when the server has (or started) a translation of the file.
+                        const subtitleTranslation = parseTranslationStatus(payload.subtitleTranslation)
+                        if (subtitleTranslation) extra.subtitleTranslation = subtitleTranslation
                     }
                     openStreamInPlayer(resolvedUrl, { ...payload, mediaId: payload.mediaId, episodeNumber: payload.episodeNumber }, extra)
                     return
@@ -748,10 +784,16 @@ export function usePlayerEventListener() {
             }
 
             const unsubscribe = subscribeWsMessage(handleMessage)
+            // A new start: the earlier link's delayed cancel of manual tracking would end the new
+            // start's viewer session with it, so it is dropped.
+            const unsubscribeStarts = streamStarts.subscribe(() => {
+                if (streamStarts.current() !== null) clearCancelManualTrackingTimer()
+            })
             return () => {
                 clearLoadingFallback()
                 clearCancelManualTrackingTimer()
                 unsubscribe()
+                unsubscribeStarts()
             }
         },
         [router, serverUrl, setActiveStreamSession, setDebridStreamState, setError, setIsPreparing, setLoadingMessage, setPendingInfo, setPlayerOpen,

@@ -16,11 +16,12 @@ Two native modules are under the MPL-2.0 ([LICENSES.md](LICENSES.md)).
 
 | File | Dates | Changed by |
 | --- | --- | --- |
-| `modules/expo-mpv-player/src/MpvPlayer.types.ts` | 2026-11-24, 2026-11-27, 2026-12-01 | direct play, phase 1.5 (merge `ada3a05`, no PR); #35; #59 |
+| `modules/expo-mpv-player/src/MpvPlayer.types.ts` | 2026-11-24, 2026-11-27, 2026-12-01, 2026-12-28 | direct play, phase 1.5 (merge `ada3a05`, no PR); #35; #59; translated subtitles and converted streams |
 | `modules/expo-mpv-player/src/index.ts` | 2026-11-24, 2026-12-01 | direct play, phase 1.5; #59 |
 | `modules/expo-mpv-player/src/web/libass.ts` | 2026-11-24 | direct play, phase 1.5 |
-| `modules/expo-mpv-player/src/web/web-video-player.ts` | 2026-11-24, 2026-11-27, 2026-12-01 | direct play, phase 1.5; #35; #59 |
+| `modules/expo-mpv-player/src/web/web-video-player.ts` | 2026-11-24, 2026-11-27, 2026-12-01, 2026-12-28 | direct play, phase 1.5; #35; #59; translated subtitles and converted streams |
 | `modules/expo-mpv-player/src/web/start-hold.ts` (new) | 2026-12-01 | #59 |
+| `modules/expo-mpv-player/src/web/streamed-lines.ts` (new) | 2026-12-28 | translated subtitles |
 
 - **Phase 1.5 (2026-11-24):** fonts read from the file on the TV reach libass while playing
   (`MpvFontData`, `LibassRenderer.addFonts`), and the player's "no metadata" warning no longer
@@ -28,11 +29,15 @@ Two native modules are under the MPL-2.0 ([LICENSES.md](LICENSES.md)).
 - **#35 (2026-11-27):** the MKV's forced flag on subtitle tracks (`forced`).
 - **#59 (2026-12-01):** `startHold`, which holds the start of playback until the first subtitle
   lines are ready (new `start-hold.ts`).
+- **Translated subtitles (2026-12-28):** a streamed subtitle line may carry an `id` that a later
+  line replaces (new `streamed-lines.ts`), and subtitle tracks report their stream number
+  (`streamNumber`), for the server's translated Spanish track; streamed subtitles may add tracks
+  while playing (`subscribeTracks`), for the server's OCR tracks.
 
 These files stay under the MPL-2.0, and their source is available in this repository. Their
 notices are intact: no copyright or license line was removed or changed. `src/index.ts` keeps
 its MPL-2.0 header; the other files had no header of their own in Seanime Tenji either, and they
-and the new `start-hold.ts` are covered by the module's [LICENSE](modules/expo-mpv-player/LICENSE)
+and the new `start-hold.ts` and `streamed-lines.ts` are covered by the module's [LICENSE](modules/expo-mpv-player/LICENSE)
 file (MPL-2.0, Exhibit A allows the notice in a LICENSE file of the directory). When you change
 a file of an MPL-2.0 module, add it to this table. To check the list:
 `git diff --stat 0df9c6d HEAD -- modules/expo-mpv-player modules/expo-download-manager`.
@@ -70,6 +75,7 @@ with its date and the files it touched. This index is generated from those files
 ### episode-progress
 
 - 2026-12 · [Each episode resumes from its own position, also after opening another episode of the show (#122)](modifications/episode-progress/2026-12-per-episode-resume.md)
+- 2026-12 · [Rewatching an earlier episode never moves the list progress back](modifications/episode-progress/2026-12-rewatch-keeps-progress.md)
 - 2026-11 · [Marking episodes as watched (#51)](modifications/episode-progress/2026-11-marking-episodes-watched.md)
 - 2026-11 · [Watched saves retried until the server confirms them (#48)](modifications/episode-progress/2026-11-retried-watched-saves.md)
 
@@ -117,6 +123,8 @@ with its date and the files it touched. This index is generated from those files
 - 2026-12 · [The stream start's rules move into their own feature folder (nothing changes for you) (#122)](modifications/player/2026-12-stream-start-rules-folder.md)
 - 2026-12 · [The Up next countdown goes down and plays the next episode (#122)](modifications/player/2026-12-up-next-countdown-runs.md)
 - 2026-12 · [The TV no longer talks to the server's peer-to-peer torrent streaming (#112)](modifications/player/2026-12-no-torrent-streaming.md)
+- 2026-12 · ["Retry via server" no longer spins forever](modifications/player/2026-12-start-waits-for-left-episode.md)
+- 2026-12 · [Releases the TV can't play are converted by the server](modifications/player/2026-12-server-converts-what-the-tv-cant-play.md)
 - 2026-11 · [Direct play starts faster (#55)](modifications/player/2026-11-direct-play-faster-start.md)
 - 2026-11 · [Up next card for airing shows, and chapter names (#42)](modifications/player/2026-11-up-next-card-and-chapter-names.md)
 - 2026-11 · [Card starts never get stuck; direct play retried three times before the server](modifications/player/2026-11-card-starts-never-stuck-and-direct-play-retries.md)
@@ -127,6 +135,7 @@ with its date and the files it touched. This index is generated from those files
 ### profiles
 
 - 2026-12 · [The profile screens move into their own feature folder (nothing changes for you) (#122)](modifications/profiles/2026-12-profiles-feature-folder.md)
+- 2026-12 · [Subtitle and audio languages, skip filler and time zone are shared with the web](modifications/profiles/2026-12-shared-player-preferences.md)
 - 2026-11 · [Favourite button on the anime page and favourites in My Lists (profiles, phase 3)](modifications/profiles/2026-11-profiles-phase-3-favourites.md)
 - 2026-11 · [Player preferences per profile, avatars and app texts (profiles, phase 4)](modifications/profiles/2026-11-profiles-phase-4-polish.md)
 - 2026-11 · [Profiles on the TV: "Who's watching?", PIN, creating, editing and switching profiles (profiles, phase 1)](modifications/profiles/2026-11-profiles-phase-1-whos-watching.md)
@@ -135,6 +144,7 @@ with its date and the files it touched. This index is generated from those files
 ### subtitles-and-audio
 
 - 2026-12 · [Direct play shows subtitles from the first frame (#59)](modifications/subtitles-and-audio/2026-12-direct-play-subtitles-from-the-first-frame.md)
+- 2026-12 · [The server's Spanish translation shows up as a subtitle track](modifications/subtitles-and-audio/2026-12-translated-spanish-track.md)
 - 2026-11 · [Direct play reads earlier subtitle lines in fewer requests after a resume (#52)](modifications/subtitles-and-audio/2026-11-direct-play-subtitle-reads-when-resuming.md)
 - 2026-11 · [Direct play no longer loses subtitle lines (#45)](modifications/subtitles-and-audio/2026-11-direct-play-lost-subtitle-lines.md)
 - 2026-11 · [Preferred audio track chosen at start (#41)](modifications/subtitles-and-audio/2026-11-audio-track-at-start.md)

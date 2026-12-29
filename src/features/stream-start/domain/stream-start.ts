@@ -129,6 +129,29 @@ export function takeStartFailure(withinMs: number, now: number = Date.now(), sta
     return failure
 }
 
+/**
+ * Garceslab Anime (server ≥ 1.3.0): the server stopped this device's start because the device's
+ * own viewer session ended (`debrid-stream-state` `status: "stopped"`). Not an error: whoever waits
+ * for that start goes back quietly. Kept like the last failure, for the player's loading screen.
+ */
+let lastQuietStop: { at: number; startId: number | null } | null = null
+
+/** The status of a start the server stopped quietly (no message, no error). */
+export const START_STOPPED_STATUS = "stopped"
+
+export function recordQuietStop(now: number = Date.now(), startId: number | null = null) {
+    lastQuietStop = { at: now, startId }
+}
+
+/** Whether the last start ended by a quiet stop within `withinMs` (begun after `startedAfter`, when given); consumes it. */
+export function takeQuietStop(withinMs: number, now: number = Date.now(), startedAfter?: number): boolean {
+    const stop = lastQuietStop
+    lastQuietStop = null
+    if (!stop || now - stop.at > withinMs) return false
+    if (startedAfter !== undefined && (stop.startId === null || stop.startId <= startedAfter)) return false
+    return true
+}
+
 /** Whether to try a failed start again another way: not when the server said it can't work. */
 export function shouldRetryAfterStartFailure(failure: StartFailure | null): boolean {
     return failure?.retryable !== false
