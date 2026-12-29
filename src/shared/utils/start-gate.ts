@@ -35,7 +35,8 @@ export function createStartGate(deps: {
     const held = new Set<Promise<unknown>>()
     let settledAt = 0
     let sentAt = 0
-    const now = deps.now ?? (() => Date.now())
+    // The monotonic clock: a TV's wall clock can jump back when it syncs at power-on.
+    const now = deps.now ?? (() => performance.now())
     const setTimer = deps.setTimer ?? ((fn, ms) => setTimeout(fn, ms))
     const clearTimer = deps.clearTimer ?? (handle => clearTimeout(handle as ReturnType<typeof setTimeout>))
     const maxWaitMs = deps.maxWaitMs ?? START_GATE_MAX_WAIT_MS

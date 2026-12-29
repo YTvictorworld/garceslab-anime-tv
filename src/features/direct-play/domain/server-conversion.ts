@@ -162,6 +162,16 @@ export function afterConvertedStreamFailed(opts: {
 }
 
 /**
+ * Whether a failure of a converted stream on the TV's own HLS player is worth hls.js: a decoding
+ * or format error (3, 4), or a network error at the very start (the player refusing the playlist).
+ * A network error later is the connection (Wi-Fi cut): the network error shows, as for any stream.
+ */
+export function nativeHlsFailureWantsHlsJs(code: number | undefined, positionSec: number): boolean {
+    if (code === 3 || code === 4) return true
+    return code === 2 && positionSec < 2
+}
+
+/**
  * The file's audio tracks (and the "silent track" fallback) only describe a relayed original. A
  * converted stream's renditions are the server's (AAC and the like): matching them to the file's
  * tracks would take a converted FLAC 5.1 rendition for a silent one and switch language.

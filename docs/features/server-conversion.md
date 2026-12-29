@@ -59,8 +59,10 @@ is no longer fails first: the server decides how to play it and converts what it
   player (lighter on a weak TV): the server accepts the session's token in the URL alone (no
   header, no cookie; child playlists and segments carry it). Where the browser has no native HLS
   (the simulator), hls.js plays it with the client identity headers. If the TV's own player fails
-  on it (some webOS versions reportedly refuse native HLS), it is played once more with hls.js
-  before the forced conversion; the log says which player played it. The file's audio tracks
+  on it (a format error, or a network error at the very start: some webOS versions reportedly
+  refuse native HLS), it is played once more with hls.js from where it failed, before the forced
+  conversion, and the episode's next converted stream goes straight to hls.js; a network error
+  later (a Wi-Fi cut) shows as for any stream. The log says which player played it. The file's audio tracks
   (and the "silent FLAC 5.1" fallback) are left out for a converted stream: its renditions are the
   server's, not the file's.
 - While a converted stream plays, the TV checks in with `GET /api/v1/playback/sessions/<id>` every

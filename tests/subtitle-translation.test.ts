@@ -469,15 +469,14 @@ test("regression: an announcement from before the last stream start is another r
     assert.equal(announcementIsFresh(3_000, 4_000), false)
 })
 
-test("a newer announcement with another job replaces the track's job; the same job again changes nothing", () => {
+test("regression: a later announcement never replaces the playback's job (an older start's would leave its lines and styles)", () => {
     const h = harness()
     const { deps } = slotDeps(h, [], () => undefined)
     const slot = new TranslatedTrackSlot(null, { mediaId: 21, episode: 5 }, deps)
     slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status({ jobId: "aaaaaaaaaaaa" }) })
     const first = slot.session
-    slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status({ jobId: "aaaaaaaaaaaa" }) })
-    assert.equal(slot.session, first)
     slot.onAnnouncement({ mediaId: 21, episodeNumber: 5, subtitleTranslation: status({ jobId: "bbbbbbbbbbbb" }) })
-    assert.equal(slot.session?.jobId, "bbbbbbbbbbbb")
+    assert.equal(slot.session, first)
+    assert.equal(slot.session?.jobId, "aaaaaaaaaaaa")
     slot.dispose()
 })

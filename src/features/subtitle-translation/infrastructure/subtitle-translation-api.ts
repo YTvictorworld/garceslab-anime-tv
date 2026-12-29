@@ -16,7 +16,7 @@ function jobPath(jobId: string, rest = "") {
 /** The last announcement of a relayed or converted stream's translation, and when it came. */
 let lastAnnouncement: { payload: unknown; receivedAt: number } | null = null
 subscribeWsMessage((message) => {
-    if (message.type === TRANSLATION_ANNOUNCEMENT_EVENT) lastAnnouncement = { payload: message.payload, receivedAt: Date.now() }
+    if (message.type === TRANSLATION_ANNOUNCEMENT_EVENT) lastAnnouncement = { payload: message.payload, receivedAt: performance.now() }
 })
 
 /**

@@ -37,6 +37,7 @@ export {
 } from "../domain/ocr-tracks.ts"
 export {
     afterConvertedStreamFailed,
+    nativeHlsFailureWantsHlsJs,
     afterServerStreamFailed,
     fileAudioTracksFor,
     renditionForTrack,

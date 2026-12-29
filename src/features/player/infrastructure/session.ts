@@ -289,7 +289,10 @@ export function usePlayerEventListener() {
     const [, setDirectStreamLoadingMessage] = useAtom(directStreamLoadingMessageAtom)
     const setStreamStartError = useSetAtom(streamStartErrorAtom)
 
-    const { mutate: cancelManualTracking } = usePlaybackCancelManualTracking({})
+    const { mutateAsync: cancelManualTrackingMutation } = usePlaybackCancelManualTracking({})
+    // Read when the delayed cancel runs (the effect below isn't re-made for a new function).
+    const cancelManualTrackingRef = React.useRef(cancelManualTrackingMutation)
+    cancelManualTrackingRef.current = cancelManualTrackingMutation
 
     const pendingInfoRef = React.useRef<TorrentStreamPendingInfo | null>(null)
     const streamSessionModeRef = React.useRef<StreamSessionMode | null>(null)
@@ -711,6 +714,12 @@ export function usePlayerEventListener() {
                         return
                     }
 
+                    // No start in flight (cancelled, or given up after its silence): not this app's to open.
+                    if (!pendingInfoRef.current) {
+                        log.info("Ignoring a stream link that came with no start in flight", { mediaId: payload.mediaId, episodeNumber: payload.episodeNumber })
+                        return
+                    }
+
                     log.info("Stream playback URL received", {
                         mediaId: payload.mediaId,
                         episodeNumber: payload.episodeNumber,
@@ -730,7 +739,8 @@ export function usePlayerEventListener() {
                     if (!directPlay) {
                         cancelManualTrackingTimer.current = setTimeout(() => {
                             log.info("Cancelling manual tracking on server as it is not relevant to Tenji")
-                            cancelManualTracking()
+                            // The next start waits for it (start-gate.ts): it ends this TV's viewer session.
+                            streamStartGate.hold(cancelManualTrackingRef.current().catch(() => undefined))
                         }, 2000)
                     }
 
@@ -774,10 +784,16 @@ export function usePlayerEventListener() {
             }
 
             const unsubscribe = subscribeWsMessage(handleMessage)
+            // A new start: the earlier link's delayed cancel of manual tracking would end the new
+            // start's viewer session with it, so it is dropped.
+            const unsubscribeStarts = streamStarts.subscribe(() => {
+                if (streamStarts.current() !== null) clearCancelManualTrackingTimer()
+            })
             return () => {
                 clearLoadingFallback()
                 clearCancelManualTrackingTimer()
                 unsubscribe()
+                unsubscribeStarts()
             }
         },
         [router, serverUrl, setActiveStreamSession, setDebridStreamState, setError, setIsPreparing, setLoadingMessage, setPendingInfo, setPlayerOpen,

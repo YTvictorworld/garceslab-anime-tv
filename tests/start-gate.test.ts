@@ -95,3 +95,10 @@ test("regression: a quiet stop is the start in flight's only when the ending req
     await settle()
     assert.equal(stoppedMayBeCurrentStart(gate), true)
 })
+
+test("the gate's clock is the monotonic one by default (a TV's wall clock can jump back at power-on)", () => {
+    const gate = createStartGate()
+    const before = performance.now()
+    gate.noteStartSent()
+    assert.ok(gate.lastStartSentAt() >= before && gate.lastStartSentAt() <= performance.now())
+})

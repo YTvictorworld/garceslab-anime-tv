@@ -433,3 +433,14 @@ test("regression: an OCR track that was ready but empty is read again once the s
     assert.deepEqual(h.textsAsked, ["ocr-4", "ocr-4"])
     h.set.stop()
 })
+
+test("regression: hls.js after the TV's own HLS player only for a format error, or a network error at the very start", async () => {
+    const { nativeHlsFailureWantsHlsJs } = await import("../src/features/direct-play/domain/server-conversion.ts")
+    assert.equal(nativeHlsFailureWantsHlsJs(3, 600), true)
+    assert.equal(nativeHlsFailureWantsHlsJs(4, 0), true)
+    // The player refusing the playlist at once.
+    assert.equal(nativeHlsFailureWantsHlsJs(2, 0), true)
+    // A Wi-Fi cut mid-episode: the network error shows, as for any stream.
+    assert.equal(nativeHlsFailureWantsHlsJs(2, 600), false)
+    assert.equal(nativeHlsFailureWantsHlsJs(1, 0), false)
+})
